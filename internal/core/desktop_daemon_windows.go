@@ -152,10 +152,10 @@ func windowsProcessExecutable(pid uint32) string {
 	return windows.UTF16ToString(buf[:size])
 }
 
-func windowsProcessEnv(pid uint32) (map[string]string, error) {
+func windowsProcessDetails(pid uint32) (map[string]string, string, error) {
 	handle, err := windows.OpenProcess(windows.PROCESS_QUERY_INFORMATION|windows.PROCESS_VM_READ, false, pid)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	defer windows.CloseHandle(handle)
 	var pbi windowsProcessBasicInformation
@@ -164,7 +164,7 @@ func windowsProcessEnv(pid uint32) (map[string]string, error) {
 		uintptr(handle), 0, uintptr(unsafe.Pointer(&pbi)), unsafe.Sizeof(pbi), uintptr(unsafe.Pointer(&retLen)),
 	)
 	if status != 0 || pbi.PebBaseAddress == 0 {
-		return nil, errors.New("DESKTOP_PROCESS_SCOPE_UNAVAILABLE")
+		return nil, "", errors.New("DESKTOP_PROCESS_SCOPE_UNAVAILABLE")
 	}
 	readPtr := func(addr uintptr) (uintptr, error) {
 		var raw [8]byte
@@ -174,14 +174,32 @@ func windowsProcessEnv(pid uint32) (map[string]string, error) {
 		}
 		return uintptr(binary.LittleEndian.Uint64(raw[:])), nil
 	}
-	// PEB.ProcessParameters (0x20) -> RTL_USER_PROCESS_PARAMETERS.Environment (0x80), EnvironmentSize (0x3F0) on x64 Windows 10/11.
+	// PEB.ProcessParameters (0x20) -> RTL_USER_PROCESS_PARAMETERS.CommandLine (0x70), Environment (0x80), EnvironmentSize (0x3F0) on 64-bit Windows.
 	procParams, err := readPtr(pbi.PebBaseAddress + 0x20)
 	if err != nil || procParams == 0 {
-		return nil, errors.New("DESKTOP_PROCESS_SCOPE_UNAVAILABLE")
+		return nil, "", errors.New("DESKTOP_PROCESS_SCOPE_UNAVAILABLE")
+	}
+	cmdLine := ""
+	var cmdHdr [16]byte
+	var hdrRead uintptr
+	if err := windows.ReadProcessMemory(handle, procParams+0x70, &cmdHdr[0], 16, &hdrRead); err == nil && hdrRead == 16 {
+		cmdBytes := int(binary.LittleEndian.Uint16(cmdHdr[0:2]))
+		cmdPtr := uintptr(binary.LittleEndian.Uint64(cmdHdr[8:16]))
+		if cmdBytes > 0 && cmdBytes <= 65534 && cmdPtr != 0 {
+			rawCmd := make([]byte, cmdBytes)
+			var cmdRead uintptr
+			if err := windows.ReadProcessMemory(handle, cmdPtr, &rawCmd[0], uintptr(cmdBytes), &cmdRead); err == nil && cmdRead >= 2 {
+				u16 := make([]uint16, cmdRead/2)
+				for idx := range u16 {
+					u16[idx] = binary.LittleEndian.Uint16(rawCmd[idx*2:])
+				}
+				cmdLine = strings.TrimRight(string(utf16.Decode(u16)), "\x00")
+			}
+		}
 	}
 	envPtr, err := readPtr(procParams + 0x80)
 	if err != nil || envPtr == 0 {
-		return nil, errors.New("DESKTOP_PROCESS_SCOPE_UNAVAILABLE")
+		return nil, "", errors.New("DESKTOP_PROCESS_SCOPE_UNAVAILABLE")
 	}
 	envSize, err := readPtr(procParams + 0x3F0)
 	if err != nil || envSize == 0 || envSize > 4<<20 {
@@ -205,7 +223,7 @@ func windowsProcessEnv(pid uint32) (map[string]string, error) {
 			}
 		}
 		if len(data) == 0 {
-			return nil, errors.New("DESKTOP_PROCESS_SCOPE_UNAVAILABLE")
+			return nil, "", errors.New("DESKTOP_PROCESS_SCOPE_UNAVAILABLE")
 		}
 	} else {
 		data = data[:total]
@@ -231,7 +249,81 @@ func windowsProcessEnv(pid uint32) (map[string]string, error) {
 			start = idx + 1
 		}
 	}
-	return result, nil
+	return result, cmdLine, nil
+}
+
+func splitWindowsCommandTokens(cmdLine string) []string {
+	var tokens []string
+	var current strings.Builder
+	inQuote := false
+	flush := func() {
+		if current.Len() > 0 {
+			tokens = append(tokens, current.String())
+			current.Reset()
+		}
+	}
+	for idx := 0; idx < len(cmdLine); idx++ {
+		ch := cmdLine[idx]
+		switch {
+		case ch == '"':
+			inQuote = !inQuote
+		case !inQuote && (ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n'):
+			flush()
+		default:
+			current.WriteByte(ch)
+		}
+	}
+	flush()
+	return tokens
+}
+
+func isWindowsElectronChildCommandLine(cmdLine string) bool {
+	for _, token := range splitWindowsCommandTokens(cmdLine) {
+		if strings.HasPrefix(strings.ToLower(token), "--type=") {
+			return true
+		}
+	}
+	return false
+}
+
+func windowsCommandLineFlagValue(cmdLine, prefix string) string {
+	lowerPrefix := strings.ToLower(prefix)
+	for _, token := range splitWindowsCommandTokens(cmdLine) {
+		if strings.HasPrefix(strings.ToLower(token), lowerPrefix) {
+			return strings.TrimSpace(token[len(prefix):])
+		}
+	}
+	return ""
+}
+
+func mergeWindowsNoProxy(env []string) string {
+	var existing string
+	for _, entry := range env {
+		name, value, found := strings.Cut(entry, "=")
+		if found && strings.EqualFold(name, "NO_PROXY") {
+			existing = value
+			break
+		}
+	}
+	var parts []string
+	seen := map[string]bool{}
+	for _, item := range strings.Split(existing, ",") {
+		item = strings.TrimSpace(item)
+		if item == "" {
+			continue
+		}
+		key := strings.ToLower(item)
+		if !seen[key] {
+			seen[key] = true
+			parts = append(parts, item)
+		}
+	}
+	for _, required := range []string{"127.0.0.1", "localhost"} {
+		if !seen[required] {
+			parts = append(parts, required)
+		}
+	}
+	return strings.Join(parts, ",")
 }
 
 func nativeDesktopInstances(rows []windowsProcessRow) ([]nativeDesktopInstance, error) {
@@ -271,19 +363,22 @@ func nativeDesktopInstances(rows []windowsProcessRow) ([]nativeDesktopInstance, 
 		if start == "" {
 			continue
 		}
-		env, err := windowsProcessEnv(row.pid)
+		env, cmdLine, err := windowsProcessDetails(row.pid)
 		if err != nil {
 			if platform.ProcessStart(int(row.pid)) == "" {
 				continue
 			}
 			return nil, err
 		}
+		if isWindowsElectronChildCommandLine(cmdLine) {
+			continue
+		}
 		ownerHome := nonemptyTaskText(env["CODEX_HOME"], filepath.Join(userHome, ".codex"))
 		if sameNativePath(ownerHome, home) {
 			result = append(result, nativeDesktopInstance{
 				pid:      int(row.pid),
 				start:    start,
-				profile:  env["CODEX_ELECTRON_USER_DATA_PATH"],
+				profile:  nonemptyTaskText(env["CODEX_ELECTRON_USER_DATA_PATH"], windowsCommandLineFlagValue(cmdLine, "--user-data-dir=")),
 				endpoint: env["CODEX_APP_SERVER_WS_URL"],
 				id:       env["ARC_DESKTOP_LAUNCH_ID"],
 			})
@@ -435,8 +530,9 @@ func launchWindowsDesktopInstance(_ context.Context, profile, wsURL string) erro
 	if err != nil {
 		return err
 	}
-	env := filterEnvKeys(os.Environ(), "CODEX_HOME", "CODEX_APP_SERVER_WS_URL", "CODEX_ELECTRON_USER_DATA_PATH", "ARC_DESKTOP_LAUNCH_ID", "NO_PROXY")
-	env = append(env, "CODEX_HOME="+home, "CODEX_APP_SERVER_WS_URL="+wsURL, "NO_PROXY=127.0.0.1,localhost")
+	baseEnv := os.Environ()
+	env := filterEnvKeys(baseEnv, "CODEX_HOME", "CODEX_APP_SERVER_WS_URL", "CODEX_ELECTRON_USER_DATA_PATH", "ARC_DESKTOP_LAUNCH_ID", "NO_PROXY")
+	env = append(env, "CODEX_HOME="+home, "CODEX_APP_SERVER_WS_URL="+wsURL, "NO_PROXY="+mergeWindowsNoProxy(baseEnv))
 	var args []string
 	if isNativeIndependentDesktopProfile(profile) {
 		launch := id()

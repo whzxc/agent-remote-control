@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"strings"
 	"unsafe"
@@ -67,9 +68,10 @@ func windowsWriterProcesses(_ context.Context, path string) []object {
 		return result
 	}
 	seen := map[uint32]bool{}
+	selfPID := uint32(os.Getpid())
 	for _, item := range items[:count] {
 		pid := item.Process.ProcessID
-		if pid == 0 || seen[pid] {
+		if pid == 0 || pid == selfPID || seen[pid] {
 			continue
 		}
 		seen[pid] = true

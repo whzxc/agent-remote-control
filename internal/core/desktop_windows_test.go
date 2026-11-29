@@ -67,14 +67,29 @@ func TestWindowsDesktopBridgeForwardsSameUserSocket(t *testing.T) {
 }
 
 func TestWindowsDesktopProcessEnvAndPathNormalization(t *testing.T) {
-	// Recurring bug class: lifecycle Windows Desktop discovery reads PEB environment variables and normalizes extended-length paths.
+	// Recurring bug class: lifecycle Windows Desktop discovery reads PEB environment/command line, ignores Electron child helpers, merges NO_PROXY, and normalizes extended-length paths.
 	t.Setenv("ARC_DESKTOP_LAUNCH_ID", "win-launch-check")
-	env, err := windowsProcessEnv(uint32(os.Getpid()))
+	env, cmdLine, err := windowsProcessDetails(uint32(os.Getpid()))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if env["ARC_DESKTOP_LAUNCH_ID"] != "win-launch-check" {
 		t.Fatalf("expected PEB env ARC_DESKTOP_LAUNCH_ID, got %v", env)
+	}
+	if cmdLine == "" {
+		t.Fatal("expected non-empty PEB command line")
+	}
+	if !isWindowsElectronChildCommandLine(`"C:\Program Files\OpenAI\ChatGPT.exe" --type=crashpad-handler --database=C:\tmp`) {
+		t.Fatal("expected crashpad-handler child command line to be ignored")
+	}
+	if isWindowsElectronChildCommandLine(`"C:\Program Files\OpenAI\ChatGPT.exe" --user-data-dir="C:\Users\me\App Data\codex"`) {
+		t.Fatal("expected main ChatGPT.exe command line not to be treated as child")
+	}
+	if got := windowsCommandLineFlagValue(`"C:\App\ChatGPT.exe" --user-data-dir="C:\Users\me\App Data\codex" --foo`, "--user-data-dir="); got != `C:\Users\me\App Data\codex` {
+		t.Fatalf("unexpected extracted user-data-dir: %q", got)
+	}
+	if got := mergeWindowsNoProxy([]string{"NO_PROXY=.corp.local,localhost"}); got != ".corp.local,localhost,127.0.0.1" {
+		t.Fatalf("unexpected merged NO_PROXY: %q", got)
 	}
 	dir := t.TempDir()
 	extended := `\\?\` + dir
