@@ -23,8 +23,11 @@ type notificationCoordinationOutcome struct {
 	State string
 }
 
-func notificationCoordinationRouteID(source, target string) string {
-	return hash([]byte(wire([]string{"claude-session", source, target})))
+func notificationCoordinationRouteID(channel, source, target string) string {
+	if channel == "" {
+		channel = "claude-session"
+	}
+	return hash([]byte(wire([]string{channel, source, target})))
 }
 
 func notificationCoordinationAuthority(ctx context.Context, source string) (object, error) {
@@ -42,13 +45,15 @@ func notificationCoordinationRoutes(state object, source string, authority objec
 	var result []notificationCoordinationRoute
 	for _, item := range arr(state["targets"]) {
 		target := obj(item)
-		if target["sourceId"] != source || target["channel"] != "claude-session" || text(target, "target") == "" ||
-			field(target["reachability"], "state") != "verified" || target["accountId"] == nil {
+		channel := text(target, "channel")
+		if target["sourceId"] != source || (channel != "claude-session" && channel != "antigravity-session") ||
+			text(target, "target") == "" || field(target["reachability"], "state") != "verified" ||
+			(channel == "claude-session" && target["accountId"] == nil) {
 			continue
 		}
 		generation := hash([]byte(wire([]any{target["accountId"], target["reachability"], authority["credential"], authority["ingressId"]})))
 		result = append(result, notificationCoordinationRoute{
-			SourceID: source, RouteID: notificationCoordinationRouteID(source, text(target, "target")), Generation: generation,
+			SourceID: source, RouteID: notificationCoordinationRouteID(channel, source, text(target, "target")), Generation: generation,
 		})
 	}
 	return result
@@ -56,8 +61,9 @@ func notificationCoordinationRoutes(state object, source string, authority objec
 
 func notificationCoordinationDestination(state object, route notificationCoordinationRoute) object {
 	for _, row := range arr(state["targets"]) {
-		if field(row, "sourceId") == route.SourceID && field(row, "channel") == "claude-session" &&
-			notificationCoordinationRouteID(route.SourceID, text(row, "target")) == route.RouteID {
+		channel := text(row, "channel")
+		if field(row, "sourceId") == route.SourceID && (channel == "claude-session" || channel == "antigravity-session") &&
+			notificationCoordinationRouteID(channel, route.SourceID, text(row, "target")) == route.RouteID {
 			return obj(row)
 		}
 	}
@@ -73,7 +79,7 @@ func resolveNotificationCoordination(state object, source string, authority obje
 		return notificationCoordinationOutcome{State: "route-target-unverified"}
 	}
 	if target != "" {
-		id := notificationCoordinationRouteID(source, target)
+		id := notificationCoordinationRouteID(notificationTargetChannel(target), source, target)
 		routes = slices.DeleteFunc(routes, func(r notificationCoordinationRoute) bool { return r.RouteID != id })
 	} else {
 		at := func(r notificationCoordinationRoute) uint64 {
@@ -137,7 +143,7 @@ func notificationCoordinationAdmission(state object, route notificationCoordinat
 		return "cancelled"
 	}
 	if settings["notificationsEnabled"] == false || slices.ContainsFunc(arr(state["subscriptions"]), func(s any) bool {
-		return field(s, "sourceId") == route.SourceID && notificationCoordinationRouteID(route.SourceID, text(s, "target")) == route.RouteID &&
+		return field(s, "sourceId") == route.SourceID && notificationCoordinationRouteID(text(s, "channel"), route.SourceID, text(s, "target")) == route.RouteID &&
 			notificationSubscriptionMuted(obj(s), now)
 	}) {
 		return "pending"
@@ -167,7 +173,7 @@ func deliverNotificationCoordination(ctx context.Context, route notificationCoor
 		return notificationCoordinationOutcome{State: "cancelled"}, nil
 	}
 	at := notificationClock().Unix()
-	var target, profile string
+	var channel, target, profile string
 	state, err := func() (string, error) {
 		notificationEventOperation.Lock()
 		defer notificationEventOperation.Unlock()
@@ -183,7 +189,7 @@ func deliverNotificationCoordination(ctx context.Context, route notificationCoor
 			return status, nil
 		}
 		t := notificationCoordinationDestination(state, route)
-		target, profile = text(t, "target"), text(t, "accountId")
+		channel, target, profile = text(t, "channel"), text(t, "target"), text(t, "accountId")
 		bindings, err := selectNotificationBindings(func(b object) bool { return b["sourceId"] == source && b["target"] == target })
 		if err != nil {
 			return "", err
@@ -213,7 +219,7 @@ func deliverNotificationCoordination(ctx context.Context, route notificationCoor
 		labels[i] = "✉ mail"
 	}
 	status := "delivered"
-	if err := notificationSessionSend(ctx, "claude-session", profile, target, notificationDoorbell(labels)); err != nil {
+	if err := notificationSessionSend(ctx, channel, profile, target, notificationDoorbell(labels)); err != nil {
 		status = "unconfirmed"
 	}
 	notificationEventOperation.Lock()
@@ -222,7 +228,7 @@ func deliverNotificationCoordination(ctx context.Context, route notificationCoor
 	if err != nil {
 		return notificationCoordinationOutcome{}, err
 	}
-	if b := find(findNotificationTarget(settings, source, "claude-session", target)["batches"], "id", batch); b != nil {
+	if b := find(findNotificationTarget(settings, source, channel, target)["batches"], "id", batch); b != nil {
 		b["status"] = status
 	}
 	return notificationCoordinationOutcome{State: status}, saveNotificationState(settings)

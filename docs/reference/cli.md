@@ -301,10 +301,12 @@ printf '%s' '{"requestId":"<request-id>"}' | arc cli wait --control --op receipt
 ```
 
 Conditions address the unwrapped operation result with RFC 6901 JSON Pointers
-(`~0` escapes `~`, `~1` escapes `/`). Comparisons are `==`, `!=`, and the suffix
-`exists`. Equality operands must be JSON literals: quote strings, leave booleans,
-numbers and null unquoted. `exists` includes an explicit null; missing pointers
-match neither equality nor inequality. Repeated `--until` conditions are AND.
+(`~0` escapes `~`, `~1` escapes `/`). `--control` rejects envelope-prefixed
+`/result` pointers when the unwrapped result has no `result` field. Comparisons
+are `==`, `!=`, and the suffix `exists`. Equality operands must be JSON literals:
+quote strings, leave booleans, numbers and null unquoted. `exists` includes an
+explicit null; missing pointers match neither equality nor inequality. Repeated
+`--until` conditions are AND.
 Flags may appear in any order; repeat only `--until`. Timeout is 1–1800 seconds
 (default 60). Management stdin uses the same shape as `cli call`, including
 `body` where required; control stdin uses the op args directly.
@@ -564,7 +566,7 @@ retains the requestId. Prompts specify ARC_STATE_DIR to keep the same instance.
 
 `cli skill install --target codex|claude-code|antigravity` installs the bundled `arc-setup`
 and `arc-local-code` skills under `~/.codex/skills/`, `~/.claude/skills/`, or
-`~/.gemini/skills/`, replacing those skill directories with the current version. This command and playbook reads
+`~/.gemini/config/skills/`, replacing those skill directories with the current version. This command and playbook reads
 work offline without starting Core. macOS loads Resources/skills/arc-setup;
 Windows loads skills/arc-setup under the installation directory; Linux loads
 skills/arc-setup beside arc. Debug builds fall back to the repository sources.

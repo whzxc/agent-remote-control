@@ -182,6 +182,24 @@ func cliObservationPointer(value any, pointer string) (any, bool) {
 	return value, true
 }
 
+func validateCLIControlWaitPointers(conditions []cliObservationCondition, response object) error {
+	if response != nil {
+		if _, hasResult := response["result"]; hasResult {
+			return nil
+		}
+	}
+	for _, condition := range conditions {
+		if condition.pointer == "/result" || strings.HasPrefix(condition.pointer, "/result/") {
+			suggested := strings.TrimPrefix(condition.pointer, "/result")
+			if suggested == "" {
+				suggested = "/"
+			}
+			return fmt.Errorf("INVALID_ARGUMENT: --until addresses the unwrapped operation result directly; omit the leading /result prefix (for example %s)", suggested)
+		}
+	}
+	return nil
+}
+
 func validateCLIObservationRead(options cliObservationOptions, input object) error {
 	const readOnly = "INVALID_ARGUMENT: wait requires a read-only op"
 	if options.control {
@@ -193,6 +211,11 @@ func validateCLIObservationRead(options cliObservationOptions, input object) err
 		receiptRead := options.op == "receipt" && (!supplied || action == "read")
 		if field(spec["annotations"], "readOnlyHint") != true && !receiptRead {
 			return errors.New(readOnly)
+		}
+		if slices.Contains([]string{"codex_wait", "agent_wait", "inbox_wait", "codex_read", "agent_read", "receipt"}, options.op) {
+			if err := validateCLIControlWaitPointers(options.conditions, nil); err != nil {
+				return err
+			}
 		}
 		return nil
 	}
@@ -258,6 +281,13 @@ func cliWait(ctx context.Context, args []string, _ object, stdin io.Reader) (any
 			return nil, err
 		}
 		last = value
+		if options.control {
+			if row := obj(last); row != nil {
+				if err := validateCLIControlWaitPointers(options.conditions, row); err != nil {
+					return nil, err
+				}
+			}
+		}
 		matches := make([]object, 0, len(options.conditions))
 		for _, condition := range options.conditions {
 			value, present := cliObservationPointer(last, condition.pointer)

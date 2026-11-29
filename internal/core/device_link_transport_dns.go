@@ -120,12 +120,19 @@ func advertiseDeviceDNS(identity *deviceIdentity, port uint16, bindings []device
 func deviceListenDNS(nic net.Interface, useIPv6 bool) (deviceDNSEndpoint, error) {
 	network := "udp4"
 	group := &net.UDPAddr{IP: net.IPv4(224, 0, 0, 251), Port: deviceDNSPort}
+	listenGroup := group
 	if useIPv6 {
 		network = "udp6"
 		group.IP = net.ParseIP("ff02::fb")
 		group.Zone = nic.Name
+		listenGroup = group
+		if operatingSystem == "windows" {
+			// Winsock rejects binding a zone-qualified IPv6 multicast address;
+			// ListenMulticastUDP already joins the group on &nic.
+			listenGroup = &net.UDPAddr{IP: group.IP, Port: group.Port}
+		}
 	}
-	socket, err := net.ListenMulticastUDP(network, &nic, group)
+	socket, err := net.ListenMulticastUDP(network, &nic, listenGroup)
 	if err != nil {
 		return deviceDNSEndpoint{}, err
 	}

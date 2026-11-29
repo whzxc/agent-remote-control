@@ -25,14 +25,17 @@ Dispatch to Claude Code CLI **only** with the user's explicit authorization for 
 
 ## 2. Dispatch and Wait
 
-CLI `--stdin` takes the operation's args object directly (not an MCP envelope). Pass `purpose:"task"` and `notify:null` explicitly (local dispatch defaults to self-test), and provide a concise `title` (<=120 chars) on `codex_create` / `agent_create`:
+CLI `--stdin` takes the operation's args object directly (not an MCP envelope). On Windows PowerShell, pipe a single-quoted JSON string (`'{"purpose":"task",...}' | arc ...`) or here-string rather than Unix `printf`. Pass `purpose:"task"` explicitly (local dispatch defaults to self-test), and provide a concise `title` (<=120 chars) on `codex_create` / `agent_create`:
+
+- **Antigravity Desktop sessions (`ANTIGRAVITY_CONVERSATION_ID` is set)**: Prefer the installed `local-antigravity` MCP push workflow (`notify_control` + `antigravity-session`). When using Local CLI from Antigravity, bind `antigravity_<ANTIGRAVITY_CONVERSATION_ID>` via `notify_control` (`{"action":"bind","target":"antigravity_<uuid>"}`), acknowledge the ping via `notification_ack`, and pass the returned `notify` object on dispatches so completions wake the conversation even across server restarts; pass `notify:null` only when push is intentionally disabled.
+- **Other local CLI sessions**: Pass `notify:null` explicitly:
 
 ```sh
 printf '%s' '{"project":"/workspace/project","title":"Implement requested change","prompt":"Implement the requested change.","purpose":"task","notify":null}' | arc cli control codex_create --stdin
 ```
 
 - Retain `requestId`, `threadId`, and `turnId` (rename Codex tasks via `codex_thread` `action:"name/set"` if needed). Reconcile pending or uncertain receipts before redispatching.
-- Wait via your client's background-command facility when it can return completion to this session (otherwise use bounded active waits; shell `&` alone does not wake the session):
+- Wait via your client's background-command facility when it can return completion to this session (otherwise use bounded active waits; shell `&` alone does not wake the session). `--until` targets the **unwrapped** operation result (use `/conditionMet==true`, never `/result/conditionMet==true`):
   ```sh
   printf '%s' '{"threadId":"<threadId>","turnId":"<turnId>","until":"terminal-or-interaction","view":"summary"}' | arc cli wait --control --op codex_wait --stdin --until '/conditionMet==true' --timeout 1800
   ```

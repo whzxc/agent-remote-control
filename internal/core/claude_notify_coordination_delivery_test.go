@@ -150,3 +150,43 @@ func TestCoordinationRegistrationAndFallbackRespectCurrentVerifiedOwner(t *testi
 	effective(initial.Route, "explicit-route", true)
 	effective(nil, "ambiguous-verified-targets", false)
 }
+
+func TestCoordinationDeliverySupportsAntigravitySession(t *testing.T) {
+	// Contract: coordination doorbells deliver to verified antigravity-session targets without requiring a Claude account route.
+	ctx, _, _, _ := notificationDeliveryFixture(t)
+	const source = "source"
+	antiID := "550e8400-e29b-41d4-a716-446655440000"
+	antiTarget := "antigravity_" + antiID
+	var sentChannel, sentTarget, sentBody string
+	prevSend := notificationSessionSend
+	t.Cleanup(func() { notificationSessionSend = prevSend })
+	notificationSessionSend = func(_ context.Context, channel, _ string, target, body string) error {
+		sentChannel, sentTarget, sentBody = channel, target, body
+		return nil
+	}
+	authority := object{"state": "active", "credential": "initial", "ingressId": "local-antigravity"}
+	notificationSourceAuthority = func(context.Context, string) (object, error) { return authority, nil }
+	settings, err := notificationSettings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	state, err := readNotificationState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := notificationTarget(state, settings, source, "antigravity-session", antiTarget, notificationClock().Unix())
+	target["tokens"] = 4
+	notificationReachability(target)["state"] = "verified"
+	notificationReachability(target)["verifiedAt"] = notificationClock().UnixMilli()
+	if err := saveNotificationState(state); err != nil {
+		t.Fatal(err)
+	}
+	resolved, err := verifiedNotificationCoordinationTarget(ctx, source, "conversation://"+antiID)
+	if err != nil || resolved.Route == nil || resolved.State != "resolved" {
+		t.Fatalf("antigravity coordination route = %v, %v", resolved, err)
+	}
+	outcome, err := deliverNotificationCoordination(ctx, *resolved.Route, 1, id())
+	if err != nil || outcome.State != "delivered" || sentChannel != "antigravity-session" || sentTarget != antiTarget || !strings.Contains(sentBody, "mail") {
+		t.Fatalf("antigravity coordination delivery = %v, %v (channel=%q target=%q body=%q)", outcome, err, sentChannel, sentTarget, sentBody)
+	}
+}

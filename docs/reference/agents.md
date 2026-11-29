@@ -181,9 +181,14 @@ Discovery runs only on demand, off the async runtime, with a 30-second TTL. Per-
 When the compatible `agy`/`antigravity` CLI is unavailable, ARC discovers Desktop's
 `agentapi`. `ARC_ANTIGRAVITY_BIN` selects an explicit Agent executable.
 `ARC_ANTIGRAVITY_AGENTAPI` overrides the Desktop command; otherwise discovery checks
-`~/.gemini/antigravity/bin/agentapi`, the macOS application resource
-`Contents/Resources/bin/language_server` (with the `agentapi` subcommand), then
-`agentapi` on PATH. Desktop uses its current native login.
+`~/.gemini/antigravity/bin/agentapi` (on Windows, preferring a native `.exe` or
+unwrapped `language_server.exe` target and `%LOCALAPPDATA%\Programs\antigravity\resources\bin\language_server.exe`
+before a `.bat` wrapper so multiline messages bypass `cmd.exe`), the macOS
+application resource `Contents/Resources/bin/language_server` (with the `agentapi`
+subcommand), then `agentapi` on PATH. When `ANTIGRAVITY_LS_ADDRESS` is unset, ARC
+injects `ANTIGRAVITY_LS_ADDRESS` and `ANTIGRAVITY_CSRF_TOKEN` from live daemon
+records under `~/.gemini/antigravity/daemon/*.json` and
+`~/.gemini/antigravity-cli/daemon/*.json`. Desktop uses its current native login.
 
 `agent_create` submits `new-conversation` with the prompt, optional title and model.
 `agent_send` continues the saved native conversation with `get-conversation-metadata`

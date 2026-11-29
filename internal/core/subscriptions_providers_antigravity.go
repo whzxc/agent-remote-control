@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"context"
 	"crypto/tls"
 	"fmt"
@@ -15,14 +16,16 @@ import (
 	"github.com/whzxc/agent-remote-control/internal/platform"
 )
 
-type antigravityQuotaEndpoint struct {
-	scheme string
-	port   uint16
-	csrf   string
+type antigravityDaemonRecord struct {
+	httpPort  uint16
+	httpsPort uint16
+	csrf      string
+	modTime   time.Time
+	path      string
 }
 
-func antigravityQuotaEndpoints(home string) []antigravityQuotaEndpoint {
-	var endpoints []antigravityQuotaEndpoint
+func antigravityDaemonRecords(home string) []antigravityDaemonRecord {
+	var records []antigravityDaemonRecord
 	for _, root := range []string{".gemini/antigravity/daemon", ".gemini/antigravity-cli/daemon"} {
 		dir := filepath.Join(home, root)
 		entries, _ := os.ReadDir(dir)
@@ -30,7 +33,8 @@ func antigravityQuotaEndpoints(home string) []antigravityQuotaEndpoint {
 			if !entry.Type().IsRegular() || filepath.Ext(entry.Name()) != ".json" {
 				continue
 			}
-			daemon, err := load(filepath.Join(dir, entry.Name()))
+			full := filepath.Join(dir, entry.Name())
+			daemon, err := load(full)
 			if err != nil {
 				continue
 			}
@@ -39,15 +43,53 @@ func antigravityQuotaEndpoints(home string) []antigravityQuotaEndpoint {
 			if pid == 0 || pid > 1<<31-1 || strings.TrimSpace(csrf) == "" || platform.ProcessStart(int(pid)) == "" {
 				continue
 			}
-			for _, kind := range []struct{ scheme, key string }{{"http", "httpPort"}, {"https", "httpsPort"}} {
-				port := uintOr(field(daemon, kind.key), 0)
-				if port == 0 || port > 65535 {
-					continue
-				}
-				endpoint := antigravityQuotaEndpoint{kind.scheme, uint16(port), csrf}
-				if !slices.Contains(endpoints, endpoint) {
-					endpoints = append(endpoints, endpoint)
-				}
+			httpPort := uintOr(field(daemon, "httpPort"), 0)
+			httpsPort := uintOr(field(daemon, "httpsPort"), 0)
+			var record antigravityDaemonRecord
+			if httpPort > 0 && httpPort <= 65535 {
+				record.httpPort = uint16(httpPort)
+			}
+			if httpsPort > 0 && httpsPort <= 65535 {
+				record.httpsPort = uint16(httpsPort)
+			}
+			if record.httpPort == 0 && record.httpsPort == 0 {
+				continue
+			}
+			record.csrf, record.path = csrf, full
+			if info, err := entry.Info(); err == nil {
+				record.modTime = info.ModTime()
+			}
+			records = append(records, record)
+		}
+	}
+	slices.SortFunc(records, func(a, b antigravityDaemonRecord) int {
+		if c := b.modTime.Compare(a.modTime); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.path, b.path)
+	})
+	return records
+}
+
+type antigravityQuotaEndpoint struct {
+	scheme string
+	port   uint16
+	csrf   string
+}
+
+func antigravityQuotaEndpoints(home string) []antigravityQuotaEndpoint {
+	var endpoints []antigravityQuotaEndpoint
+	for _, record := range antigravityDaemonRecords(home) {
+		for _, item := range []struct {
+			scheme string
+			port   uint16
+		}{{"http", record.httpPort}, {"https", record.httpsPort}} {
+			if item.port == 0 {
+				continue
+			}
+			endpoint := antigravityQuotaEndpoint{item.scheme, item.port, record.csrf}
+			if !slices.Contains(endpoints, endpoint) {
+				endpoints = append(endpoints, endpoint)
 			}
 		}
 	}

@@ -45,8 +45,11 @@ func localClients() map[string]localClient {
 	if antiHome != "" {
 		antigravity = filepath.Join(antiHome, ".gemini/config/mcp_config.json")
 	}
-	available := false
+	available := antigravityAgentAPIBinary() != ""
 	for _, path := range []string{filepath.Join(antiHome, ".gemini/config"), filepath.Join(antiHome, ".gemini/antigravity"), filepath.Join(antiHome, ".gemini/antigravity/bin/agentapi"), "/Applications/Antigravity.app"} {
+		if available {
+			break
+		}
 		if _, err := os.Stat(path); err == nil {
 			available = true
 			break

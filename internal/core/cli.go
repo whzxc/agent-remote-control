@@ -1,6 +1,7 @@
 package core
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -516,6 +517,7 @@ func stdinJSON(input io.Reader) (object, error) {
 	if len(data) > 16384 {
 		return nil, errors.New("Input exceeds 16 KiB")
 	}
+	data = bytes.TrimPrefix(data, []byte{0xEF, 0xBB, 0xBF})
 	var value any
 	if err := unmarshalJSON(data, &value); err != nil {
 		var syntax *json.SyntaxError

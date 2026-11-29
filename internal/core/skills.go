@@ -94,7 +94,7 @@ func copySkill(source, destination string) error {
 }
 
 func installSkills(target string) (object, error) {
-	agent := map[string]string{"codex": ".codex", "claude-code": ".claude", "antigravity": ".gemini"}[target]
+	agent := map[string]string{"codex": ".codex", "claude-code": ".claude", "antigravity": filepath.Join(".gemini", "config")}[target]
 	if agent == "" {
 		return nil, errors.New("INVALID_ARGUMENT: target must be codex, claude-code or antigravity")
 	}

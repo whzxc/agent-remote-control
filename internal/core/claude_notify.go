@@ -807,7 +807,7 @@ func readNotification(ctx context.Context, thread, turn, since string) (object, 
 			continue
 		}
 		level := "L2"
-		if d["channel"] == "claude-session" {
+		if d["channel"] == "claude-session" || d["channel"] == "antigravity-session" {
 			level = "L1"
 		}
 		deliveries = append(deliveries, object{"eventId": d["eventId"], "kind": notificationKind(d), "level": level,

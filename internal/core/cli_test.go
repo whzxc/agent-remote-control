@@ -112,3 +112,26 @@ func (c cliAuthorizationTarget) management(ctx context.Context, route, method st
 func (cliAuthorizationTarget) mcp(context.Context, string, object) (object, error) {
 	return nil, errors.New("unexpected MCP request")
 }
+
+func TestCLIWaitRejectsEnvelopeResultPointer(t *testing.T) {
+	// Contract: cli wait rejects envelope-prefixed /result pointers on unwrapped control operations.
+	badOpts, err := parseCLIObservationOptions([]string{"wait", "--control", "--op", "codex_wait", "--stdin", "--until", "/result/conditionMet==true"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := validateCLIObservationRead(badOpts, object{"threadId": "t1"}); err == nil ||
+		!strings.HasPrefix(err.Error(), "INVALID_ARGUMENT:") || !strings.Contains(err.Error(), "/conditionMet") {
+		t.Fatalf("envelope pointer error = %v", err)
+	}
+	goodOpts, err := parseCLIObservationOptions([]string{"wait", "--control", "--op", "codex_wait", "--stdin", "--until", "/conditionMet==true"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := validateCLIObservationRead(goodOpts, object{"threadId": "t1"}); err != nil {
+		t.Fatalf("unwrapped pointer rejected: %v", err)
+	}
+	bomJSON := append([]byte{0xEF, 0xBB, 0xBF}, []byte(`{"threadId":"t1"}`)...)
+	if parsed, err := stdinJSON(bytes.NewReader(bomJSON)); err != nil || text(parsed, "threadId") != "t1" {
+		t.Fatalf("UTF-8 BOM stdin JSON = %v, %v", parsed, err)
+	}
+}

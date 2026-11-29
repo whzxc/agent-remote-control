@@ -15,20 +15,80 @@ import (
 
 const antigravityDesktopProtocol = "antigravity-agentapi"
 
-func antigravityAgentAPIBinary() string {
-	if path, found := os.LookupEnv("ARC_ANTIGRAVITY_AGENTAPI"); found {
-		return discoverAgentExecutable(path)
+func resolveWindowsAgentAPIWrapper(path string) string {
+	if operatingSystem != "windows" {
+		return ""
 	}
-	if home, err := os.UserHomeDir(); err == nil {
-		if path := discoverAgentExecutable(filepath.Join(home, ".gemini", "antigravity", "bin", "agentapi")); path != "" {
-			return path
+	ext := strings.ToLower(filepath.Ext(path))
+	if ext != ".bat" && ext != ".cmd" {
+		return ""
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || len(data) > 4096 {
+		return ""
+	}
+	for line := range strings.SplitSeq(string(data), "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(strings.ToLower(trimmed), "@echo") || strings.HasPrefix(strings.ToLower(trimmed), "rem ") {
+			continue
+		}
+		var candidate, rest string
+		if strings.HasPrefix(trimmed, "\"") {
+			if end := strings.IndexByte(trimmed[1:], '"'); end > 0 {
+				candidate = trimmed[1 : 1+end]
+				rest = strings.TrimSpace(trimmed[2+end:])
+			}
+		} else if fields := strings.Fields(trimmed); len(fields) >= 2 {
+			candidate = fields[0]
+			rest = strings.Join(fields[1:], " ")
+		}
+		if candidate == "" || !filepath.IsAbs(candidate) || !strings.EqualFold(filepath.Ext(candidate), ".exe") {
+			continue
+		}
+		if !strings.HasPrefix(strings.ToLower(rest), "agentapi") {
+			continue
+		}
+		if info, err := os.Stat(candidate); err == nil && info.Mode().IsRegular() {
+			return candidate
 		}
 	}
+	return ""
+}
+
+func antigravityAgentAPIBinary() string {
+	if path, found := os.LookupEnv("ARC_ANTIGRAVITY_AGENTAPI"); found {
+		resolved := discoverAgentExecutable(path)
+		if exe := resolveWindowsAgentAPIWrapper(resolved); exe != "" {
+			return exe
+		}
+		return resolved
+	}
+	home, homeErr := os.UserHomeDir()
 	if operatingSystem == "windows" {
+		var wrapper string
+		if homeErr == nil {
+			base := filepath.Join(home, ".gemini", "antigravity", "bin", "agentapi")
+			if exe := discoverAgentExecutable(base + ".exe"); exe != "" {
+				return exe
+			}
+			wrapper = discoverAgentExecutable(base)
+			if exe := resolveWindowsAgentAPIWrapper(wrapper); exe != "" {
+				return exe
+			}
+		}
 		if local := os.Getenv("LOCALAPPDATA"); local != "" {
 			if path := discoverAgentExecutable(filepath.Join(local, "Programs", "antigravity", "resources", "bin", "language_server.exe")); path != "" {
 				return path
 			}
+		}
+		if wrapper != "" {
+			return wrapper
+		}
+		return discoverAgentExecutable("agentapi")
+	}
+	if homeErr == nil {
+		if path := discoverAgentExecutable(filepath.Join(home, ".gemini", "antigravity", "bin", "agentapi")); path != "" {
+			return path
 		}
 	}
 	if path := discoverAgentExecutable("/Applications/Antigravity.app/Contents/Resources/bin/language_server"); path != "" {
@@ -46,14 +106,105 @@ func antigravityAgentAPI(binary string) bool {
 		binary == os.Getenv("ARC_ANTIGRAVITY_AGENTAPI") || binary == antigravityAgentAPIBinary()
 }
 
-func antigravityCall(ctx context.Context, binary string, args ...string) (object, error) {
+func antigravityEnvWithOverrides(base []string, overrides map[string]string) []string {
+	matchKey := func(a, b string) bool {
+		if operatingSystem == "windows" {
+			return strings.EqualFold(a, b)
+		}
+		return a == b
+	}
+	env := make([]string, 0, len(base)+len(overrides))
+	for _, entry := range base {
+		key, _, hasEq := strings.Cut(entry, "=")
+		replaced := false
+		if hasEq {
+			for k := range overrides {
+				if matchKey(key, k) {
+					replaced = true
+					break
+				}
+			}
+		}
+		if !replaced {
+			env = append(env, entry)
+		}
+	}
+	for k, v := range overrides {
+		env = append(env, k+"="+v)
+	}
+	return env
+}
+
+func antigravityLiveDaemonEnvs() []map[string]string {
+	if strings.TrimSpace(os.Getenv("ANTIGRAVITY_LS_ADDRESS")) != "" {
+		return nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return nil
+	}
+	seen := map[string]bool{}
+	var envs []map[string]string
+	for _, record := range antigravityDaemonRecords(home) {
+		if record.httpPort == 0 {
+			continue
+		}
+		addr := fmt.Sprintf("127.0.0.1:%d", record.httpPort)
+		key := addr + "\x00" + record.csrf
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		envs = append(envs, map[string]string{
+			"ANTIGRAVITY_LS_ADDRESS": addr,
+			"ANTIGRAVITY_CSRF_TOKEN": record.csrf,
+		})
+	}
+	return envs
+}
+
+func antigravityErrorDetail(output, stderr []byte) string {
+	var parsed object
+	if len(output) > 0 && decodeObject(output, &parsed) == nil {
+		if msg := strings.TrimSpace(text(parsed, "error")); msg != "" {
+			return msg
+		}
+		if msg := strings.TrimSpace(text(parsed["response"], "error")); msg != "" {
+			return msg
+		}
+		if parsed["error"] != nil || field(parsed["response"], "error") != nil {
+			return wire(parsed)
+		}
+	}
+	if msg := strings.TrimSpace(decodeCommandOutput(stderr)); msg != "" {
+		return msg
+	}
+	return strings.TrimSpace(decodeCommandOutput(output))
+}
+
+func antigravityMetadataNotFound(err error) bool {
+	if err == nil {
+		return false
+	}
+	lower := strings.ToLower(err.Error())
+	return strings.Contains(lower, "not found") || strings.Contains(lower, "not_found") || strings.Contains(lower, "notfound")
+}
+
+func antigravityCallOnce(ctx context.Context, binary string, extra map[string]string, args ...string) (object, error) {
 	wait, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
+	callArgs := args
 	if strings.TrimSuffix(filepath.Base(binary), filepath.Ext(binary)) == "language_server" {
-		args = append([]string{"agentapi"}, args...)
+		callArgs = append([]string{"agentapi"}, args...)
 	}
-	command := nativeCommand(wait, binary, args...)
-	command.Env = append(command.Environ(), "PATH="+strings.Join(nativeAgentSearchPaths(), string(os.PathListSeparator)))
+	command := nativeCommand(wait, binary, callArgs...)
+	overrides := map[string]string{
+		"PATH": strings.Join(nativeAgentSearchPaths(), string(os.PathListSeparator)),
+	}
+	for k, v := range extra {
+		overrides[k] = v
+	}
+	command.Env = antigravityEnvWithOverrides(command.Environ(), overrides)
 	if err := applyNativeAgentProxy(wait, command); err != nil {
 		return nil, err
 	}
@@ -64,7 +215,9 @@ func antigravityCall(ctx context.Context, binary string, args ...string) (object
 	if err != nil {
 		var exit *exec.ExitError
 		if errors.As(err, &exit) {
-			return nil, fmt.Errorf("ANTIGRAVITY_AGENTAPI_FAILED: %s", decodeCommandOutput(exit.Stderr))
+			if detail := antigravityErrorDetail(output, exit.Stderr); detail != "" {
+				return nil, fmt.Errorf("ANTIGRAVITY_AGENTAPI_FAILED: %s", detail)
+			}
 		}
 		return nil, fmt.Errorf("ANTIGRAVITY_AGENTAPI_FAILED: %w", err)
 	}
@@ -78,13 +231,38 @@ func antigravityCall(ctx context.Context, binary string, args ...string) (object
 	return response, nil
 }
 
+func antigravityCall(ctx context.Context, binary string, args ...string) (object, error) {
+	candidates := antigravityLiveDaemonEnvs()
+	if len(candidates) == 0 {
+		return antigravityCallOnce(ctx, binary, nil, args...)
+	}
+	var lastErr, notFoundErr error
+	for _, env := range candidates {
+		response, err := antigravityCallOnce(ctx, binary, env, args...)
+		if err == nil {
+			return response, nil
+		}
+		lastErr = err
+		if antigravityMetadataNotFound(err) && notFoundErr == nil {
+			notFoundErr = err
+		}
+	}
+	if notFoundErr != nil {
+		return nil, notFoundErr
+	}
+	return nil, lastErr
+}
+
 func antigravityMetadata(ctx context.Context, binary, session string) (object, error) {
 	if _, err := uuid.Parse(session); err != nil {
 		return nil, errors.New("INVALID_ANTIGRAVITY_SESSION")
 	}
 	result, err := antigravityCall(ctx, binary, "get-conversation-metadata", session)
 	if err != nil {
-		return nil, errors.New("CLAUDE_SESSION_NOT_FOUND: Antigravity conversation metadata unavailable")
+		if antigravityMetadataNotFound(err) {
+			return nil, errors.New("CLAUDE_SESSION_NOT_FOUND: Antigravity conversation metadata unavailable")
+		}
+		return nil, err
 	}
 	item := obj(field(result["response"], "conversationMetadata"))
 	if obj(item["metadata"]) == nil {

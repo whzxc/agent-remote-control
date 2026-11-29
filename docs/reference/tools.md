@@ -1327,11 +1327,17 @@ Agent dispatches. Existing `claude-session` dispatch objects also recognize thes
 prefixed targets. A bare UUID remains invalid as a Claude session.
 
 Antigravity sources derive push notification capability. Desktop delivery uses
-`ARC_ANTIGRAVITY_AGENTAPI`, then `~/.gemini/antigravity/bin/agentapi`, then the macOS
+`ARC_ANTIGRAVITY_AGENTAPI`, then `~/.gemini/antigravity/bin/agentapi` (on Windows,
+resolving native `.exe` or `%LOCALAPPDATA%\Programs\antigravity\resources\bin\language_server.exe`
+ahead of `.bat` wrappers to avoid `cmd.exe` newline truncation), then the macOS
 application's `Contents/Resources/bin/language_server agentapi`, then `agentapi` on
-PATH. Before every challenge or doorbell, `get-conversation-metadata <uuid>` must
-exit successfully and return an object at `response.conversationMetadata.metadata`.
-Failure returns `CLAUDE_SESSION_NOT_FOUND` without calling `send-message`.
+PATH. When `ANTIGRAVITY_LS_ADDRESS` is unset, ARC discovers the live loopback HTTP
+port and CSRF token from `~/.gemini/antigravity/daemon/*.json` (and
+`~/.gemini/antigravity-cli/daemon/*.json`). Before every challenge or doorbell,
+`get-conversation-metadata <uuid>` must exit successfully and return an object at
+`response.conversationMetadata.metadata`. Missing conversations return
+`CLAUDE_SESSION_NOT_FOUND` without calling `send-message`; transport or daemon
+errors surface their underlying failure.
 
 Delivery runs `send-message --title="ARC Notification" <uuid> <body>`. Exit status
 zero and `response.sendMessage.recipientId` matching the UUID confirm submission.

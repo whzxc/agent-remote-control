@@ -7,9 +7,6 @@ tests/agent-antigravity.test.ts	Antigravity timelines retain replies, tool failu
 tests/agent-antigravity.test.ts	Antigravity native defaults survive policy edits while current deny rules still apply
 tests/agent-archive.test.ts	agent archive refuses active work and interactions, then retains flushed evidence with durable replay
 tests/agent-archive.test.ts	Pi archival hides native conversation duplicates and works while disabled without deleting upstream data
-tests/antigravity-desktop.test.ts	Antigravity local access accepts an empty configuration and preserves other servers on reinstall
-tests/antigravity-desktop.test.ts	Antigravity verifies metadata before challenge and doorbell delivery and acknowledges the received code
-tests/antigravity-desktop.test.ts	Antigravity Desktop submits creates and resumed messages and discovers both native transcript roots
 tests/app-env-renderer.test.ts	environment API updates the live snapshot without changing saved preferences
 tests/browser-native.test.ts	browser ingress requires an independent key, exposes reads only, and revokes sessions on rotation
 tests/browser-traffic-native.test.ts	browser task polling sends compact metadata once and no body for unchanged reads
