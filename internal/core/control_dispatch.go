@@ -220,7 +220,7 @@ func createBackgroundCodex(ctx context.Context, r operationRequest, row object) 
 	if !background && !daemon {
 		defer rpc.close()
 	}
-	if !background && !fixtureSeed && operatingSystem == "darwin" && (!daemon || recovery["backend"] == "arc") {
+	if !background && !fixtureSeed && (operatingSystem == "darwin" || operatingSystem == "windows") && (!daemon || recovery["backend"] == "arc") {
 		if err := applyNativeDesktopPermissions(ctx, rpc, args, seed); err != nil {
 			return nil, err
 		}

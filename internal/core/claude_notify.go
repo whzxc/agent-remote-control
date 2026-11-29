@@ -82,8 +82,8 @@ func updateNotificationSettings(body object) (object, error) {
 		}
 	}
 	if value, exists := body["desktopRecovery"]; exists {
-		if operatingSystem != "darwin" || (value != "prompt" && value != "restart" && value != "independent") {
-			return nil, errors.New("Invalid macOS Desktop recovery setting")
+		if operatingSystem != "darwin" && operatingSystem != "windows" || (value != "prompt" && value != "restart" && value != "independent") {
+			return nil, errors.New("Invalid Desktop recovery setting")
 		}
 		settings["desktopRecovery"] = value
 	}

@@ -23,6 +23,17 @@ const primaryCodexProfile = "codex-home"
 var codexHostProfile = regexp.MustCompile(`^[A-Za-z0-9-]{1,64}$`)
 
 var codexDesktopAttached func(context.Context) bool
+var prepareCodexHostBridge func(object) (func(), error)
+var codexHostBridgeOutdated func(object) bool
+var desktopBridgeRunner func(io.Reader, io.Writer) error
+var stopSharedDesktopBridgeHook func(context.Context) error
+
+func runDesktopBridge(stdin io.Reader, stdout io.Writer) error {
+	if desktopBridgeRunner == nil {
+		return errors.New("DESKTOP_UNSUPPORTED: desktop bridge is only supported on Windows")
+	}
+	return desktopBridgeRunner(stdin, stdout)
+}
 
 func codexHostLocation(profile, suffix string) (string, error) {
 	if !codexHostProfile.MatchString(profile) {
@@ -93,18 +104,22 @@ func codexHostExecutables() []string {
 }
 
 func stopAllCodexHosts(ctx context.Context) error {
+	var firstErr error
+	if stopSharedDesktopBridgeHook != nil {
+		firstErr = stopSharedDesktopBridgeHook(ctx)
+	}
 	entries, err := os.ReadDir(filepath.Join(root(), "codex-app-server"))
 	if err != nil {
-		return nil
+		return firstErr
 	}
 	for _, entry := range entries {
 		if profile, ok := strings.CutSuffix(entry.Name(), ".json"); ok {
-			if err := stopCodexHost(ctx, profile); err != nil {
-				return err
+			if err := stopCodexHost(ctx, profile); err != nil && firstErr == nil {
+				firstErr = err
 			}
 		}
 	}
-	return nil
+	return firstErr
 }
 
 func deleteCodexHost(profile string) error {
@@ -145,7 +160,7 @@ func codexRPCHost(profile, binary string, record object, pid int, adopted bool) 
 	return &rpcHost{
 		socket: text(record, "socket"), startedAt: text(record, "startedAt"), processStart: text(record, "processStart"),
 		pid: pid, inheritedNoFile: obj(record["inheritedNofile"]), adopted: adopted,
-		outdated: adopted && wire(record["binary"]) != wire(codexBinaryStamp(binary)),
+		outdated: adopted && (wire(record["binary"]) != wire(codexBinaryStamp(binary)) || codexHostBridgeOutdated != nil && codexHostBridgeOutdated(record)),
 		running:  func() bool { return codexHostPID(record) == pid },
 		stop: func(ctx context.Context) error {
 			current, _ := loadCodexHost(profile)
@@ -403,6 +418,13 @@ func runCodexHost(stdin io.Reader, stdout io.Writer) error {
 	}
 	defer release()
 	record["pid"], record["processStart"] = os.Getpid(), identity
+	if prepareCodexHostBridge != nil {
+		closeBridge, err := prepareCodexHostBridge(record)
+		if err != nil {
+			return err
+		}
+		defer closeBridge()
+	}
 	if err := save(path, record); err != nil {
 		return err
 	}

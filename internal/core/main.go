@@ -82,6 +82,8 @@ func runCommand(ctx context.Context, args []string, stdin io.Reader, stdout, std
 			return prepareFrontDoorCommand(ctx, stdin, stdout, false)
 		case "codex-host":
 			return runCodexHost(stdin, stdout)
+		case "desktop-bridge":
+			return runDesktopBridge(stdin, stdout)
 		case "task-host":
 			return runTaskHost(ctx, stdin, stdout)
 		}

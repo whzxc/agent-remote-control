@@ -64,13 +64,18 @@ func writerBusy(thread string, ownership object) object {
 	}
 }
 
+var platformWriterProcesses func(context.Context, string) []object
+
 func writerProcesses(ctx context.Context, home, thread string) []object {
 	result := []object{}
-	if runtime.GOOS == "windows" {
-		return result
-	}
 	path, err := writerLockPath(home, thread)
 	if err != nil {
+		return result
+	}
+	if runtime.GOOS == "windows" {
+		if platformWriterProcesses != nil {
+			return platformWriterProcesses(ctx, path)
+		}
 		return result
 	}
 	lsof := "lsof"

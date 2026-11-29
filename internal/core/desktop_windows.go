@@ -32,14 +32,9 @@ func connectNativeDesktop(ctx context.Context, _ string) (net.Conn, error) {
 	return stream, nil
 }
 
-func verifyDesktopPipeUser(stream net.Conn) error {
+func verifyWindowsPIDUser(pid uint32) error {
 	unavailable := errors.New("DESKTOP_PIPE_OWNER_UNAVAILABLE")
-	pipe, ok := stream.(interface{ Fd() uintptr })
-	if !ok {
-		return unavailable
-	}
-	var pid uint32
-	if err := windows.GetNamedPipeServerProcessId(windows.Handle(pipe.Fd()), &pid); err != nil {
+	if pid == 0 {
 		return unavailable
 	}
 	process, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
@@ -66,66 +61,134 @@ func verifyDesktopPipeUser(stream net.Conn) error {
 	return nil
 }
 
-var nativeWindowsCodexInstallation struct {
-	sync.Mutex
-	app, binary, root string
+func verifyDesktopPipeUser(stream net.Conn) error {
+	unavailable := errors.New("DESKTOP_PIPE_OWNER_UNAVAILABLE")
+	pipe, ok := stream.(interface{ Fd() uintptr })
+	if !ok {
+		return unavailable
+	}
+	var pid uint32
+	if err := windows.GetNamedPipeServerProcessId(windows.Handle(pipe.Fd()), &pid); err != nil {
+		return unavailable
+	}
+	return verifyWindowsPIDUser(pid)
 }
 
-func discoverWindowsCodexInstallation() (string, string) {
+var nativeWindowsCodexInstallation struct {
+	sync.Mutex
+	app, launcher, digest, binary, root string
+}
+
+func discoverWindowsCodexApp() (string, string) {
 	cache := &nativeWindowsCodexInstallation
 	cache.Lock()
 	defer cache.Unlock()
 	exists := func(path string) bool {
+		if path == "" {
+			return false
+		}
 		info, err := os.Stat(path)
 		return err == nil && info.Mode().IsRegular()
 	}
-	if cache.root == root() && exists(cache.app) && exists(cache.binary) {
-		return cache.app, cache.binary
+	aliasExists := func(path string) bool {
+		if path == "" {
+			return false
+		}
+		_, err := os.Lstat(path)
+		return err == nil
+	}
+	if exists(cache.app) && (cache.launcher == cache.app || aliasExists(cache.launcher)) {
+		return cache.app, cache.launcher
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	const command = "[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new(); Get-AppxPackage -Name OpenAI.Codex | Sort-Object Version -Descending | Select-Object -First 1 -ExpandProperty InstallLocation"
+	const command = "[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new(); $p = Get-AppxPackage -Name OpenAI.Codex | Sort-Object Version -Descending | Select-Object -First 1; if ($p) { \"$($p.InstallLocation)`t$($p.PackageFamilyName)\" }"
 	output, err := nativeCommand(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", command).Output()
-	if err != nil || strings.TrimSpace(string(output)) == "" {
+	trimmed := strings.TrimSpace(string(output))
+	if err != nil || trimmed == "" {
 		return "", ""
 	}
-	app := filepath.Join(strings.TrimSpace(string(output)), "app", "ChatGPT.exe")
+	installLocation, familyName, _ := strings.Cut(trimmed, "\t")
+	installLocation, familyName = strings.TrimSpace(installLocation), strings.TrimSpace(familyName)
+	app := filepath.Join(installLocation, "app", "ChatGPT.exe")
 	if !exists(app) {
 		return "", ""
 	}
-	resources := filepath.Join(filepath.Dir(app), "resources")
-	names := []string{"codex.exe", "codex-code-mode-host.exe", "codex-windows-sandbox-setup.exe", "codex-command-runner.exe"}
-	digest := sha256.New()
-	for _, name := range names {
-		digest.Write([]byte(name))
-		file, err := os.Open(filepath.Join(resources, name))
-		if err != nil {
-			return "", ""
-		}
-		_, issue := io.Copy(digest, file)
-		if err := errors.Join(issue, file.Close()); err != nil {
-			return "", ""
+	launcher := app
+	if localAppData := os.Getenv("LOCALAPPDATA"); localAppData != "" && familyName != "" {
+		candidate := filepath.Join(localAppData, "Microsoft", "WindowsApps", familyName, "chatgpt-desktop.exe")
+		if aliasExists(candidate) {
+			launcher = candidate
 		}
 	}
-	directory := filepath.Join(root(), "bin", "codex-desktop", hex.EncodeToString(digest.Sum(nil)))
+	if cache.app != app {
+		cache.digest = ""
+	}
+	cache.app, cache.launcher = app, launcher
+	return cache.app, cache.launcher
+}
+
+func discoverWindowsCodexInstallation() (string, string) {
+	app, _, binary := discoverWindowsCodexLauncher()
+	return app, binary
+}
+
+func discoverWindowsCodexLauncher() (string, string, string) {
+	app, launcher := discoverWindowsCodexApp()
+	if app == "" {
+		return "", "", ""
+	}
+	cache := &nativeWindowsCodexInstallation
+	cache.Lock()
+	defer cache.Unlock()
+	exists := func(path string) bool {
+		if path == "" {
+			return false
+		}
+		info, err := os.Stat(path)
+		return err == nil && info.Mode().IsRegular()
+	}
+	if cache.root == root() && exists(cache.binary) {
+		return app, launcher, cache.binary
+	}
+	resources := filepath.Join(filepath.Dir(app), "resources")
+	names := []string{"codex.exe", "codex-code-mode-host.exe", "codex-windows-sandbox-setup.exe", "codex-command-runner.exe"}
+	digestHex := cache.digest
+	if digestHex == "" {
+		digest := sha256.New()
+		for _, name := range names {
+			digest.Write([]byte(name))
+			file, err := os.Open(filepath.Join(resources, name))
+			if err != nil {
+				return "", "", ""
+			}
+			_, issue := io.Copy(digest, file)
+			if err := errors.Join(issue, file.Close()); err != nil {
+				return "", "", ""
+			}
+		}
+		digestHex = hex.EncodeToString(digest.Sum(nil))
+		cache.digest = digestHex
+	}
+	directory := filepath.Join(root(), "bin", "codex-desktop", digestHex)
 	if err := platform.PrivateDir(directory); err != nil {
-		return "", ""
+		return "", "", ""
 	}
 	for _, name := range names {
 		source, destination := filepath.Join(resources, name), filepath.Join(directory, name)
 		info, err := os.Stat(source)
 		if err != nil {
-			return "", ""
+			return "", "", ""
 		}
 		if copy, err := os.Stat(destination); err == nil && copy.Mode().IsRegular() && copy.Size() == info.Size() {
 			continue
 		}
 		if err := copyWindowsCodexResource(source, destination); err != nil {
-			return "", ""
+			return "", "", ""
 		}
 	}
-	cache.app, cache.binary, cache.root = app, filepath.Join(directory, "codex.exe"), root()
-	return cache.app, cache.binary
+	cache.binary, cache.root = filepath.Join(directory, "codex.exe"), root()
+	return app, launcher, cache.binary
 }
 
 func copyWindowsCodexResource(source, destination string) error {
@@ -164,6 +227,10 @@ func openWindowsCodexURL(target string) error {
 }
 
 func init() {
+	nativeWindowsCodexInstalled = func() bool {
+		app, _ := discoverWindowsCodexApp()
+		return app != ""
+	}
 	nativeWindowsCodexBinary = func() string {
 		_, binary := discoverWindowsCodexInstallation()
 		return binary

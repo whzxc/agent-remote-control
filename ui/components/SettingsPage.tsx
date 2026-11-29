@@ -194,7 +194,8 @@ export default function SettingsPage() {
       autoOpenCodex={status?.autoOpenCodex !== false}
       onAutoOpenCodexChange={(value) => void saveTask({ autoOpenCodex: value })}
       showDesktopRecovery={
-        status?.platform === "darwin" && Boolean(status.autoOpenCodex)
+        (status?.platform === "darwin" || status?.platform === "win32") &&
+        Boolean(status.autoOpenCodex)
       }
       desktopRecovery={status?.desktopRecovery ?? "prompt"}
       onDesktopRecoveryChange={(value) =>

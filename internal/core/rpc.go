@@ -311,10 +311,8 @@ func openRPC(ctx context.Context, binary, home, session string, args []string, r
 	}
 	value, err := connection.call(ctx, "initialize", object{"clientInfo": object{"name": "agent-remote-control", "version": buildVersion},
 		"capabilities": object{"experimentalApi": true}}, timeout)
-	if err == nil && (role == rpcSharedDesktop || operatingSystem == "darwin" && host != nil) {
-		expected, expectedErr := filepath.EvalSymlinks(home)
-		reported, reportedErr := filepath.EvalSymlinks(text(value, "codexHome"))
-		if expectedErr != nil || reportedErr != nil || expected != reported {
+	if err == nil && (role == rpcSharedDesktop || (operatingSystem == "darwin" || operatingSystem == "windows") && host != nil) {
+		if !sameNativePath(home, text(value, "codexHome")) {
 			err = errors.New("DESKTOP_DAEMON_HOME_MISMATCH")
 		}
 	}

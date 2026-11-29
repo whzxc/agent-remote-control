@@ -1,0 +1,93 @@
+package core
+
+import (
+	"context"
+	"path/filepath"
+	"strings"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
+)
+
+var (
+	rstrtmgrDLL             = windows.NewLazySystemDLL("rstrtmgr.dll")
+	procRmStartSession      = rstrtmgrDLL.NewProc("RmStartSession")
+	procRmRegisterResources = rstrtmgrDLL.NewProc("RmRegisterResources")
+	procRmGetList           = rstrtmgrDLL.NewProc("RmGetList")
+	procRmEndSession        = rstrtmgrDLL.NewProc("RmEndSession")
+)
+
+type rmUniqueProcess struct {
+	ProcessID        uint32
+	ProcessStartTime windows.Filetime
+}
+
+type rmProcessInfo struct {
+	Process     rmUniqueProcess
+	AppName     [256]uint16
+	ServiceName [64]uint16
+	AppType     uint32
+	AppStatus   uint32
+	TSSessionID uint32
+	Restartable int32
+}
+
+func windowsWriterProcesses(_ context.Context, path string) []object {
+	result := []object{}
+	if path == "" {
+		return result
+	}
+	var session uint32
+	var sessionKey [33]uint16
+	if ret, _, _ := procRmStartSession.Call(uintptr(unsafe.Pointer(&session)), 0, uintptr(unsafe.Pointer(&sessionKey[0]))); ret != 0 {
+		return result
+	}
+	defer procRmEndSession.Call(uintptr(session))
+	target, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return result
+	}
+	files := [1]*uint16{target}
+	if ret, _, _ := procRmRegisterResources.Call(uintptr(session), 1, uintptr(unsafe.Pointer(&files[0])), 0, 0, 0, 0); ret != 0 {
+		return result
+	}
+	const errMoreData = 234
+	var needed, count, reboot uint32
+	ret, _, _ := procRmGetList.Call(uintptr(session), uintptr(unsafe.Pointer(&needed)), uintptr(unsafe.Pointer(&count)), 0, uintptr(unsafe.Pointer(&reboot)))
+	if ret != errMoreData || needed == 0 {
+		return result
+	}
+	if needed > 16 {
+		needed = 16
+	}
+	items := make([]rmProcessInfo, needed)
+	count = needed
+	ret, _, _ = procRmGetList.Call(uintptr(session), uintptr(unsafe.Pointer(&needed)), uintptr(unsafe.Pointer(&count)), uintptr(unsafe.Pointer(&items[0])), uintptr(unsafe.Pointer(&reboot)))
+	if ret != 0 && ret != errMoreData {
+		return result
+	}
+	seen := map[uint32]bool{}
+	for _, item := range items[:count] {
+		pid := item.Process.ProcessID
+		if pid == 0 || seen[pid] {
+			continue
+		}
+		seen[pid] = true
+		executable := windowsProcessExecutable(pid)
+		var app any
+		if strings.EqualFold(filepath.Base(executable), "ChatGPT.exe") {
+			app = executable
+		}
+		result = append(result, object{
+			"pid":        uint64(pid),
+			"executable": executable,
+			"app":        app,
+			"evidence":   "open-descriptor-on-held-writer-lock",
+		})
+	}
+	return result
+}
+
+func init() {
+	platformWriterProcesses = windowsWriterProcesses
+}

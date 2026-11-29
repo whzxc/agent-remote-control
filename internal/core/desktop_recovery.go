@@ -15,6 +15,35 @@ import (
 var openFixtureDesktopURL func(string) error
 var nativeWindowsCodexOpen func(string) error
 
+func cleanNativePath(path string) string {
+	if path == "" {
+		return ""
+	}
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		path = resolved
+	}
+	path = filepath.Clean(path)
+	if operatingSystem == "windows" {
+		if trimmed, ok := strings.CutPrefix(path, `\\?\UNC\`); ok {
+			path = `\\` + trimmed
+		} else {
+			path = strings.TrimPrefix(path, `\\?\`)
+		}
+	}
+	return path
+}
+
+func sameNativePath(a, b string) bool {
+	ca, cb := cleanNativePath(a), cleanNativePath(b)
+	if ca == "" || cb == "" {
+		return false
+	}
+	if operatingSystem == "windows" {
+		return strings.EqualFold(ca, cb)
+	}
+	return ca == cb
+}
+
 func openNativeDesktopURL(ctx context.Context, url string) error {
 	if fixtureUsesDesktop != nil {
 		if openFixtureDesktopURL != nil {

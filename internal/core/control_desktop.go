@@ -27,7 +27,13 @@ func (s *service) nativeDesktop(ctx context.Context) (*nativeDesktopIPC, error) 
 	if fixtureUsesDesktop != nil && !fixtureUsesDesktop() || operatingSystem == "linux" {
 		return nil, errors.New("DESKTOP_UNSUPPORTED: headless Linux has no Codex Desktop.")
 	}
-	_, home, err := codexInputs()
+	var home string
+	var err error
+	if fixtureNativeCodexInputs != nil {
+		_, home, err = fixtureNativeCodexInputs()
+	} else {
+		home, err = nativeCodexHome()
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +69,7 @@ func (s *service) desktopStatus(ctx context.Context) object {
 			return object{"supported": true, "state": "ready", "executionOwner": "desktop", "transport": transport, "message": "Codex Desktop is ready"}
 		}
 	}
-	supported := desktopCodexBinary() != ""
+	supported := desktopCodexInstalled()
 	if fixtureUsesDesktop != nil {
 		supported = fixtureUsesDesktop()
 	}
@@ -281,6 +287,14 @@ func requestDesktopCodex(ctx context.Context, s *service, method string, args an
 }
 
 var nativeWindowsCodexBinary func() string
+var nativeWindowsCodexInstalled func() bool
+
+func desktopCodexInstalled() bool {
+	if operatingSystem == "windows" && nativeWindowsCodexInstalled != nil {
+		return nativeWindowsCodexInstalled()
+	}
+	return desktopCodexBinary() != ""
+}
 
 func desktopCodexBinary() string {
 	if operatingSystem == "windows" && nativeWindowsCodexBinary != nil {
