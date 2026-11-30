@@ -85,7 +85,7 @@ func publishDesktopHandback(thread string, state object) error {
 	return save(path, state)
 }
 
-func returnedDesktopInstance(thread string) (any, error) {
+func returnedDesktopInstance(ctx context.Context, thread string) (any, error) {
 	status, err := desktopHandbackObservation(thread)
 	if err != nil {
 		return nil, err
@@ -101,8 +101,19 @@ func returnedDesktopInstance(thread string) (any, error) {
 		}
 		target = binding["desktopInstance"]
 	}
-	if nativeDesktopTargetExited != nil && nativeDesktopTargetExited(target) ||
-		fixtureUsesDesktop != nil && status["state"] == "handed-back" {
+	if nativeDesktopTargetExited != nil && nativeDesktopTargetExited(target) {
+		if nativeDesktopBackendViewReady != nil && fixtureUsesDesktop == nil {
+			binding, err := codexDesktopBinding(thread)
+			if err != nil {
+				return nil, err
+			}
+			if binding["transport"] == "local-daemon" && nativeDesktopBackendViewReady(ctx, binding) {
+				return nil, nil
+			}
+		}
+		return target, nil
+	}
+	if fixtureUsesDesktop != nil && status["state"] == "handed-back" {
 		return target, nil
 	}
 	return nil, nil
@@ -467,6 +478,7 @@ func startNativeDesktopHandback(ctx context.Context, s *service) error {
 		ticker := time.NewTicker(2 * time.Second)
 		defer ticker.Stop()
 		type result struct {
+			settled  *desktopSettledTurn
 			thread   string
 			complete bool
 			held     []string
@@ -489,6 +501,28 @@ func startNativeDesktopHandback(ctx context.Context, s *service) error {
 				return
 			}
 			at := time.Now()
+			s.codex.desktopSettled.Range(func(key, value any) bool {
+				if lifetime.Err() != nil || inFlight >= cap(results) {
+					return false
+				}
+				thread, settled := key.(string), value.(*desktopSettledTurn)
+				if settled.busy || at.Before(settled.next) {
+					return true
+				}
+				settled.busy, inFlight = true, inFlight+1
+				workers.Go(func() {
+					binding, err := codexDesktopBinding(thread)
+					complete := false
+					if err == nil {
+						complete, err = s.releaseSettledDesktopSubscriptions(lifetime, home, thread, binding, settled.rpc)
+					}
+					select {
+					case results <- result{settled: settled, thread: thread, complete: complete, err: err}:
+					case <-lifetime.Done():
+					}
+				})
+				return true
+			})
 			for _, entry := range entries {
 				if lifetime.Err() != nil || inFlight >= cap(results) {
 					break
@@ -535,7 +569,7 @@ func startNativeDesktopHandback(ctx context.Context, s *service) error {
 				workers.Go(func() {
 					complete, held, err := reconcileDesktopHandback(lifetime, s, home, thread, initial)
 					select {
-					case results <- result{thread, complete, held, err}:
+					case results <- result{thread: thread, complete: complete, held: held, err: err}:
 					case <-lifetime.Done():
 					}
 				})
@@ -551,6 +585,19 @@ func startNativeDesktopHandback(ctx context.Context, s *service) error {
 				scan()
 			case returned := <-results:
 				inFlight--
+				if settled := returned.settled; settled != nil {
+					if returned.complete {
+						s.codex.desktopSettled.CompareAndDelete(returned.thread, settled)
+					} else {
+						settled.busy = false
+						settled.next = time.Now().Add(10 * time.Second)
+						if returned.err != nil {
+							recordLog("WARN", "Desktop daemon subscription cleanup: "+returned.err.Error(), nil)
+							settled.next = time.Now().Add(time.Minute)
+						}
+					}
+					continue
+				}
 				sample := samples[returned.thread]
 				sample.busy, sample.complete, sample.held = false, returned.complete, returned.held
 				at := time.Now()

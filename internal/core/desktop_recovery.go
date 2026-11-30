@@ -132,7 +132,7 @@ func prepareNativeCodexSend(ctx context.Context, s *service, thread string) (str
 	if operatingSystem == "linux" || fixtureUsesDesktop != nil && !fixtureUsesDesktop() {
 		return "connector", nil
 	}
-	if previous, err := returnedDesktopInstance(thread); err != nil {
+	if previous, err := returnedDesktopInstance(ctx, thread); err != nil {
 		return "", err
 	} else if previous != nil {
 		return prepareReturnedDesktopThread(ctx, s, thread, previous)

@@ -15,6 +15,7 @@ type nativeDesktopBackends struct {
 
 var nativeDesktopSharedSocket func() (string, error)
 var prepareNativeDesktopBackend func(context.Context, *service, object, object) (object, error)
+var nativeDesktopBackendViewReady func(context.Context, object) bool
 var revealNativeDesktopBackendTask func(context.Context, string, object) error
 
 func (s *service) desktopBackendRPC(ctx context.Context, backend string) (*rpcConnection, error) {
@@ -45,7 +46,7 @@ func (s *service) desktopBackendRPC(ctx context.Context, backend string) (*rpcCo
 		}
 		err = state.launches.run(func() error {
 			var issue error
-			slots.shared, issue = connectSharedDesktopRPC(ctx, binary, home, socket, s.events.rpcObserver())
+			slots.shared, issue = connectSharedDesktopRPC(ctx, binary, home, socket, s.codexRPCObserver())
 			return issue
 		})
 		return slots.shared, err
@@ -66,7 +67,7 @@ func (s *service) desktopBackendRPC(ctx context.Context, backend string) (*rpcCo
 		current.close()
 		state.utility = nil
 	}
-	rpc, err := rpcConnectHost(ctx, binary, home, session, &state.launches, role, s.events.rpcObserver())
+	rpc, err := rpcConnectHost(ctx, binary, home, session, &state.launches, role, s.codexRPCObserver())
 	if err != nil {
 		return nil, err
 	}

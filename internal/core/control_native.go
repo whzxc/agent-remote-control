@@ -17,16 +17,17 @@ import (
 )
 
 type nativeCodexState struct {
-	mu           sync.Mutex
-	utility      *rpcConnection
-	launches     launches
-	shutdown     context.Context
-	historyPaths map[string]string
-	activity     codexActivityMonitor
-	desktopMu    sync.Mutex
-	desktop      *nativeDesktopIPC
-	backends     nativeDesktopBackends
-	queue        nativeDispatchQueue
+	mu             sync.Mutex
+	utility        *rpcConnection
+	launches       launches
+	shutdown       context.Context
+	historyPaths   map[string]string
+	activity       codexActivityMonitor
+	desktopMu      sync.Mutex
+	desktop        *nativeDesktopIPC
+	backends       nativeDesktopBackends
+	queue          nativeDispatchQueue
+	desktopSettled sync.Map
 }
 
 var readNativeDispatchHistory func(string) ([]object, error)
@@ -78,7 +79,7 @@ func (s *service) codexUtility(ctx context.Context) (*rpcConnection, error) {
 	if err != nil {
 		return nil, err
 	}
-	connection, err := attachRPC(ctx, binary, home, text(s.metadata, "instance"), &state.launches, s.events.rpcObserver())
+	connection, err := attachRPC(ctx, binary, home, text(s.metadata, "instance"), &state.launches, s.codexRPCObserver())
 	if err != nil {
 		return nil, err
 	}
@@ -195,11 +196,13 @@ func (s *service) nativeWriterOwnership(ctx context.Context, home, thread string
 			}
 			return result
 		}
-		if target := binding["desktopTarget"]; !nativeDesktopIdentityRunning(target) {
+		wait, cancel := context.WithTimeout(ctx, 1500*time.Millisecond)
+		defer cancel()
+		if !nativeDesktopIdentityRunning(binding["desktopTarget"]) &&
+			(nativeDesktopBackendViewReady == nil || !nativeDesktopBackendViewReady(wait, binding)) {
 			result["owner"] = expected
 			return result
 		}
-		wait, cancel := context.WithTimeout(ctx, 1500*time.Millisecond)
 		rpc, err := s.desktopBackendRPC(wait, text(binding, "backend"))
 		if err == nil {
 			metadata, err := rpc.call(wait, "thread/read", object{"threadId": thread, "includeTurns": false}, time.Second)
@@ -209,7 +212,6 @@ func (s *service) nativeWriterOwnership(ctx context.Context, home, thread string
 				result["owner"], result["runtimeStatus"] = "desktop", status
 			}
 		}
-		cancel()
 		if result["owner"] == nil {
 			result["owner"] = expected
 		}
@@ -302,7 +304,7 @@ func requestCodexNative(ctx context.Context, service *service, method string, ar
 		}
 	}
 	var externallyHeld, desktopHeld bool
-	returned, err := returnedDesktopInstance(thread)
+	returned, err := returnedDesktopInstance(ctx, thread)
 	if err != nil {
 		return nil, err
 	}
@@ -339,6 +341,11 @@ func requestCodexNative(ctx context.Context, service *service, method string, ar
 				owner := service.nativeWriterOwnership(ctx, home, thread)
 				if owner["state"] != "unheld" && (owner["owner"] != "desktop" || owner["runtimeStatus"] == nil) {
 					return nil, errors.New(wire(writerBusy(thread, owner)))
+				}
+			}
+			if method == "turn/start" && nativeDesktopBackendViewReady != nil {
+				if err := rpc.ensureThreadSubscription(ctx, thread); err != nil {
+					return nil, err
 				}
 			}
 			value, err := rpc.call(ctx, method, args, timeout)
@@ -719,7 +726,7 @@ func performNativeCodexMutation(ctx context.Context, s *service, method string, 
 		release := lockReceipt("codex-thread:" + thread)
 		defer release()
 		if method != "turn/interrupt" {
-			if previous, err := returnedDesktopInstance(thread); err != nil {
+			if previous, err := returnedDesktopInstance(ctx, thread); err != nil {
 				return nil, err
 			} else if previous != nil {
 				if _, err := prepareReturnedDesktopThread(ctx, s, thread, previous); err != nil {

@@ -121,7 +121,16 @@ func nativeWriterTerminalApp(executable string) string {
 
 func reopenMacDesktopTask(ctx context.Context, s *service, thread string, status object) (bool, error) {
 	if status["state"] != "running" {
-		return false, nil
+		binding, err := codexDesktopBinding(thread)
+		if err != nil || binding["transport"] != "local-daemon" {
+			return false, err
+		}
+		instance, err := macDesktopBackendView(ctx, binding)
+		if err != nil || instance == nil {
+			return false, nil
+		}
+		err = sendNativeDesktopEvent(*instance, 0x4755524c, 0x4755524c, "codex://threads/"+thread)
+		return err == nil, err
 	}
 	parent := text(status, "rootThreadId")
 	unlock := lockReceipt("codex-thread:" + parent)

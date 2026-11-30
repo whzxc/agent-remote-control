@@ -16,11 +16,13 @@ flowchart TD
   shared --> verify
   verify -->|Yes| submit
   verify -->|Timeout or failure| stopped
-  submit -->|Independent PID and creation token| watch["Observe recorded process"]
+  submit -->|macOS terminal turn| settled["Check idle threads and pending input on the observing daemon"]
+  settled -->|Idle and no pending input| drop["Drop Core subscriptions<br/>Restore on the next turn"]
+  submit -->|Independent Desktop window| watch["Observe recorded process for handback"]
   watch -->|Process exited| busy{"Active turn or pending input?"}
   busy -->|Yes| running["Keep execution and offer Reopen"]
   running -->|Turn settled| release
-  running -->|Reopen exact thread| watch
+  running -->|Reopen the same daemon and thread| watch
   busy -->|No| release["Drop Core subscription per idle thread"]
   release --> locks{"Parent and descendant writers clear?"}
   locks -->|Yes| returned["Handed back to Desktop"]

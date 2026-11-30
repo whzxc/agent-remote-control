@@ -6,8 +6,6 @@ import (
 	"path/filepath"
 	"slices"
 	"time"
-
-	"github.com/whzxc/agent-remote-control/internal/platform"
 )
 
 func desktopBackendPreparation(instance *nativeDesktopInstance, backend string, reason any) object {
@@ -242,25 +240,9 @@ func macNativeDesktopPreparation(ctx context.Context, s *service, receipt, setti
 	return desktopBackendPreparation(instance, "shared", nil), nil
 }
 
-func revealMacNativeDesktopBackendTask(ctx context.Context, thread string, binding object) error {
-	target := binding["desktopTarget"]
-	pid := int(uintOr(field(target, "pid"), 0))
-	start := text(target, "start")
-	if pid <= 0 || start == "" || platform.ProcessStart(pid) != start {
-		return errors.New("DESKTOP_RECOVERY_TARGET_CHANGED")
-	}
-	instances, err := nativeDesktopProcessSnapshot(ctx)
-	if err != nil {
-		return err
-	}
-	index := slices.IndexFunc(instances, func(instance nativeDesktopInstance) bool {
-		return instance.pid == pid && instance.start == start
-	})
-	if index < 0 {
-		return errors.New("DESKTOP_RECOVERY_TARGET_CHANGED")
-	}
-	instance := instances[index]
+func macDesktopBackendView(ctx context.Context, binding object) (*nativeDesktopInstance, error) {
 	var socket string
+	var err error
 	if binding["backend"] == "arc" {
 		socket, err = codexHostLocation(primaryCodexProfile, ".sock")
 		if err == nil {
@@ -270,16 +252,20 @@ func revealMacNativeDesktopBackendTask(ctx context.Context, thread string, bindi
 		socket, err = nativeSharedDesktopSocket()
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
-	owner, err := nativeDesktopConnected(ctx, socket, instance.profile)
+	return nativeDesktopConnected(ctx, socket, "")
+}
+
+func revealMacNativeDesktopBackendTask(ctx context.Context, thread string, binding object) error {
+	instance, err := macDesktopBackendView(ctx, binding)
 	if err != nil {
 		return err
 	}
-	if owner == nil || owner.pid != pid || owner.start != start {
+	if instance == nil {
 		return errors.New("DESKTOP_RECOVERY_TARGET_CHANGED")
 	}
-	return sendNativeDesktopEvent(instance, 0x4755524c, 0x4755524c, "codex://threads/"+thread)
+	return sendNativeDesktopEvent(*instance, 0x4755524c, 0x4755524c, "codex://threads/"+thread)
 }
 
 func macNativeDesktopReadiness(ctx context.Context, s *service) (string, bool) {
@@ -305,5 +291,9 @@ func macNativeDesktopReadiness(ctx context.Context, s *service) (string, bool) {
 func init() {
 	prepareNativeDesktopBackend = macNativeDesktopPreparation
 	revealNativeDesktopBackendTask = revealMacNativeDesktopBackendTask
+	nativeDesktopBackendViewReady = func(ctx context.Context, binding object) bool {
+		instance, err := macDesktopBackendView(ctx, binding)
+		return err == nil && instance != nil
+	}
 	desktopDaemonReadiness = macNativeDesktopReadiness
 }

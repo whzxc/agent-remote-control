@@ -516,7 +516,7 @@ func resumeCodexMutation(ctx context.Context, r operationRequest, row object) (o
 	if err != nil {
 		return nil, err
 	}
-	returned, err := returnedDesktopInstance(thread)
+	returned, err := returnedDesktopInstance(ctx, thread)
 	if err != nil {
 		return nil, err
 	}

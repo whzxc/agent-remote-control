@@ -153,6 +153,7 @@ type rpcConnection struct {
 	ioMu                                         sync.Mutex
 	pendingMu                                    sync.Mutex
 	pending                                      map[string]chan rpcResult
+	threadSubscriptions                          sync.Map
 	exited, readDone                             chan struct{}
 	closeOnce                                    sync.Once
 	cancel                                       context.CancelFunc
@@ -446,13 +447,41 @@ func (c *rpcConnection) call(ctx context.Context, method string, params any, tim
 	}
 	select {
 	case value := <-response:
-		if value.err == nil && c.observer.subscription != nil && (method == "thread/unsubscribe" || method == "thread/resume") {
-			c.observer.subscription(c, text(params, "threadId"), method == "thread/resume")
+		if value.err == nil {
+			thread := text(params, "threadId")
+			switch method {
+			case "thread/start":
+				if started := text(field(value.value, "thread"), "id"); c.observer.subscription != nil && started != "" {
+					c.threadSubscriptions.Store(started, struct{}{})
+				}
+			case "thread/resume", "thread/unsubscribe":
+				if c.observer.subscription != nil {
+					if method == "thread/resume" {
+						c.threadSubscriptions.Store(thread, struct{}{})
+					} else {
+						c.threadSubscriptions.Delete(thread)
+					}
+					c.observer.subscription(c, thread, method == "thread/resume")
+				}
+			case "thread/archive":
+				c.threadSubscriptions.Delete(thread)
+			}
 		}
 		return value.value, rpcSubmissionError(method, value.err)
 	case <-wait.Done():
 		return nil, rpcSubmissionError(method, fmt.Errorf("RPC_TIMEOUT: %s", method))
 	}
+}
+
+func (c *rpcConnection) ensureThreadSubscription(ctx context.Context, thread string) error {
+	if _, subscribed := c.threadSubscriptions.Load(thread); subscribed {
+		return nil
+	}
+	value, err := c.call(ctx, "thread/resume", object{"threadId": thread, "excludeTurns": true}, 10*time.Second)
+	if err == nil && field(field(value, "thread"), "id") != thread {
+		return errors.New("native-thread-id-mismatch")
+	}
+	return err
 }
 
 func (c *rpcConnection) loadedThreads(ctx context.Context) ([]string, error) {
