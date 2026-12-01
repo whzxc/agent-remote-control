@@ -66,8 +66,8 @@ app from a shell:
 npm run desktop:refresh
 ```
 
-The command skips the DMG. Pass a signed candidate `.app` as the only positional
-argument to reuse a build. If the invoking shell is owned by ARC, pass
+The command skips the DMG. Pass a signed candidate `.app` built from the same
+source as the only positional argument to reuse a build. If the invoking shell is owned by ARC, pass
 `--background /absolute/new-result-directory`. The command prints the paths
 for `refresh.log` and `result.json` and returns as soon as it starts the
 independent worker. Read the receipt after ARC reconnects.

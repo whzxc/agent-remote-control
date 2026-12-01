@@ -481,13 +481,14 @@ removes its packaged files and MyGo's per-user WebView2 profile.
 `arc front-door-prepare` is the install compatibility check. A compatible running
 front door is retained regardless of the installed build ID. An incompatible one
 is stopped through the authenticated lifecycle endpoint; the next Core attachment
-starts the installed protocol image. The local installer runs the candidate's
-check after Desktop and Core have exited and before replacing files. Preparation
-holds `front-door-install.lock` exclusively and refuses to stop a front door while
-Core still owns `core.lock`. The local installer uses `front-door-prepare --hold`
-and keeps its stdin pipe open through replacement or rollback. EOF or installer
-exit releases the kernel lock. Startup and `ensure()` hold shared locks while
-attaching or launching; they cannot launch during replacement.
+starts the installed protocol image. The local installer starts the candidate's
+`front-door-prepare --hold` and waits for it to hold `front-door-install.lock`
+exclusively before stopping Desktop and Core. The installer signals the helper
+after shutdown to run the compatibility check. Preparation refuses to stop a
+front door while Core still owns `core.lock`. The pipe stays open through
+replacement or rollback. EOF or installer exit releases the kernel lock. Startup
+and `ensure()` hold shared locks while attaching or launching, so they cannot
+launch during replacement.
 
 Desktop/CLI Core startup and `arc start` first discover the existing Core through
 private IPC. They reuse a matching owner, reject a different build, and prepare

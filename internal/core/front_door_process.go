@@ -1226,7 +1226,7 @@ func stopFrontDoor(ctx context.Context) error {
 	}
 }
 
-func prepareFrontDoorInstall(ctx context.Context) (*os.File, error) {
+func claimFrontDoorInstall() (*os.File, error) {
 	guard, err := frontDoorLock("front-door-install.lock", false)
 	if err != nil {
 		return nil, err
@@ -1234,49 +1234,73 @@ func prepareFrontDoorInstall(ctx context.Context) (*os.File, error) {
 	if guard == nil {
 		return nil, errors.New("CORE_UNAVAILABLE: Another installer or Core startup holds the replacement path.")
 	}
-	failure := func(err error) (*os.File, error) {
-		_ = guard.Close()
+	return guard, nil
+}
+
+func prepareFrontDoorInstall(ctx context.Context) (*os.File, error) {
+	guard, err := claimFrontDoorInstall()
+	if err != nil {
 		return nil, err
 	}
-	unlocked, err := coreUnlocked()
-	if err != nil {
-		return failure(err)
-	}
-	if !unlocked {
-		return failure(errors.New("CORE_UNAVAILABLE: Stop Desktop and Core before preparing front-door replacement."))
-	}
-	if _, err := readFrontDoorInfo(ctx); err != nil {
-		if incompatibleFrontDoor(err) {
-			if err := stopFrontDoor(ctx); err != nil {
-				return failure(err)
-			}
-		} else {
-			isFree, lockErr := frontDoorLock("front-door.lock", false)
-			if lockErr != nil {
-				return failure(lockErr)
-			}
-			if isFree == nil {
-				return failure(err)
-			}
-			_ = isFree.Close()
-		}
+	if err := prepareFrontDoorReplacement(ctx); err != nil {
+		guard.Close()
+		return nil, err
 	}
 	return guard, nil
 }
 
+func prepareFrontDoorReplacement(ctx context.Context) error {
+	unlocked, err := coreUnlocked()
+	if err != nil {
+		return err
+	}
+	if !unlocked {
+		return errors.New("CORE_UNAVAILABLE: Stop Desktop and Core before preparing front-door replacement.")
+	}
+	if _, err := readFrontDoorInfo(ctx); err != nil {
+		if incompatibleFrontDoor(err) {
+			if err := stopFrontDoor(ctx); err != nil {
+				return err
+			}
+		} else {
+			isFree, lockErr := frontDoorLock("front-door.lock", false)
+			if lockErr != nil {
+				return lockErr
+			}
+			if isFree == nil {
+				return err
+			}
+			_ = isFree.Close()
+		}
+	}
+	return nil
+}
+
 func prepareFrontDoorCommand(ctx context.Context, input io.Reader, output io.Writer, hold bool) error {
-	guard, err := prepareFrontDoorInstall(ctx)
+	guard, err := claimFrontDoorInstall()
 	if err != nil {
 		return err
 	}
 	defer guard.Close()
-	if !hold {
-		return nil
+	pipe := bufio.NewReader(input)
+	if hold {
+		if err := outputLine(output, "locked"); err != nil {
+			return err
+		}
+		if _, err := pipe.ReadByte(); err != nil {
+			if errors.Is(err, io.EOF) {
+				return nil
+			}
+			return err
+		}
+	}
+	if err := prepareFrontDoorReplacement(ctx); err != nil || !hold {
+		return err
 	}
 	if err := outputLine(output, "ready"); err != nil {
 		return err
 	}
-	_, err = bufio.NewReader(input).ReadByte()
+	_, err = pipe.ReadByte()
 	if errors.Is(err, io.EOF) {
 		return nil
 	}

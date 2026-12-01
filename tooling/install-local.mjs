@@ -1,6 +1,8 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { once } from 'node:events';
 import { existsSync, readFileSync, mkdtempSync, renameSync, rmSync, mkdirSync, realpathSync } from 'node:fs';
+import { createInterface } from 'node:readline';
 import { backupRoot, pruneInstallBackups } from './install-backups.mjs';
 import path from 'node:path';
 import { developmentConfig, developmentEnvironment, desktopIdentifier, desktopName, desktopExecutable } from './dev-identity.mjs';
@@ -22,25 +24,10 @@ export async function installLocal(candidateArg, testDestination) {
   if (testInstall ? identifier !== developmentConfig(env).identifier : identifier !== desktopIdentifier) {
     throw new Error('Use a package matching the selected installation identity.');
   }
-  if (testInstall && existsSync(target)) {
-    const existing = run('/usr/libexec/PlistBuddy', ['-c', 'Print :CFBundleIdentifier', path.join(target, 'Contents/Info.plist')]).trim();
-    if (existing !== identifier || realpathSync(target) !== target) throw new Error('The test destination already contains a different application.');
-  }
   run(process.execPath, [path.join(import.meta.dirname, 'check-package.mjs'), candidate, ...(testInstall ? ['--adhoc'] : [])]);
   const backups = testInstall ? path.join(targetHome, 'install-backups') : backupRoot;
-  const installed = existsSync(target);
   const cli = path.join(target, 'Contents/Resources/bin/arc');
   const read = (...args) => JSON.parse(run(cli, ['cli', ...args])).result;
-  const oldDesktop = testInstall ? undefined : read('app', 'status');
-  const oldCore = testInstall ? undefined : read('call', 'health');
-  if (!testInstall && !oldDesktop.executable.startsWith(target + '/Contents/')) throw new Error('The running Desktop must be the installed target.');
-  mkdirSync(backups, { recursive: true });
-  const directory = mkdtempSync(path.join(backups, '.pending-'));
-  const archive = path.join(directory, 'previous-app.zip');
-  if (installed) {
-    run('/usr/bin/ditto', ['-c', '-k', '--keepParent', target, archive]);
-    console.log(`Backup: ${archive}`);
-  }
   const staging = mkdtempSync(path.join(targetHome, '.arc-install-'));
   const staged = path.join(staging, desktopName + '.app');
   run('/usr/bin/ditto', [candidate, staged]);
@@ -50,41 +37,61 @@ export async function installLocal(candidateArg, testDestination) {
   const { build: sourceRevision } = JSON.parse(readFileSync(path.join(resources, 'build-metadata.json'), 'utf8'));
   const coreBuild = hashBinary(path.join(resources, 'arc'));
   const desktopBuild = hashBinary(path.join(staged, 'Contents/MacOS', desktopExecutable));
-  // The candidate holds a kernel lock until replacement or rollback is complete.
-  let preparation;
-  let preparedExit;
+  const preparation = spawn(path.join(resources, 'arc'), ['front-door-prepare', '--hold'], { env, stdio: ['pipe', 'pipe', 'inherit'] });
+  const preparedExit = new Promise(resolve => preparation.once('close', resolve));
+  const lines = createInterface({ input: preparation.stdout })[Symbol.asyncIterator]();
+  // A helper that exited before the next phase closes stdout and ends the handshake.
+  preparation.stdin.on('error', () => {});
+  const waitFor = async expected => {
+    const timer = setTimeout(() => preparation.kill(), 35_000);
+    try {
+      if ((await lines.next()).value !== expected) {
+        throw new Error(`Front-door preparation did not report ${expected}. See the helper output.`);
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+  };
   const release = async () => {
-    if (!preparation) return;
     preparation.stdin.end();
     await preparedExit;
-    preparation = undefined;
   };
   const previous = path.join(staging, 'previous.bundle');
+  let quitRequested = false;
   try {
-    if (!testInstall) read('app', 'quit');
-    const pids = testInstall ? [] : [oldDesktop.pid, oldCore.pid];
-    for (const pid of pids) {
-      try { process.kill(pid, 'SIGTERM'); } catch (error) { if (error.code !== 'ESRCH') throw error; }
+    await once(preparation, 'spawn');
+    await waitFor('locked');
+    const installed = existsSync(target);
+    if (testInstall && installed) {
+      const existing = run('/usr/libexec/PlistBuddy', ['-c', 'Print :CFBundleIdentifier', path.join(target, 'Contents/Info.plist')]).trim();
+      if (existing !== identifier || realpathSync(target) !== target) throw new Error('The test destination already contains a different application.');
     }
-    const alive = pid => { try { process.kill(pid, 0); return true; } catch (error) { if (error.code === 'ESRCH') return false; throw error; } };
-    const deadline = Date.now() + 10_000;
-    while (pids.some(alive)) {
-      if (Date.now() > deadline) throw new Error(`Installed processes did not exit. Candidate retained at ${staged}`);
-      await new Promise(resolve => setTimeout(resolve, 100));
+    mkdirSync(backups, { recursive: true });
+    const directory = mkdtempSync(path.join(backups, '.pending-'));
+    if (installed) {
+      const archive = path.join(directory, 'previous-app.zip');
+      run('/usr/bin/ditto', ['-c', '-k', '--keepParent', target, archive]);
+      console.log(`Backup: ${archive}`);
     }
-    preparation = spawn(path.join(staged, 'Contents/Resources/bin/arc'), ['front-door-prepare', '--hold'], { env, stdio: ['pipe', 'pipe', 'inherit'] });
-    preparedExit = new Promise(resolve => preparation.once('close', resolve));
-    await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('Front-door preparation timed out.')), 35_000);
-      const finish = error => { clearTimeout(timer); error ? reject(error) : resolve(); };
-      preparation.once('error', finish);
-      preparation.once('exit', code => finish(new Error(`Front-door preparation exited (${code}).`)));
-      let output = '';
-      preparation.stdout.on('data', bytes => {
-        output += bytes;
-        if (output.includes('ready\n')) finish();
-      });
-    });
+    if (!testInstall) {
+      const oldDesktop = read('app', 'status');
+      const oldCore = read('call', 'health');
+      if (!oldDesktop.executable.startsWith(target + '/Contents/')) throw new Error('The running Desktop must be the installed target.');
+      quitRequested = true;
+      read('app', 'quit');
+      const pids = [oldDesktop.pid, oldCore.pid];
+      for (const pid of pids) {
+        try { process.kill(pid, 'SIGTERM'); } catch (error) { if (error.code !== 'ESRCH') throw error; }
+      }
+      const alive = pid => { try { process.kill(pid, 0); return true; } catch (error) { if (error.code === 'ESRCH') return false; throw error; } };
+      const deadline = Date.now() + 10_000;
+      while (pids.some(alive)) {
+        if (Date.now() > deadline) throw new Error(`Installed processes did not exit. Candidate retained at ${staged}`);
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+    }
+    preparation.stdin.write('1');
+    await waitFor('ready');
     if (installed) renameSync(target, previous);
     try { renameSync(staged, target); }
     catch (error) { if (installed) renameSync(previous, target); throw error; }
@@ -118,7 +125,7 @@ export async function installLocal(candidateArg, testDestination) {
     await release();
     // The old bundle remains runnable on prepare/replace failure. A fresh Core
     // ensures its own front door even when an incompatible one was already stopped.
-    if (!testInstall) run('/usr/bin/open', ['-g', target]);
+    if (quitRequested) run('/usr/bin/open', ['-g', target]);
     throw error;
   }
 }
