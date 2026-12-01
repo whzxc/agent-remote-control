@@ -148,7 +148,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { values } = parseArgs({ options: {
     target: { type: 'string' }, output: { type: 'string' }, release: { type: 'boolean' }, adhoc: { type: 'boolean' },
     development: { type: 'boolean' }, 'update-fixture': { type: 'string' }, debug: { type: 'boolean', short: 'd' },
-    'no-image': { type: 'boolean' }, 'no-bundle': { type: 'boolean' },
+    'no-image': { type: 'boolean' },
   } });
-  await buildDesktop({ ...values, updateFixture: values['update-fixture'], noImage: values['no-image'] || values['no-bundle'] || values.development });
+  await buildDesktop({ ...values, updateFixture: values['update-fixture'], noImage: values['no-image'] || values.development });
 }

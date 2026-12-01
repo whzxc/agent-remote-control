@@ -30,7 +30,7 @@
     "accept:remote": "node tooling/acceptance/remote.mjs",
     "check:ui-styles": "node tooling/check-ui-styles.mjs",
     "dev:isolated": "node tooling/isolated-dev.mjs",
-    "desktop:install": "node tooling/install-local.mjs",
+    "desktop:refresh": "node tooling/refresh-local.mjs",
     "design:topology": "node tooling/design-topology.mjs",
     "check:go-format": "node tooling/go-format.mjs"
   },

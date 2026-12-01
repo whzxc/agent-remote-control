@@ -59,13 +59,24 @@ npm run check:package
 
 MyGo embeds the desktop frontend and packages the platform's signed bundle or Windows payload. Core, the macOS screen helper and source metadata are staged through `dist/mygo-input/bin`. Desktop packages live under `dist/desktop/<version>/<target>` for `darwin-arm64` and `windows-amd64`. Use `--output /absolute/directory` to choose another parent. The macOS directory contains `Agent Remote Control.app` and the DMG. The Windows directory contains the files installed by the NSIS EXE. `--development --no-image` builds an isolated identity for development. Production macOS packages use the configured code-signing certificate. `--adhoc` makes a local rehearsal package.
 
-Install an authorized local build from an independent terminal:
+On Apple Silicon macOS, build a signed debug bundle and refresh the installed
+app from a shell:
 
 ```sh
-npm run desktop:install -- "dist/desktop/X.Y.Z/darwin-arm64/Agent Remote Control.app"
+npm run desktop:refresh
 ```
 
-The macOS installer validates the app, backs up the installed bundle, stops its Desktop and Core, replaces the bundle, and checks restarted Core readiness. `--test-destination /absolute/arc-godev-home/Name.app` exercises the same replacement and backup with a development bundle in a temporary home. It leaves the temporary app stopped for inspection.
+The command skips the DMG. Pass a signed candidate `.app` as the only positional
+argument to reuse a build. If the invoking shell is owned by ARC, pass
+`--background /absolute/new-result-directory`. The command prints the paths
+for `refresh.log` and `result.json` and returns as soon as it starts the
+independent worker. Read the receipt after ARC reconnects.
+
+Use `--test-destination /absolute/arc-godev-home/Name.app` to rehearse the
+replacement and backup of a development bundle in an existing temporary home.
+Omit the candidate to build it as part of the rehearsal. The temporary app
+stays stopped for inspection. See [Desktop updates](updates.md) for replacement
+and recovery.
 
 Version precedence is `ARC_BUILD_VERSION`, nearest reachable v-tag, then 0.0.0. Go linker flags inject the version into Core and Desktop. Vite, MyGo metadata, and NSIS receive the same version.
 
