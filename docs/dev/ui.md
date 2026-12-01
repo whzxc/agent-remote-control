@@ -21,7 +21,7 @@ Choose explicit Coss UI controls by interaction role: `SegmentedControl` for sho
 `design/tokens.css` owns design values; `ui/tokens.css` imports it together with `ui/styles/kit.css` (the Tailwind v4 `@theme inline` bridge) and runtime-only tokens. `ui/theme.ts` owns light/dark state and follows the system by default. Reuse existing semantic values. Feature styles add layout and token-only paint. Token naming, artwork exceptions and literal normalization follow the [ADG token rules](https://github.com/whzxc/agent-design-gallery/blob/main/docs/asset-rules.md#tokens). `npm run check:ui-styles` runs the style, shared-consumer and token checks:
 
 - `tooling/check-ui-styles.mjs` reports literal paint; artwork exceptions in `tooling/ui-style-allowlist.json` require an exact file, selector, property and reason naming the artwork.
-- `tooling/check-ui-consumers.mjs` requires two feature consumers per shared export in `ui/components/ui/` and reports parts to move back to their feature or delete. It follows reexports and shared dependencies; a feature directory counts once, flat component and Board/AX files count individually, and tests/type-only imports do not count.
+- `tooling/check-ui-consumers.mjs` requires two feature consumers per shared export in `ui/components/ui/` and reports parts to move back to their feature or delete. It follows reexports and shared dependencies; a feature directory counts once, flat component and Board/AX files count individually, and type-only imports do not count.
 - `tooling/check-ui-tokens.mjs` requires semantic paint token names and counts declaration uses across `ui/`, including shared CSS. It applies the ADG normalization thresholds (`tooling/token-distance.mjs`), using the 14px body size for unitless line heights, rejects a small difference used fewer than three times and names the nearest token. Value-named tokens fail. Named artwork palettes use exact file/token/reason entries in `tooling/ui-token-allowlist.json`.
 
 Each Tooltip trigger owns a Base UI portal. Hover highlights follow the active target through the shared token-driven layer. Hub toggles stay simple and tactile. The layer contract below owns reduced motion, keyboard navigation, focus restoration, sizing, dismissal and feedback.
@@ -168,7 +168,7 @@ Settings retain homepage count, remaining/used, countdown/date, enablement, and 
 
 ## Verification
 
-Check light/dark, narrow windows, long Chinese/English text, keyboard traversal, layered Escape, focus restoration, and field errors. Run existing checks without adding unit tests. Browsers verify rendering. Installed WebView, tray, and lifecycle require separate real acceptance.
+Check light/dark, narrow windows, long Chinese/English text, keyboard traversal, layered Escape, focus restoration, and field errors. Run `npm run check` and the affected browser fixtures. Browsers verify rendering. Installed WebView, tray, and lifecycle require separate real acceptance.
 
 ## Execution specifications
 

@@ -1,6 +1,6 @@
 # Architecture assets
 
-[Architecture](architecture.md) · [Agent scenarios](agent-scenarios.md) · [Design sources](design.md)
+[Architecture](architecture.md) · [Acceptance](acceptance.md) · [Design sources](design.md)
 
 `arch/` holds reviewable diagrams of ARC's runtime structure. They show components,
 processes, state machines and cross-process flows at the level a reviewer needs
@@ -12,7 +12,7 @@ before reading code. [Architecture](architecture.md) remains the precise contrac
 - Layer 1, components: one diagram per process showing its internal modules. Core is
   drawn. Front door and Desktop are not drawn.
 - Layer 2, mechanisms: one diagram per state machine or cross-process flow.
-- Agent-facing responses are covered by [Agent scenarios](agent-scenarios.md).
+- Verify affected Agent-facing responses through their CLI or MCP operations.
 
 ## Format
 

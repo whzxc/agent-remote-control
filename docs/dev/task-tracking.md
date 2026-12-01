@@ -6,7 +6,7 @@ The homepage retains control-source/ARC/Agent primary connections. Agent outer a
 
 ## Scope
 
-Track all active Agent sessions: ARC ACP/Pi tasks, Codex app-server threads, and directly opened Codex Desktop/Claude Code sessions from local transcripts. Timelines use normalized vocabulary rather than raw Agent formats. New Agents require native adapters, not frontend protocol handling. ARC tasks have owned event streams. External sessions may offer read-only timelines or summary fallback with verified native navigation. Never modify controlled-Agent source or private indexes. Public docs/tests/fixtures use generic projects, paths, and accounts.
+Track all active Agent sessions: ARC ACP/Pi tasks, Codex app-server threads, and directly opened Codex Desktop/Claude Code sessions from local transcripts. Timelines use normalized vocabulary rather than raw Agent formats. New Agents require native adapters, not frontend protocol handling. ARC tasks have owned event streams. External sessions may offer read-only timelines or summary fallback with verified native navigation. Never modify controlled-Agent source or private indexes. Public documentation and fixtures use generic projects, paths, and accounts.
 
 ## Native interfaces and normalization
 

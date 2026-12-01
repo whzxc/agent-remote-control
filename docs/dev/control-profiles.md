@@ -158,6 +158,4 @@ Reduced guide cost MUST NOT justify increased failed dispatches or missing recov
 Phase 1 includes profile selection, guide layering, summary outcomes, metrics, and the Claude Code skill.
 Multi-device relay targeting and cross-source project context remain later work.
 Host access for later devices MUST be evaluated against the selected execution device.
-The relevant behavior contracts live in `tests/control-mcp.test.ts` and `tests/cli-failures.test.ts`.
-They cover frozen tool schemas, derived defaults, profile isolation, allowlist enforcement, guide caching and budget, task summaries, pinned turns, metrics, and CLI failure recovery.
-`tests/contract/` and `tooling/test-policy-allowlist.json` remain protected by the existing ownership rules.
+Run `npm run check` for the frozen MCP surface. Exercise affected profile defaults, isolation, allowlists, guide caching, task summaries, pinned turns and metrics through the corresponding MCP operations. Use the CLI to verify changes to failure recovery.

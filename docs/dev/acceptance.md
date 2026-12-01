@@ -1,6 +1,6 @@
 # Acceptance
 
-[Development](development.md) · [CLI contracts](../reference/cli.md) · [Agent scenario catalog](agent-scenarios.md)
+[Development](development.md) · [CLI contracts](../reference/cli.md) · [Verification](verification.md)
 
 ## Scope: fixtures first
 
@@ -8,7 +8,7 @@ UI/UX acceptance (layout, visual states, copy, light/dark, widths, panel and tas
 
 Isolated-instance runtime acceptance is reserved for behavior fixtures cannot simulate: native windows and focus, the replacement/update lifecycle, real Agent dispatch and resume, and notification delivery. Keep it to the scenarios the change affects.
 
-Before a push, UI changes MUST pass `npm test` and the `accept:ui` fixture families they affect.
+Before a push, UI changes MUST pass `npm run check` and the `accept:ui` fixture families they affect.
 `accept:ui` runs a small release smoke set at representative widths by default. Use `--scenario=name,other-name` (or a family prefix ending in `*`) for affected behavior and `--screenshots` for changed visuals. `--all` explicitly selects the full scenario and width matrix. Normal releases run the smoke set automatically.
 Browser-only fixtures MAY run in an assigned lane with `--lane-fixtures` on a non-default port.
 Run affected scenarios while developing and reuse their passing results. After a failure, fix it and rerun the same scoped command. Execution stops on the first failing case and reuses earlier passes while inputs are unchanged. Use `--keep-going` only when collecting independent failures for an audit.
@@ -22,6 +22,7 @@ Fixtures that differ beyond theme remain separate scenarios.
 Design captures and direct fixture URLs may select `scenario@light` or `scenario@dark`.
 Per-family interaction modules live in `tooling/acceptance/families/`.
 The runner discovers their staged checks without per-scenario branches in its main loop.
+Select `--scenario=task-dock-layout` to verify actions, routing, scrolling and radio labels for pending questions and approval previews in short panels and narrow sheets.
 Run the app, installs and `dev:isolated` only in the main checkout.
 
 ## Focus policy
@@ -240,7 +241,7 @@ Run `npm run accept:updates` on an Apple Silicon Mac with the package-signing pr
 `mcp-hub-ready-dark`, `mcp-hub-ready-light`, `mcp-hub-failed-dark`, and `mcp-hub-empty-light` cover server states, summary counts, search, tool disclosure with annotation hints, enable, reconnect, removal confirmation, credential and command failure categories, fix prompts, Add server prompts and the empty-state import prompt.
 These fixtures are stateful and never contact downstream services.
 
-`tests/mcp-hub.test.ts` in `npm run test:extended` drives a synthetic stdio server through the hub ops: disabled exposure, add, paginated discovery, calls, `list_changed` refresh, error codes, Codex import, disable and removal.
+For changes to the hub operations, connect a synthetic stdio server in an isolated instance. Use the affected [MCP hub operations](../reference/tools.md) to exercise discovery, calls, refresh, errors, import, enablement or removal.
 
 Browser-only fixtures may run in an explicitly assigned lane with `npm run accept:ui -- --lane-fixtures --port=5287 --scenario='device-*'`.
 The port MUST differ from the default preview port. The scenario filter accepts a trailing `*` for a family. Manual fixture preview uses `npm run dev:ui -- --mode fixtures`; fixture mode omits the native management proxy. This path never launches native instances.

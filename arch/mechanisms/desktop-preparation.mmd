@@ -2,9 +2,8 @@
 %% Index and code mapping: docs/dev/arch-assets.md
 flowchart TD
   request["Reserved create receipt"] --> gate["Serialize preparation and probe the Desktop route"]
-  gate --> ready{"Verified Desktop route?"}
-  ready -->|Yes| submit["Submit the original request"]
-  ready -->|No| policy{"Local recovery policy"}
+  gate -->|Verified Desktop route| submit["Submit the original request"]
+  gate -->|Route unavailable| policy{"Local recovery policy"}
   policy -->|Ask, or restart with unverified activity| waiting["Await a local decision on the same receipt"]
   waiting -->|Cancel| stopped["Not executed"]
   waiting -->|Restart or independent once| gate
@@ -12,8 +11,7 @@ flowchart TD
   policy -->|Independent| independent["Verify detached ARC App Server<br/>Launch or reuse independent Desktop"]
   main --> verify{"Desktop socket peer and App Server verified?"}
   independent -->|Private endpoint verified| submit
-  independent -->|Private endpoint unavailable| shared["Prepare shared daemon and record fallback reason"]
-  shared --> verify
+  independent -->|Private endpoint unavailable, prepare shared daemon and record reason| verify
   verify -->|Yes| submit
   verify -->|Timeout or failure| stopped
   submit -->|macOS terminal turn| settled["Check idle threads and pending input on the observing daemon"]

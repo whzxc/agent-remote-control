@@ -40,10 +40,10 @@ Run installed apps, development and formal releases serially in main after landi
 Lane packaging can produce local artifacts. An explicitly addressed, isolated
 development or installer rehearsal uses its own home, state and test scheme.
 
-Builds and extended native test runs share a queue across main and lanes. The
+Builds and `npm run check:native` share a queue across main and lanes. The
 lock lives in the common Git directory under `build-tools/` and uses the OS file
 lock via Go, so process exit releases it. Nested build steps reuse the lock.
-Daily tests, TypeScript, formatting and policy checks run independently.
+`npm run check` runs independently.
 
 After a successful land, retain required evidence outside the lane and run
 `npm run wt -- remove <name>` from main in the same task to delete the worktree,

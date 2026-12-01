@@ -27,7 +27,7 @@ Keep existing state readable and writable in place. Preserve state directory res
 
 Preserve the control-source MCP and event envelopes, CLI commands and results, management HTTP routes, OAuth endpoints and pages, device-link ALPN and routes, relay protocol, Codex App Server JSON-RPC usage, Claude Code hook and notification formats, and Tunnel Client management. Keep established timestamp, UUID, duration, and pattern-matching semantics on these surfaces. Keep the private IPC endpoint names and let detached Codex App Servers and task hosts survive Core replacement.
 
-Use `internal/canonjson` for wire and persisted JSON and all JSON-derived hashes, IDs, cursors, and digests. Preserve byte-sorted map keys, ordered fields where the protocol defines them, and the established escaping and float formats captured in `internal/canonjson/testdata`. Keep `<`, `>`, `&`, U+2028, and U+2029 unescaped. Preserve integer precision above 2^53 and integral float forms such as `1.0`.
+Use `internal/canonjson` for wire and persisted JSON and all JSON-derived hashes, IDs, cursors, and digests. Preserve byte-sorted map keys, ordered fields where the protocol defines them, and the established escaping and float formats. Keep `<`, `>`, `&`, U+2028, and U+2029 unescaped. Preserve integer precision above 2^53 and integral float forms such as `1.0`.
 
 ### Device identity and peer listeners
 
@@ -513,15 +513,11 @@ belong to D3d. Private protocol v2 adds the queued authenticated-ingress context
 Installing v2 replaces a running v1 front door through this compatibility path;
 a compatible v2 front door remains retained until it restarts.
 
-The tagged process fixtures use synthetic providers and isolated state. Run
-`node tooling/test.mjs --native tests/browser-native.test.ts tests/browser-traffic-native.test.ts tests/acceptance-fault.test.ts`
-for the ingress and fault cases. The runner checks test policy, stages the browser
-bundle and builds the Go Core and `arcfixture` executable. The tagged fixture adds
-synthetic protocol mismatch, webhook and response-loss hooks. The fast private
-protocol and HTTP authentication cases run with
-`go test ./internal/core -run 'FrontDoor|Private|Maintenance'` after the policy check.
-Real native-turn survival and public notification delivery have separate runtime
-acceptance.
+The `arcfixture` executable runs synthetic providers in isolated state and
+supplies protocol mismatch, webhook and response-loss hooks for acceptance.
+Exercise affected ingress behavior through the browser or MCP interface, and
+front-door behavior through the CLI. See [Acceptance](acceptance.md) for isolated
+runtime checks, native-turn survival and notification delivery.
 
 Core's `resources` module owns process resource policy. It runs at runtime startup and Service initialization, and checks again before each Rpc creates app-server. Desktop, login startup, and Linux daemon share this path. Login items do not maintain separate limits. macOS/Linux attempt to raise the `RLIMIT_NOFILE` soft limit to 8192 while preserving higher soft limits and the original hard limit. macOS also respects `OPEN_MAX` and the read-only `kern.maxfilesperproc`. Global system limits remain unchanged. Each attempt records the original, target, attempted, and measured values and failure reason. Failure or a below-target limit does not stop Core.
 

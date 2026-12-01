@@ -26,7 +26,7 @@ The update panel and Settings › About › Update history load the latest 50 pu
 
 ## Validation
 
-Run `npm test` for the direct install-button regression and frozen tool schemas. Use `npm run accept:ui` with the `updates-*` fixtures for layout and states. `npm run accept:updates` builds two isolated MyGo versions with a hidden local fixture WebView and a loopback feed. The fixture uses throwaway keys and a tagged development build. It imports the production frontend controller and exercises MyGo, retryable errors, cached installation with the feed offline, Core shutdown and matching Desktop/Core fingerprints after restart. A synthetic ACP task holds a tool call across installation; the runner checks the same host PID, process creation token and Agent PID after restart, then releases the fixture and requires completion. It never replaces the installed production app.
+Run `npm run check` for the frozen MCP surface. Use `npm run accept:ui` with the `updates-*` fixtures for layout, states and install-button behavior. `npm run accept:updates` builds two isolated MyGo versions with a hidden local fixture WebView and a loopback feed. The fixture uses throwaway keys and a tagged development build. It imports the production frontend controller and exercises MyGo, retryable errors, cached installation with the feed offline, Core shutdown and matching Desktop/Core fingerprints after restart. A synthetic ACP task holds a tool call across installation; the runner checks the same host PID, process creation token and Agent PID after restart, then releases the fixture and requires completion. It never replaces the installed production app.
 
 ## Installed updater compatibility
 
