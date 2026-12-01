@@ -182,10 +182,6 @@ func runtimeOwnerForStartup(ctx context.Context, build string) (object, error) {
 	}
 }
 
-func (c *runtimeClient) subscriptions(ctx context.Context) (any, error) {
-	return c.request(ctx, "subscriptions", http.MethodGet, nil)
-}
-
 func (c *runtimeClient) networkPreferences(ctx context.Context) (any, error) {
 	return c.request(ctx, "network", http.MethodGet, nil)
 }

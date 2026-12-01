@@ -203,20 +203,6 @@ func pushTurnOutcome(outcome turnOutcome) string {
 	}
 }
 
-func (t turnTransition) workScope() string {
-	state, _ := t.wait()
-	switch state {
-	case waitCompleted, waitFailed:
-		return "completed"
-	case waitCancelled:
-		return "interrupted"
-	case waitRunning, waitInteraction:
-		return "running"
-	default:
-		return "unknown"
-	}
-}
-
 func (t turnTransition) projection() string {
 	state, _ := t.wait()
 	switch state {

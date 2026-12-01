@@ -251,14 +251,6 @@ func (c *fileCache[T]) changed(path string, before *fileStamp) {
 	row.stamp = stamp
 	cached.Value = dirCacheEntry{parent, row}
 }
-func (c *fileCache[T]) written(path string, before *fileStamp, value T) error {
-	c.changed(path, before)
-	stamp, err := readStamp(path)
-	if err == nil {
-		c.insert(path, stamp, value)
-	}
-	return err
-}
 func cacheGroup(path, base string) string {
 	relative, err := filepath.Rel(base, path)
 	if err != nil || !belowPath(path, base) {
@@ -326,7 +318,6 @@ func (p *fileProjection[T]) set(paths []string, before []*fileStamp, value T) er
 	}
 	return err
 }
-func (p *fileProjection[T]) clear() { *p = fileProjection[T]{} }
 
 type fileCollection[T any] struct {
 	directory                 string

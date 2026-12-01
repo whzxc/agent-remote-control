@@ -2,7 +2,6 @@ package core
 
 import "strings"
 
-const srcKeychainWaitSeconds = 180
 const srcKeychainHint = "Enter the macOS login password in the Chrome Safe Storage prompt and choose Always Allow. Then explicitly retry the import if it is blocked."
 const srcMismatchHint = "Select a Chrome profile signed in to the intended ARC account. To import this profile into detectedAccountId, use a source bound to that account or local arc cli control src_login_import --stdin with that accountId and profile."
 const srcOutsideScopeHint = "detectedAccountId is outside the calling source account's scope. Select a Chrome profile signed in to the calling account. To import this profile into detectedAccountId, use a source bound to that account or local arc cli control src_login_import --stdin with that accountId and profile."

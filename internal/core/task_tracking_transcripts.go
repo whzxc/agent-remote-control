@@ -46,9 +46,6 @@ func (tier *taskCodexThreadTier) observe(record any) string {
 	return ""
 }
 
-func (t *taskTimeline) transcriptTurnStart() (string, string, bool) {
-	return t.Turn, strPtr(t.TurnStartedAt), t.TurnStartedAt != nil
-}
 func (t *taskTimeline) promptHeadline() string {
 	for _, row := range t.Entries {
 		if row["type"] == "user" {
@@ -76,13 +73,6 @@ func (t *taskTimeline) transcriptMetadata(record any) {
 	}
 	if id, ok := session.(string); ok {
 		t.Info["id"] = id
-	}
-}
-func (t *taskTimeline) backfillTranscript(agent string, records []any) {
-	if agent == "claude" {
-		t.backfillClaude(records)
-	} else {
-		t.backfillCodexRecords(records)
 	}
 }
 

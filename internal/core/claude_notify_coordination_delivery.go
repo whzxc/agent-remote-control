@@ -127,16 +127,6 @@ func verifiedNotificationCoordinationTarget(ctx context.Context, source, raw str
 	return resolveNotificationCoordination(state, source, a, target, nil), err
 }
 
-func notificationCoordinationRouting(proactive bool, reason string) object {
-	mode := "pull-only"
-	if proactive {
-		mode = "proactive"
-	}
-	return object{"deliveryMode": mode, "reason": reason,
-		"next": object{"via": "act", "op": "coordination_session", "args": object{"action": "register", "target": "<your verified Claude session ID or URL>"},
-			"actor": "recipient", "hint": "The recipient must bind and verify its own conversation target with notify_control and notification_ack, then register coordination_session with action:register and target, or use message_route with its existing sessionId and target. Keep the session open for push."}}
-}
-
 func notificationCoordinationAdmission(state object, route notificationCoordinationRoute, a object, settings object, now int64) string {
 	if a["state"] == "revoked" || a["connectionRemoved"] == true ||
 		!slices.ContainsFunc(notificationCoordinationRoutes(state, route.SourceID, a), route.sameDestination) {

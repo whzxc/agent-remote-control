@@ -290,12 +290,6 @@ func loadAppEnvironment(dir string, real int64) (appEnvironment, error) {
 	return env, nil
 }
 
-func readAppEnvironment() (appEnvironment, error) {
-	appEnvLock.Lock()
-	defer appEnvLock.Unlock()
-	return loadAppEnvironment(root(), time.Now().UnixMilli())
-}
-
 func controlAppEnvironment(args object) (object, error) {
 	appEnvLock.Lock()
 	defer appEnvLock.Unlock()
