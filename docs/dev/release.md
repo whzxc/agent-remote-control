@@ -25,15 +25,15 @@ Production identifiers are com.whzxc.agent-remote-control, .core, and .screen; d
 
 Select `--platforms mac,windows,linux` for all platforms, or `--platforms linux` for Linux only. Both Linux architectures (`x86_64` and `aarch64`) are built locally on the Mac coordinator in parallel using `CGO_ENABLED=0` Go cross-compilation. The Go verifier inspects each ELF64 binary with `debug/elf` and `debug/buildinfo` to verify architecture, static linkage (no `PT_INTERP`, `DT_NEEDED`, or `GLIBC_` references), and the embedded release version. Each archive includes `arc`, `LICENSE`, `skills`, and `licenses`, using the existing GNU installer names and format, and `linux-receipts.json` records the verified checksums.
 
-## Routine tests
+## Routine checks
 
 ```sh
-npm test
+npm run check
 ```
 
-Normal releases skip `npm run test:extended` by default and run the daily suite (`npm test`, 30-second budget) plus cached desktop UI smoke checks (`npm run accept:ui`) before concurrent local platform builds. Pass `--with-extended` when a release should also run the full Go and native integration suite before preflight. See [Testing](testing.md) for the daily and extended scopes.
+Normal releases run `npm run check` plus cached desktop UI smoke checks (`npm run accept:ui`) before concurrent local platform builds. See [Verification](verification.md).
 
-Do not run a separate daily suite immediately before release without changing its inputs. Tests use development version 0.0.0 inside and outside release; artifact validation separately checks the requested release version. Any failure or test-budget timeout blocks publication. Resume uses its verified publication checkpoint and does not run tests or builds.
+Do not run a separate check immediately before release without changing its inputs. Fixture builds use development version 0.0.0; artifact validation separately checks the requested release version. Any failure blocks publication. Resume uses its verified publication checkpoint and does not run checks or builds.
 
 ## Commands and publication boundaries
 
