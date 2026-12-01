@@ -267,12 +267,6 @@ func pendingNotificationBindings() ([]object, error) {
 		return find(b["deliveries"], "status", "pending") != nil || find(b["deliveries"], "status", "sending") != nil
 	})
 }
-func activeNotificationBindings() ([]object, error) {
-	return notificationIndexedBindings("active", func(b object) bool {
-		return b["scopeEnd"] == nil && b["device"] == nil && !notificationObservationReusable(b)
-	})
-}
-
 func notificationBindingsForThread(thread string) ([]object, error) {
 	dir := physicalPath(notificationOwnerPath())
 	if err := indexAvailable(context.Background(), dir); err != nil {

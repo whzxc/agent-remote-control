@@ -69,7 +69,7 @@ export function resolveReturnFocus(
 }
 
 /** Minimal active-layer coordinator for workspace switching, dirty/busy dismissal, and 2-dialog stack cap. */
-export function createLayerStore() {
+function createLayerStore() {
   let current: Layer[] = [];
   const subscribers = new Set<() => void>();
   const publish = (next: Layer[]) => {

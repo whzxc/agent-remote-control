@@ -244,19 +244,6 @@ func (oauth *ingressOAuth) transportPrincipal(header, resource string) object {
 	return oauth.authenticateTransport(header, resource)
 }
 
-func (oauth *ingressOAuth) authenticate(ctx context.Context, header, resource string) object {
-	oauth.mu.Lock()
-	defer oauth.mu.Unlock()
-	if oauth.prepare(ctx, resource) != nil {
-		return nil
-	}
-	principal := oauth.authenticateTransport(header, resource)
-	if principal != nil && oauth.grantActive(ctx, text(principal, "grantId")) {
-		return principal
-	}
-	return nil
-}
-
 func (oauth *ingressOAuth) eventGrantActive(ctx context.Context, id, resource string) bool {
 	oauth.mu.Lock()
 	defer oauth.mu.Unlock()

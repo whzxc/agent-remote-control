@@ -39,7 +39,7 @@ export function reasoningLevels(model: string | undefined, catalog: DispatchCata
     : reasoningOptions(model, catalog).map(option => typeof option === 'string' ? option : option.value));
 }
 
-export function effortPosition(levels: string[], value?: string) {
+function effortPosition(levels: string[], value?: string) {
   const index = value ? levels.indexOf(value) : -1;
   return index >= 0 ? { count: levels.length, index } : undefined;
 }

@@ -18,7 +18,7 @@ export function ingressState(entry: Pick<Ingress, "enabled" | "state">): Connect
   return "disconnected";
 }
 
-export function isSourceAuthorized(source: ControlSource, ingress: Ingress): boolean {
+function isSourceAuthorized(source: ControlSource, ingress: Ingress): boolean {
   if (source.connectionRemoved || source.state === "revoked") return false;
   if (source.credential.type !== "oauth-grant") return true;
   if (source.switchSourceId || ingress.oauth?.pending.some(p => p.sourceId === source.id)) return false;

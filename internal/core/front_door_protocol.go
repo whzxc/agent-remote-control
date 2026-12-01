@@ -61,10 +61,6 @@ type frontDoorDeadline struct {
 	UnixMS uint64 `json:"unix_ms"`
 }
 
-func afterDeadline(duration time.Duration) frontDoorDeadline {
-	return frontDoorDeadline{uint64(time.Now().Add(duration).UnixMilli())}
-}
-
 func (d frontDoorDeadline) remaining() (time.Duration, error) {
 	nowMS := uint64(time.Now().UnixMilli())
 	if d.UnixMS <= nowMS {

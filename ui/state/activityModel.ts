@@ -1,7 +1,6 @@
 import { presentTaskState, recordedTimestamp, taskException, type TaskException, type TaskStepKind } from './taskProjection.ts';
 import type { AgentActivitySession, AgentActivitySnapshot, AgentInteraction } from "../types.ts";
 import { taskHierarchy } from './taskHierarchy.ts';
-import { orderedSubset } from '../topology/order.ts';
 import { filePathParts } from '../lib/projectPath.ts';
 
 // Activity events describe current observations; absence is not a terminal result.
@@ -20,7 +19,7 @@ export type TrackedActivity = AgentActivitySession & { orderAt: number; observed
 export interface ActivityRead {
   agent: string; id: string; readAt: number; turnId?: string; turnStartedAt?: string;
 }
-export const activityReadRetention = { maxAge: 30 * 24 * 60 * 60 * 1000, maxEntries: 1000 };
+const activityReadRetention = { maxAge: 30 * 24 * 60 * 60 * 1000, maxEntries: 1000 };
 export function pruneActivityReads(value: unknown, now: number): ActivityRead[] {
   const entries = Array.isArray(value) ? value.filter((row): row is ActivityRead => row && typeof row.agent === "string" && row.agent.length > 0
     && typeof row.id === "string" && row.id.length > 0 && Number.isFinite(row.readAt)
@@ -63,66 +62,6 @@ export function trackActivity(previous: readonly TrackedActivity[], sessions: re
       .filter(s => s.readAt === undefined || s.id === pinnedId || now < s.readAt + activityLayout.hold + activityLayout.fade),
   ].sort((a, b) => Number(!!b.interaction) - Number(!!a.interaction) || a.orderAt - b.orderAt || a.id.localeCompare(b.id));
 }
-// Attention is a hard partition; manual order applies within each partition.
-export function orderActivity(sessions: readonly TrackedActivity[], ids: readonly string[]) {
-  const rank = new Map(ids.map((id, index) => [id, index]));
-  return [...sessions].sort((a, b) => Number(!!b.interaction) - Number(!!a.interaction)
-    || (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity)
-    || a.orderAt - b.orderAt || a.id.localeCompare(b.id));
-}
-export function visibleActivity(sessions: readonly TrackedActivity[], pinnedId?: string, expanded: boolean | string = false) {
-  // Overflow keeps unfinished work ahead of completions, regardless of stored order.
-  const ordered = sessions.length > 5
-    ? [...sessions.filter(s => s.endedAt === undefined), ...sessions.filter(s => s.endedAt !== undefined)] : sessions;
-  const family = activityHierarchy(ordered);
-  const byId = new Map(family.map(row => [row.task.id, row]));
-  const rootId = (id: string) => {
-    let row = byId.get(id)!;
-    while (row.parentTaskId) row = byId.get(row.parentTaskId)!;
-    return row.task.id;
-  };
-  const roots = [...new Set(ordered.map(session => rootId(session.id)))];
-  const visibleRoots = roots.slice(0, expanded === true ? roots.length : roots.length > 5 ? 4 : 5);
-  if (pinnedId && byId.has(pinnedId) && !visibleRoots.includes(rootId(pinnedId))) visibleRoots[visibleRoots.length - 1] = rootId(pinnedId);
-  const included = new Set(visibleRoots);
-  const children = new Map<string, TrackedActivity[]>();
-  for (const session of ordered) {
-    const parent = byId.get(session.id)?.parentTaskId;
-    if (parent) children.set(parent, [...(children.get(parent) ?? []), session]);
-  }
-  const include = (id: string) => {
-    const own = children.get(id) ?? [];
-    const visible = expanded === true || expanded === id ? own : own.slice(0, 3);
-    for (const child of own) if ((child.interaction || child.id === pinnedId) && !visible.includes(child)) visible.push(child);
-    for (const child of visible) { included.add(child.id); include(child.id); }
-  };
-  for (const id of visibleRoots) include(id);
-  for (const session of ordered.filter(row => row.id === pinnedId || row.interaction)) {
-    if (!visibleRoots.includes(rootId(session.id))) continue;
-    let id: string | undefined = session.id;
-    while (id) { included.add(id); id = byId.get(id)?.parentTaskId; }
-  }
-  const originals = new Map(sessions.map(session => [session.id, session]));
-  const shown = family.filter(row => included.has(row.task.id)).map(row => originals.get(row.task.id)!);
-  const hiddenGroups = new Map<string | undefined, TrackedActivity[]>();
-  for (const row of family.filter(row => !included.has(row.task.id))) {
-    let parent = row.parentTaskId;
-    while (parent && !included.has(parent)) parent = byId.get(parent)?.parentTaskId;
-    hiddenGroups.set(parent, [...(hiddenGroups.get(parent) ?? []), originals.get(row.task.id)!]);
-  }
-  const hidden = sessions.length - shown.length;
-  return { sessions: shown, hidden, count: shown.length + hiddenGroups.size,
-    hiddenGroups: [...hiddenGroups].map(([parentId, sessions]) => ({ parentId, sessions })) };
-}
-export function reorderActivity(sessions: readonly TrackedActivity[], ids: readonly string[], stored: readonly string[], queue: readonly TrackedActivity[] = sessions): string[] | undefined {
-  // Use the whole displayed queue, including hidden tasks, before merging its order into the Agent preference.
-  const current = orderActivity(sessions, stored);
-  const presented = visibleActivity(orderActivity(queue, stored), undefined, true).sessions;
-  // Settle cross-completion moves inside their group before detecting a no-op.
-  const after = visibleActivity(orderedSubset(presented, ids), undefined, true).sessions;
-  if (after.every((session, index) => session === presented[index])) return;
-  return orderedSubset(current, after.map(session => session.id)).map(session => session.id);
-}
 export function activityHierarchy(sessions: readonly TrackedActivity[]) {
   const ids = new Map(sessions.flatMap(session => [[session.id, session.id], ...(session.nativeSessionId ? [[session.nativeSessionId, session.id]] : [])] as [string, string][]));
   return taskHierarchy(sessions.map(session => ({ ...session, parentTaskId: session.parentSessionId ? ids.get(session.parentSessionId) : undefined })));
@@ -160,13 +99,6 @@ export function finishApproval(submission: ApprovalSubmission, receipt: { state?
   if (["reserved", "executing"].includes(receipt.state ?? "")) return { ...submission, status: "pending" };
   return { ...submission, status: receipt.state === "unconfirmed" ? "unconfirmed" : "failed",
     error: typeof receipt.error === "string" ? receipt.error : JSON.stringify(receipt.error ?? receipt.result?.error ?? receipt.state ?? "Unknown response") };
-}
-
-export function questionResponse(interaction: AgentInteraction, value: string, cancelled = false): ApprovalPayload | undefined {
-  const { op, args } = interaction.respond;
-  if (interaction.kind !== "question" || interaction.canRespond === false || op !== "agent_respond" || args?.agent !== "pi") return;
-  if (!cancelled && interaction.method === "select" && (!Array.isArray(interaction.options) || !interaction.options.includes(value))) return;
-  return { op, args: { ...args, ...(cancelled ? { cancelled: true } : { value }) } };
 }
 
 export function activityHeadline(session: Pick<AgentActivitySession, "headline" | "phase" | "interaction" | "project" | "fallbackHeadline" | "title">, empty = "") {

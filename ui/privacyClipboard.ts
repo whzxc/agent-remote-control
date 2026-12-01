@@ -1,7 +1,7 @@
 export type ClipboardReplacement = { start: number; end: number; value: string };
 
 // Positions identify selected stand-ins without changing matching ordinary text.
-export function buildClipboardText(text: string, replacements: readonly ClipboardReplacement[]): string {
+function buildClipboardText(text: string, replacements: readonly ClipboardReplacement[]): string {
   let result = '', cursor = 0;
   for (const replacement of [...replacements].sort((a, b) => a.start - b.start)) {
     result += text.slice(cursor, replacement.start) + replacement.value;

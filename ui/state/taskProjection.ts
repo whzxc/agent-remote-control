@@ -28,7 +28,7 @@ export function presentTaskState(status: string | undefined, live: boolean, pend
   return taskException(status) ?? (live ? pending ? "needsYou" : "running" : "done");
 }
 export type ProcessRow = { kind: "tools"; id: string; entries: AgentTimelineEntry[] } | { kind: "entry"; id: string; entry: AgentTimelineEntry };
-export function processRows(entries: readonly AgentTimelineEntry[]): ProcessRow[] {
+function processRows(entries: readonly AgentTimelineEntry[]): ProcessRow[] {
   const rows: ProcessRow[] = [];
   for (const entry of entries) {
     if (entry.type === "notice" || entry.type === "plan" || entry.type === "thinking" && !(entry.text || entry.title)?.trim()) continue;
@@ -78,7 +78,7 @@ export function thoughtLine(markdown: string) {
   const end = /[.?!]["'”’)]?(?=\s|$)|[。？！]/.exec(text);
   return end ? text.slice(0, end.index + end[0].length) : text;
 }
-export function toolCounts(entries: readonly AgentTimelineEntry[], live = true) {
+function toolCounts(entries: readonly AgentTimelineEntry[], live = true) {
   const counts = workState(entries).counts;
   const actions = entries.flatMap(entry => entry.commandActions ?? []);
   const reads = new Set(actions.filter(action => action.type === "read" && action.path).map(action => action.path));

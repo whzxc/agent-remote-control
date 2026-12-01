@@ -148,9 +148,6 @@ func (c *fileCache[T]) remove(path string) {
 		delete(c.files, path)
 	}
 }
-func (c *fileCache[T]) read(path string, decode func([]byte) (T, error)) (T, error) {
-	return c.readInContext(nil, path, decode)
-}
 func (c *fileCache[T]) readInContext(ctx context.Context, path string, decode func([]byte) (T, error)) (T, error) {
 	var empty T
 	cost := fileCost{Context: ctx, Path: path, Rows: 1}
@@ -292,11 +289,6 @@ func (c *fileCache[T]) diagnostics(base string) object {
 		"hits": c.hits, "evictions": c.evictions, "evictedSourceBytes": c.evictedBytes, "groups": summary}
 }
 
-type fileProjection[T any] struct {
-	stamps []*fileStamp
-	value  T
-}
-
 func projectionStamps(paths []string) ([]*fileStamp, error) {
 	stamps := make([]*fileStamp, 0, len(paths))
 	for _, path := range paths {
@@ -307,16 +299,6 @@ func projectionStamps(paths []string) ([]*fileStamp, error) {
 		stamps = append(stamps, stamp)
 	}
 	return stamps, nil
-}
-func (p *fileProjection[T]) get(stamps []*fileStamp) (T, bool) {
-	return p.value, p.stamps != nil && slices.EqualFunc(p.stamps, stamps, stampSame)
-}
-func (p *fileProjection[T]) set(paths []string, before []*fileStamp, value T) error {
-	current, err := projectionStamps(paths)
-	if err == nil && slices.EqualFunc(current, before, stampSame) {
-		p.stamps, p.value = before, value
-	}
-	return err
 }
 
 type fileCollection[T any] struct {

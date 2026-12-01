@@ -1,6 +1,6 @@
-import type { AgentTimeline, AgentTimelineEntry } from "../types.ts";
+import type { AgentTimeline } from "../types.ts";
 
-export function mergeTimeline(current: AgentTimeline | undefined, next: AgentTimeline): AgentTimeline {
+function mergeTimeline(current: AgentTimeline | undefined, next: AgentTimeline): AgentTimeline {
   if (!current || current.sessionId !== next.sessionId) return next;
   const entries = new Map(current.entries.map(entry => [entry.id, entry]));
   for (const entry of next.entries) entries.set(entry.id, entry);
@@ -37,18 +37,4 @@ export function followsTimeline(scrollTop: number, clientHeight: number, scrollH
 }
 export function timelineScrollTarget(following: boolean, running: boolean, initial: boolean, scrollHeight: number) {
   return following && (running || initial) ? scrollHeight : undefined;
-}
-
-// The existing snapshot supplies objects, not a tool/request join id. Only match
-// a preceding tool in the same turn with the exact object; never match by title.
-export function interactionTool(entries: readonly AgentTimelineEntry[], interaction: AgentTimelineEntry) {
-  const index = entries.indexOf(interaction);
-  if (index < 0) return;
-  const candidates = entries.slice(0, index).filter(entry => entry.turnId === interaction.turnId
-    && ["file", "command", "tool"].includes(entry.type)
-    && (interaction.interaction?.path ? entry.path === interaction.interaction.path
-      : !!interaction.interaction?.command && entry.command === interaction.interaction.command));
-  // Parallel requests for the same object are ambiguous without a join id.
-  if (candidates.filter(entry => entry.status === "pending" && !entry.endedAt).length > 1) return;
-  return candidates.at(-1);
 }

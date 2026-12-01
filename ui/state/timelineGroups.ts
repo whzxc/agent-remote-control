@@ -67,4 +67,3 @@ export function workState(entries: readonly AgentTimelineEntry[]) {
     },
   };
 }
-export function workBlockOpen(live: boolean, manual?: boolean) { return manual ?? live; }

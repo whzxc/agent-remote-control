@@ -34,11 +34,6 @@ func readPreferences() object {
 	return effectivePreferences(storedPreferences(filepath.Join(root(), "ui-preferences.json")))
 }
 
-func changePreferences(body object, importing bool) (object, error) {
-	after, _, err := changePreferencesChecked(body, importing)
-	return after, err
-}
-
 func changePreferencesChecked(body object, importing bool) (object, bool, error) {
 	preferenceLock.Lock()
 	defer preferenceLock.Unlock()
