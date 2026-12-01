@@ -18,6 +18,30 @@ var prepareNativeDesktopBackend func(context.Context, *service, object, object) 
 var nativeDesktopBackendViewReady func(context.Context, object) bool
 var revealNativeDesktopBackendTask func(context.Context, string, object) error
 
+// The caller holds the Codex state mutex.
+func (state *nativeCodexState) detachedUtilityLocked() *rpcConnection {
+	if rpc := state.utility; rpc != nil && rpc.host != nil && rpc.alive.Load() {
+		return rpc
+	}
+	return nil
+}
+
+func (s *service) desktopReadOnUtility(backend string) (*rpcConnection, error) {
+	if backend != "arc" || nativeDesktopSharedSocket == nil {
+		return nil, nil
+	}
+	state := &s.codex
+	state.mu.Lock()
+	defer state.mu.Unlock()
+	rpc := state.detachedUtilityLocked()
+	if rpc == nil {
+		return nil, nil
+	}
+	// The Desktop backend and the read-only fallback use this same connection.
+	// Checking ownership cannot change the route for this request.
+	return rpc, state.launches.run(func() error { return nil })
+}
+
 func (s *service) desktopBackendRPC(ctx context.Context, backend string) (*rpcConnection, error) {
 	if nativeDesktopSharedSocket == nil {
 		return nil, errors.New("DESKTOP_SHARED_DAEMON_UNSUPPORTED")
@@ -53,10 +77,10 @@ func (s *service) desktopBackendRPC(ctx context.Context, backend string) (*rpcCo
 	}
 	state.mu.Lock()
 	defer state.mu.Unlock()
-	current := state.utility
-	if current != nil && current.host != nil && current.alive.Load() {
-		return current, nil
+	if utility := state.detachedUtilityLocked(); utility != nil {
+		return utility, nil
 	}
+	current := state.utility
 	if private := slots.private; private != nil && private.alive.Load() {
 		return private, nil
 	}

@@ -317,16 +317,26 @@ func requestCodexNative(ctx context.Context, service *service, method string, ar
 		if binding, err := codexDesktopBinding(thread); err != nil {
 			return nil, err
 		} else if binding["transport"] == "local-daemon" && (returned == nil || !mutation) {
-			if read && probeWriter(home, thread)["state"] == "held" && service.nativeWriterOwnership(ctx, home, thread)["owner"] == "external" {
-				rpc, err := service.codexUtility(ctx)
+			backend := text(binding, "backend")
+			var rpc *rpcConnection
+			if read {
+				rpc, err = service.desktopReadOnUtility(backend)
 				if err != nil {
 					return nil, err
 				}
-				return rpc.call(ctx, method, args, timeout)
 			}
-			rpc, err := service.desktopBackendRPC(ctx, text(binding, "backend"))
-			if err != nil {
-				return nil, err
+			if rpc == nil {
+				if read && probeWriter(home, thread)["state"] == "held" && service.nativeWriterOwnership(ctx, home, thread)["owner"] == "external" {
+					rpc, err := service.codexUtility(ctx)
+					if err != nil {
+						return nil, err
+					}
+					return rpc.call(ctx, method, args, timeout)
+				}
+				rpc, err = service.desktopBackendRPC(ctx, backend)
+				if err != nil {
+					return nil, err
+				}
 			}
 			if mutation {
 				owner := service.nativeWriterOwnership(ctx, home, thread)
