@@ -1,0 +1,10 @@
+{
+  "layoutFixture": true,
+  "viewports": [
+    { "width": 840, "height": 578 },
+    { "width": 840, "height": 480 },
+    { "width": 360, "height": 600 },
+    { "width": 320, "height": 800 },
+    { "width": 320, "height": 578 }
+  ]
+}

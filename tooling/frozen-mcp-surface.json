@@ -1,0 +1,303 @@
+{
+  "tools": [
+    {
+      "name": "act",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string"
+          },
+          "args": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "args"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "guide",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "loop",
+              "notify",
+              "review",
+              "approvals"
+            ],
+            "default": "loop"
+          },
+          "op": {
+            "type": "string"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false,
+        "required": []
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "query",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string"
+          },
+          "args": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "op",
+          "args"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    }
+  ],
+  "events": [
+    {
+      "name": "notification",
+      "delivery": [
+        "webhook"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string"
+          },
+          "args": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "op",
+          "args"
+        ],
+        "additionalProperties": false
+      },
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "threadId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taskId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "turnId": {
+            "type": "string"
+          },
+          "agent": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "query": {
+            "type": "object"
+          },
+          "progress": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "recovery": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "recoveredAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "affectedTasks": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "recoveredAt",
+              "affectedTasks"
+            ],
+            "additionalProperties": false
+          },
+          "continuation": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "turnId": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "running",
+                  "completed",
+                  "failed",
+                  "interrupted",
+                  "needs-input",
+                  "unknown"
+                ]
+              }
+            },
+            "required": [
+              "turnId",
+              "state"
+            ],
+            "additionalProperties": false
+          },
+          "reconciliation": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "endedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "durationMs": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "timeBasis": {
+                "type": "string",
+                "enum": [
+                  "native-terminal",
+                  "last-observed-activity",
+                  "unknown",
+                  "observed-terminal"
+                ]
+              }
+            },
+            "required": [
+              "endedAt",
+              "durationMs",
+              "timeBasis"
+            ],
+            "additionalProperties": false
+          },
+          "ownership": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "eventId": {
+                "type": "string"
+              },
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "observedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "timeBasis": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "eventId",
+              "from",
+              "to",
+              "observedAt",
+              "evidence",
+              "timeBasis"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "op",
+          "kind",
+          "summary",
+          "threadId",
+          "taskId",
+          "turnId",
+          "agent",
+          "project",
+          "title",
+          "query",
+          "ownership",
+          "reconciliation",
+          "continuation",
+          "recovery"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

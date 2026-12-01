@@ -126,16 +126,8 @@ func retryContract(op object) object {
 }
 
 func eventGuide() object {
-	filter := object{"type": "string", "minLength": 1}
-	taskSchema := object{"type": "object", "properties": object{"threadId": filter, "taskId": filter}, "additionalProperties": false}
-	return object{
-		"event": "notification",
-		"inputSchema": object{"type": "object", "properties": object{"op": object{"type": "string"}, "args": object{"type": "object"}},
-			"required": []string{"op", "args"}, "additionalProperties": false},
-		"ops": []object{{"op": "task_status",
-			"description": "Task completed, failed (including interrupted tasks), stalled, or needs execution input/approval; only tasks dispatched through this source. Lifecycle and ownership events remain inbox-only. Empty args watches all such tasks; both filters must match when supplied.",
-			"inputSchema": taskSchema, "example": object{"name": "notification", "arguments": object{"op": "task_status", "args": object{}}}}},
-	}
+	event := obj(arr(notificationEventList()["events"])[0])
+	return object{"event": event["name"], "inputSchema": event["inputSchema"], "ops": notificationEventCatalog()["ops"]}
 }
 
 var arcVersion = sync.OnceValue(func() string { return protocolHash(catalog()) })
@@ -680,10 +672,6 @@ func compactOutcomeError(value object) {
 		stripOutcomeDuplicate(obj(value[key]), text(failure, "code"), 8)
 	}
 	value["error"] = failure
-}
-
-func receiptNext(value, args object) {
-	nextControl(value, text(value, "operation"), args, false)
 }
 
 var controlRevisitMinutes func(object) any

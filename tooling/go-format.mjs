@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { repositoryGoFiles } from './go-test.mjs';
+import { repositoryGoFiles } from './go-vet.mjs';
 
 const files = repositoryGoFiles();
 let changed = '';

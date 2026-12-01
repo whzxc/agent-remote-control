@@ -21,7 +21,7 @@ export const examples: ListExample[] = [
   { title: '审阅队列测试覆盖范围', time: '04:18', turns: 2, viaClaude: true, model: 'gpt-6.2-astra', tier: 'ultrafast', project: 'queue', status: 'running',
     preview: 'activity', excerpt: '已汇总读取和调度用例，正在核对重试边界。',
     previewLines: [
-      { kind: 'tool', text: '运行 4 条命令 · 编辑 2 个文件 · npm test' },
+      { kind: 'tool', text: '运行 4 条命令 · 编辑 2 个文件 · npm run check' },
       { kind: 'agent', text: '已汇总读取和调度用例，正在核对重试边界。' },
     ],
     children: [

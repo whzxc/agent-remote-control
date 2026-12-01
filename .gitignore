@@ -26,9 +26,6 @@ relay-worker/.wrangler/
 # Local acceptance evidence and pixel baselines
 output/acceptance/
 
-# Local mutation audit output
-output/mutation/
-.stryker-tmp/
 output/
 .playwright-cli
 

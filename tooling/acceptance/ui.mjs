@@ -9,20 +9,14 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { PNG } from 'pngjs';
 import pixelmatch from 'pixelmatch';
-import { runTestCommand } from '../test.mjs';
 import { pruneUiRuns, screenshotsEnabled } from './ui-retention.mjs';
 import { selectScenarios, caseKey, reusableCases, uiFingerprint } from './ui-plan.mjs';
-
-if (process.argv.includes('--task-dock')) {
-  await runTestCommand(process.execPath, ['tooling/check-tests.mjs']);
-  await runTestCommand(process.execPath, ['--test', 'tests/task-dock-layout.test.ts']);
-  process.exit(0);
-}
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const base = path.resolve(process.argv.find(arg => arg.startsWith('--out='))?.slice('--out='.length) ?? path.join(root, 'output/acceptance/ui'));
 const screenshots = screenshotsEnabled(process.argv);
-const scenarioFilter = process.argv.find(arg => arg.startsWith('--scenario='))?.slice('--scenario='.length);
+const scenarioFilter = process.argv.find(arg => arg.startsWith('--scenario='))?.slice('--scenario='.length)
+  ?? (process.argv.includes('--task-dock') ? 'task-dock-layout' : undefined);
 const all = process.argv.includes('--all');
 const smoke = !all && !scenarioFilter;
 const fresh = process.argv.includes('--fresh');
@@ -79,31 +73,38 @@ try {
       const row = { name, theme, width, height, key, errors, baseline: screenshots ? 'missing' : 'disabled', changedPixels: null, changedRatio: null };
       const context={page,fixture,name,width,height,key,row,root,out,screenshots,errors,setup,behavior:themeIndex===0};
       try {
-        await runScenarioChecks('beforeNavigate',context);
-        await page.goto(`http://127.0.0.1:${port}/${fixture.browser ? 'browser.html' : ''}?scenario=${encodeURIComponent(name)}${fixture.browser ? '&key=arc_fixture_browser_key' : ''}&theme=${theme}`);
-        await page.waitForFunction(name => document.documentElement.dataset.scenarioError || document.documentElement.dataset.scenarioReady === name, name, { timeout: 15000 });
-        await page.evaluate(async () => {
-          await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame);
-          const dialogs = [...document.querySelectorAll('.layer-dialog')].filter(node => getComputedStyle(node).visibility !== 'hidden');
-          const panels = [...document.querySelectorAll('.layer-panel')];
-          const expected = Math.max(0, dialogs.length - (panels.length ? 0 : 1));
-          if (dialogs.length && document.querySelectorAll('.layer-scrim').length !== expected) throw new Error('Only nested dialogs may show a scrim.');
-        });
-        await runScenarioChecks("prepare",context);
-        let model = await page.evaluate(() => window.__ARC_VIEW_MODEL__());
-        if (!model.scenario?.ready) throw new Error(model.scenario?.error || 'Fixture task detail is not ready');
-        if (!fixture.page && model.homepage?.mode !== 'tasks' && !model.topology) throw new Error('No rendered topology exported');
-        const actualAgents = representedTopologyRoots(model.topology, 1);
-        if (!fixture.page && model.homepage?.mode !== 'tasks' && fixture.agents.some(a => !actualAgents.includes(a))) throw new Error('Fixture agents were not rendered');
-        const representedTasks = model.homepage?.tasks.length ?? model.topology?.tasks.reduce((sum, task) => sum + (task.count ?? 1), 0);
-        if (!fixture.page && !fixture.panel && representedTasks !== fixture.tasks.length + (fixture.homepage?.remoteTaskCount ?? 0)) throw new Error(`Task count mismatch: ${representedTasks}/${fixture.tasks.length}`);
-        if (fixture.panel?.kind === 'agent' && model.panels.agent?.agent !== fixture.panel.id) throw new Error('Agent panel not opened');
-        if (fixture.panel?.kind === 'source' && model.panels.source !== fixture.panel.id) throw new Error('Source panel not opened');
-        context.model=model;
-        await runScenarioChecks("verify",context); model=context.model;
+        if (fixture.layoutFixture) {
+          context.server = server;
+          context.fixtureURL = `http://127.0.0.1:${port}/${name}.html`;
+          await runScenarioChecks('layout', context);
+          if (!context.model) throw new Error(`Missing layout fixture result for ${name}.`);
+        } else {
+          await runScenarioChecks('beforeNavigate',context);
+          await page.goto(`http://127.0.0.1:${port}/${fixture.browser ? 'browser.html' : ''}?scenario=${encodeURIComponent(name)}${fixture.browser ? '&key=arc_fixture_browser_key' : ''}&theme=${theme}`);
+          await page.waitForFunction(name => document.documentElement.dataset.scenarioError || document.documentElement.dataset.scenarioReady === name, name, { timeout: 15000 });
+          await page.evaluate(async () => {
+            await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame);
+            const dialogs = [...document.querySelectorAll('.layer-dialog')].filter(node => getComputedStyle(node).visibility !== 'hidden');
+            const panels = [...document.querySelectorAll('.layer-panel')];
+            const expected = Math.max(0, dialogs.length - (panels.length ? 0 : 1));
+            if (dialogs.length && document.querySelectorAll('.layer-scrim').length !== expected) throw new Error('Only nested dialogs may show a scrim.');
+          });
+          await runScenarioChecks("prepare",context);
+          const model = await page.evaluate(() => window.__ARC_VIEW_MODEL__());
+          if (!model.scenario?.ready) throw new Error(model.scenario?.error || 'Fixture task detail is not ready');
+          if (!fixture.page && model.homepage?.mode !== 'tasks' && !model.topology) throw new Error('No rendered topology exported');
+          const actualAgents = representedTopologyRoots(model.topology, 1);
+          if (!fixture.page && model.homepage?.mode !== 'tasks' && fixture.agents.some(a => !actualAgents.includes(a))) throw new Error('Fixture agents were not rendered');
+          const representedTasks = model.homepage?.tasks.length ?? model.topology?.tasks.reduce((sum, task) => sum + (task.count ?? 1), 0);
+          if (!fixture.page && !fixture.panel && representedTasks !== fixture.tasks.length + (fixture.homepage?.remoteTaskCount ?? 0)) throw new Error(`Task count mismatch: ${representedTasks}/${fixture.tasks.length}`);
+          if (fixture.panel?.kind === 'agent' && model.panels.agent?.agent !== fixture.panel.id) throw new Error('Agent panel not opened');
+          if (fixture.panel?.kind === 'source' && model.panels.source !== fixture.panel.id) throw new Error('Source panel not opened');
+          context.model=model;
+          await runScenarioChecks("verify",context);
 
-        model = await page.evaluate(() => window.__ARC_VIEW_MODEL__());
-        await writeFile(path.join(out, `${key}.json`), JSON.stringify(model, null, 2));
+          context.model = await page.evaluate(() => window.__ARC_VIEW_MODEL__());
+        }
+        await writeFile(path.join(out, `${key}.json`), JSON.stringify(context.model, null, 2));
         if (screenshots) {
           const buffer = await page.screenshot({ path: path.join(out, `${key}.png`), animations: 'disabled' });
           if (previous) {
@@ -122,8 +123,7 @@ try {
             }
           }
         }
-        context.model=model;
-        await runScenarioChecks("afterCapture",context); model=context.model;
+        if (!fixture.layoutFixture) await runScenarioChecks("afterCapture",context);
       } catch (error) { errors.push(error.stack ?? String(error)); if (screenshots) await page.screenshot({ path: path.join(out, `${key}-error.png`), animations: 'disabled' }).catch(() => {}); }
       if (errors.length) { report.failures.push(key); console.error(`${key}: ${errors.join("; ")}`); }
       report.scenarios.push(row);

@@ -7,7 +7,7 @@ import {mkdtemp, mkdir, writeFile, readFile, chmod, rm} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
-import { prepareCoreBinary, prepareFixtureBinary } from '../../tests/helpers/native-control.ts';
+import { prepareCoreBinary, prepareFixtureBinary } from './native-control.ts';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 const repo=fileURLToPath(new URL('../../',import.meta.url));

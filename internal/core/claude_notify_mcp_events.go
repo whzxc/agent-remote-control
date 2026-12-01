@@ -19,7 +19,6 @@ import (
 	"time"
 )
 
-const notificationEventName = "notification"
 const notificationEventTTL = 24 * time.Hour
 const notificationPayloadLimit = 256 * 1024
 
@@ -36,20 +35,9 @@ const (
 )
 
 var notificationEventAuthorize func(context.Context, *service, requestSource, string) (requestSource, notificationEventAccess)
-var notificationEventList = sync.OnceValue(func() object {
-	var catalog object
-	if err := decodeObject([]byte(`{"events":[{"name":"notification","description":"ARC notifications. Read guide({topic:notify}) for supported op and args contracts. Currently task_status wakes only for completed, failed, interrupted, stalled, or needs-input tasks from this source. Lifecycle and handoff records remain inbox-only. Work wakeups may take minutes; read full results with query.","delivery":["webhook"],
-        "inputSchema":null,
-        "payloadSchema":{"type":"object","properties":{"op":{"type":"string"},"kind":{"type":"string"},"summary":{"type":"string"},"threadId":{"type":["string","null"]},"taskId":{"type":["string","null"]},"turnId":{"type":"string"},"agent":{"type":"string"},"project":{"type":"string"},"title":{"type":"string"},"query":{"type":"object"},"progress":{"type":["object","null"]},
-        "recovery":{"type":["object","null"],"properties":{"recoveredAt":{"type":"string","format":"date-time"},"affectedTasks":{"type":"integer","minimum":0}},"required":["recoveredAt","affectedTasks"],"additionalProperties":false},
-        "continuation":{"type":["object","null"],"properties":{"turnId":{"type":"string"},"state":{"type":"string","enum":["running","completed","failed","interrupted","needs-input","unknown"]}},"required":["turnId","state"],"additionalProperties":false},
-        "reconciliation":{"type":["object","null"],"properties":{"endedAt":{"type":["string","null"],"format":"date-time"},"durationMs":{"type":["integer","null"],"minimum":0},"timeBasis":{"type":"string","enum":["native-terminal","last-observed-activity","unknown","observed-terminal"]}},"required":["endedAt","durationMs","timeBasis"],"additionalProperties":false},
-        "ownership":{"type":["object","null"],"properties":{"eventId":{"type":"string"},"from":{"type":"string"},"to":{"type":"string"},"observedAt":{"type":"string","format":"date-time"},"evidence":{"type":["string","null"]},"timeBasis":{"type":"string"}},"required":["eventId","from","to","observedAt","evidence","timeBasis"],"additionalProperties":false}},"required":["op","kind","summary","threadId","taskId","turnId","agent","project","title","query","ownership","reconciliation","continuation","recovery"],"additionalProperties":false}}]}`), &catalog); err != nil {
-		panic(err)
-	}
-	obj(arr(catalog["events"])[0])["inputSchema"] = eventGuide()["inputSchema"]
-	return catalog
-})
+var notificationEventCatalog = sync.OnceValue(func() object { return resource("notification-events.json") })
+var notificationEventList = sync.OnceValue(func() object { return object{"events": notificationEventCatalog()["events"]} })
+var notificationEventName = text(arr(notificationEventList()["events"])[0], "name")
 
 func notificationRPCError(code int, reason string) error {
 	message := "Invalid event request"

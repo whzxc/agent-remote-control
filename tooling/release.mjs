@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildWindows, buildMac, checkLocalWindowsTools, runCommand } from './windows-release.mjs';
 import { buildLinux } from './linux-release.mjs';
-import { testEnvironment } from './test-environment.mjs';
+import { releaseCheckEnvironment } from './release-check-environment.mjs';
 import { buildVersion, stableVersion } from './version.mjs';
 import { readReleaseNotes, rehearsalReleaseNotes } from './release-notes.mjs';
 import { buildOnlyEnv, checkLegacyUpdatePublicKey, feedName, rehearsalSigning, signMygoFeed, updateTargets, verifier, verifyMygoFeed } from './release-signing.mjs';
@@ -21,6 +21,7 @@ let version = buildVersion();
 const repo = 'whzxc/agent-remote-control';
 let base = `https://github.com/${repo}/releases/download/v${version}`;
 const [mode, ...args] = process.argv.slice(2);
+const runCheck = env => runCommand('npm', ['run', 'check'], { env: releaseCheckEnvironment(buildOnlyEnv(env)) });
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const json = file => readFile(file, 'utf8').then(JSON.parse);
 const writeJson = (file, value) => writeFile(file, JSON.stringify(value, null, 2) + '\n');
@@ -117,6 +118,7 @@ const releaseBase = () => `https://github.com/${repo}/releases/download/v${versi
 async function localRehearsal(output, keyDirectory, selected) {
   if (!path.isAbsolute(output) || !path.isAbsolute(keyDirectory)) throw new Error('Use absolute output and test-key directories.');
   await requireEmptyStage(output);
+  await runCheck();
   const env = { ...buildOnlyEnv(), ...await rehearsalSigning(keyDirectory), ARC_BUILD_VERSION: version };
   if (selected.includes('windows')) checkLocalWindowsTools(env);
   console.log(verifier('check-keys', version, [], { env }) || 'Rehearsal public and private keys match.');
@@ -148,7 +150,7 @@ async function localRehearsal(output, keyDirectory, selected) {
   console.log(`Verified local release rehearsal: ${output}`);
 }
 
-async function coordinateRelease(options, { resume, dryRun, withExtended = false }) {
+async function coordinateRelease(options, { resume, dryRun }) {
   const saved = resume ? await json(path.join(options.resume, 'release-state.json')) : undefined;
   const requested = options.version === undefined ? saved?.version : stableVersion(options.version);
   const platforms = releasePlatforms(options.platforms ?? saved?.platforms?.join(','));
@@ -180,9 +182,6 @@ async function coordinateRelease(options, { resume, dryRun, withExtended = false
     onRetry: (error, attempt, delay) => console.error(`${name}: attempt ${attempt} failed (${error.message}); retrying in ${delay / 1000}s`),
   });
   try {
-    if (!resume && withExtended) await timer.run('extended gate', () =>
-      runCommand('npm', ['run', 'test:extended'], { env: testEnvironment(buildOnlyEnv()) }));
-    else if (!resume) timer.skip('extended gate');
     await timer.run('checks', async () => {
       if (!resume && mac && (process.platform !== 'darwin' || process.arch !== 'arm64')) throw new Error('macOS releases require a local build and signing on an Apple Silicon Mac');
       env = { ...process.env };
@@ -225,16 +224,15 @@ async function coordinateRelease(options, { resume, dryRun, withExtended = false
       console.log(`Release v${version} from ${sourceSha}; platforms: ${platforms.join(',')}; no version commit`);
     });
     if (resume) {
-      for (const name of ['tests', 'UI smoke', 'macOS wall', 'Windows wall', 'Linux wall', 'platform critical path']) timer.skip(name);
+      for (const name of ['static check', 'UI smoke', 'macOS wall', 'Windows wall', 'Linux wall', 'platform critical path']) timer.skip(name);
     } else {
       output = path.resolve(await mkdtemp(path.join('release-artifacts', `v${version}-`)));
       console.log(`Release artifacts: ${output}`);
-      const tests = async () => timer.run('tests', () => runCommand('npm', ['test'], { env: testEnvironment(buildOnlyEnv(env)) }));
-      await timer.run('build/test critical path', async () => {
-        await tests();
+      await timer.run('build and verification critical path', async () => {
+        await timer.run('static check', () => runCheck(env));
         if (mac || windows) await timer.run('UI smoke', () => runCommand('npm', ['run', 'accept:ui',
           ...(dryRun ? ['--', '--lane-fixtures', '--port=5287', '--no-screenshots'] : [])],
-        { env: testEnvironment(buildOnlyEnv(env)) }));
+        { env: releaseCheckEnvironment(buildOnlyEnv(env)) }));
         await timer.run('platform critical path', () => parallelPlatforms([
           ...(mac ? [() => timer.run('macOS wall', () => buildMac({ sourceSha, output, env, timer }))] : []),
           ...(windows ? [() => timer.run('Windows wall', () => buildWindows({ sourceSha, version, output, env, timer }))] : []),
@@ -344,14 +342,16 @@ if (mode === 'release') {
       const key = option.slice(2);
       if (!args[i + 1] || args[i + 1].startsWith('--') || options[key] !== undefined) throw new Error(`Invalid or repeated ${option}`);
       options[key] = args[++i];
-    } else if (['--dry-run', '--with-extended'].includes(option) && !flags.has(option)) flags.add(option);
-    else throw new Error('release [--dry-run] [--with-extended] [--version X.Y.Z] [--platforms mac,windows,linux] [--resume DIR] [--local-output DIR --test-keys DIR]');
+    } else if (['--dry-run', '--check-only'].includes(option) && !flags.has(option)) flags.add(option);
+    else throw new Error('release [--check-only | --dry-run] [--version X.Y.Z] [--platforms mac,windows,linux] [--resume DIR] [--local-output DIR --test-keys DIR]');
   }
   const resume = options.resume !== undefined;
   const dryRun = flags.has('--dry-run');
-  const withExtended = flags.has('--with-extended');
   if (resume && dryRun) throw new Error('--resume cannot be combined with --dry-run');
-  if (options['local-output'] || options['test-keys']) {
+  if (flags.has('--check-only')) {
+    if (args.length !== 1) throw new Error('--check-only must be used alone');
+    await runCheck();
+  } else if (options['local-output'] || options['test-keys']) {
     if (!dryRun || !options['local-output'] || !options['test-keys'] || !options.version) {
       throw new Error('Local rehearsal requires --dry-run --version X.Y.Z --local-output DIR --test-keys DIR.');
     }
@@ -359,7 +359,7 @@ if (mode === 'release') {
     base = releaseBase();
     await localRehearsal(options['local-output'], options['test-keys'], releasePlatforms(options.platforms));
   } else {
-    await coordinateRelease(options, { resume, dryRun, withExtended });
+    await coordinateRelease(options, { resume, dryRun });
   }
 } else if (mode === 'stage') {
   const [legacyTarget, input, output] = args;

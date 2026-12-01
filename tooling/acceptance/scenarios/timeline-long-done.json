@@ -14,7 +14,7 @@
       "agent": "codex",
       "phase": "command",
       "title": "Consolidate configuration loading",
-      "headline": "npm test -- --reporter dot",
+      "headline": "npm run check",
       "elapsedSeconds": 214,
       "entries": [
         {
@@ -291,7 +291,7 @@
         {
           "type": "command",
           "status": "completed",
-          "command": "npm test -- --reporter dot",
+          "command": "npm run check",
           "cwd": "/workspace/acceptance",
           "durationMs": 9100,
           "exitCode": 0,

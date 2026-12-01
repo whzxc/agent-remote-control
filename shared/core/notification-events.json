@@ -1,0 +1,242 @@
+{
+  "events": [
+    {
+      "name": "notification",
+      "description": "ARC notifications. Read guide({topic:notify}) for supported op and args contracts. Currently task_status wakes only for completed, failed, interrupted, stalled, or needs-input tasks from this source. Lifecycle and handoff records remain inbox-only. Work wakeups may take minutes; read full results with query.",
+      "delivery": [
+        "webhook"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string"
+          },
+          "args": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "op",
+          "args"
+        ],
+        "additionalProperties": false
+      },
+      "payloadSchema": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "threadId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taskId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "turnId": {
+            "type": "string"
+          },
+          "agent": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "query": {
+            "type": "object"
+          },
+          "progress": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "recovery": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "recoveredAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "affectedTasks": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "recoveredAt",
+              "affectedTasks"
+            ],
+            "additionalProperties": false
+          },
+          "continuation": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "turnId": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "running",
+                  "completed",
+                  "failed",
+                  "interrupted",
+                  "needs-input",
+                  "unknown"
+                ]
+              }
+            },
+            "required": [
+              "turnId",
+              "state"
+            ],
+            "additionalProperties": false
+          },
+          "reconciliation": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "endedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "durationMs": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "timeBasis": {
+                "type": "string",
+                "enum": [
+                  "native-terminal",
+                  "last-observed-activity",
+                  "unknown",
+                  "observed-terminal"
+                ]
+              }
+            },
+            "required": [
+              "endedAt",
+              "durationMs",
+              "timeBasis"
+            ],
+            "additionalProperties": false
+          },
+          "ownership": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "eventId": {
+                "type": "string"
+              },
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "observedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "evidence": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "timeBasis": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "eventId",
+              "from",
+              "to",
+              "observedAt",
+              "evidence",
+              "timeBasis"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "op",
+          "kind",
+          "summary",
+          "threadId",
+          "taskId",
+          "turnId",
+          "agent",
+          "project",
+          "title",
+          "query",
+          "ownership",
+          "reconciliation",
+          "continuation",
+          "recovery"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "ops": [
+    {
+      "op": "task_status",
+      "description": "Task completed, failed (including interrupted tasks), stalled, or needs execution input/approval; only tasks dispatched through this source. Lifecycle and ownership events remain inbox-only. Empty args watches all such tasks; both filters must match when supplied.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "threadId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "taskId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "example": {
+        "name": "notification",
+        "arguments": {
+          "op": "task_status",
+          "args": {}
+        }
+      }
+    }
+  ]
+}
