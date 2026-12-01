@@ -1,4 +1,4 @@
-import { Activity, BellOff, CircleArrowDown, CirclePause, CircleX, Lightbulb, Megaphone, MessageCircleQuestion, OctagonAlert, Unplug, type LucideIcon } from 'lucide-react';
+import { BellOff, CircleArrowDown, CirclePause, CircleX, Lightbulb, Megaphone, MessageCircleQuestion, OctagonAlert, Unplug, type LucideIcon } from 'lucide-react';
 import type { Locale } from '../i18nMessage';
 import type { Attention, BoardRecord, JournalEvent } from './model';
 
@@ -12,7 +12,6 @@ export function attentionLook(item: Attention): { icon: LucideIcon; tone: Tone }
   if (item.kind === 'ax') return { icon: Lightbulb, tone: 'neutral' };
   return { icon: OctagonAlert, tone: 'warning' };
 }
-export const workLook = { icon: Activity, tone: 'accent' as Tone };
 export function recordLook(row: BoardRecord): { icon: LucideIcon; tone: Tone } {
   const live = !['closed', 'withdrawn', 'cleared'].includes(row.state);
   if (row.intent != null) return { icon: Megaphone, tone: live ? 'accent' : 'neutral' };

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { api } from "../api";
 import type { AgentTimeline } from "../types";
 import { createStore } from "./store";
@@ -48,18 +48,6 @@ export function refreshTaskExecution(agent: string, id: string, recent = false, 
     .finally(() => { if (reads.get(identity) === read) reads.delete(identity); });
   reads.set(identity, read); return read;
 }
-export function useTaskExecution(agent: string, id: string, turnId: string | null | undefined, enabled: boolean) {
-  const execution = useSyncExternalStore(taskExecutions.subscribe, () => taskExecution(agent, id));
-  const terminal = terminalState(taskState(executionStatus(execution, turnId), false));
-  useEffect(() => {
-    if (!enabled || !agent || terminal) return;
-    const read = () => { void refreshTaskExecution(agent, id).catch(() => {}); };
-    read(); const timer = setInterval(read, 10000);
-    return () => clearInterval(timer);
-  }, [agent, id, turnId, enabled, terminal]);
-  return execution;
-}
-
 const MAX_PREVIEW_CONCURRENCY = 4;
 const PREVIEW_BACKOFF = [400, 1200];
 const previewQueue: (() => Promise<void>)[] = [];

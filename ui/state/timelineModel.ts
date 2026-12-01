@@ -52,13 +52,3 @@ export function interactionTool(entries: readonly AgentTimelineEntry[], interact
   if (candidates.filter(entry => entry.status === "pending" && !entry.endedAt).length > 1) return;
   return candidates.at(-1);
 }
-export function permissionRequestLabel(tool?: AgentTimelineEntry) {
-  if (tool?.type === "command") return "timeline.commandRequest";
-  if (tool?.operation === "read") return "timeline.readRequest";
-  if (tool?.operation && ["write", "edit", "create"].includes(tool.operation)) return "timeline.writeRequest";
-  return "timeline.fileRequest";
-}
-export function expandableTimelineEntry(entry: AgentTimelineEntry) {
-  return !!(entry.text?.trim() || entry.cwd || entry.input?.text || entry.output?.text || entry.exitCode !== undefined
-    || entry.changes?.some(change => change.path !== entry.path) || entry.truncated || entry.input?.truncated || entry.output?.truncated);
-}

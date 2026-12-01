@@ -1,16 +1,3 @@
-export async function readPortraitTopology(page, { sources, agents }) {
-  const handle = await page.waitForFunction(`(() => {
-    const topology = window.__ARC_VIEW_MODEL__().topology;
-    if (!topology || topology.orientation !== 'portrait' || topology.orientationPending) return false;
-    const roots = side => [...new Set([
-      ...topology.nodes.filter(node => node.side === side && !node.parent && !node.group).map(node => node.id),
-      ...topology.groups.filter(group => group.side === side && !group.parent && group.folded).flatMap(group => group.members),
-    ])];
-    return roots(-1).length === ${sources} && roots(1).length === ${agents} ? topology : false;
-  })()`);
-  try { return await handle.jsonValue(); } finally { await handle.dispose(); }
-}
-
 import { representedTopologyRoots } from './topology.mjs';
 
 export async function verifyPortraitTopology(page, fixture, messages) {
