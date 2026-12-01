@@ -93,7 +93,6 @@ export default function ActivityTimeline({ agent, session, expanded, onToggleWid
   }, [parentId, parent?.title]);
   const external = session.source === "transcript";
   useTaskPresence(agent, session.id, !external && !readOnlyBrowser);
-  // Only current activity establishes execution; persisted running/idle is not a result.
   const running = validId && !!live;
 
   const now = useAppNow(running ? 1000 : null);
@@ -111,8 +110,6 @@ export default function ActivityTimeline({ agent, session, expanded, onToggleWid
       const left = Math.max(0, Math.min(nested.scrollWidth - nested.clientWidth, nested.scrollLeft + dx));
       const top = Math.max(0, Math.min(node.scrollHeight - node.clientHeight, node.scrollTop + dy));
       if (left === nested.scrollLeft && top === node.scrollTop) return;
-      // Deliver each axis to its owner before cancelling the browser's combined default scroll.
-      // Leave unconsumed boundary events alone so they can chain normally.
       nested.scrollLeft = left;
       node.scrollTop = top;
       event.preventDefault();
@@ -125,14 +122,13 @@ export default function ActivityTimeline({ agent, session, expanded, onToggleWid
     let stopped = false;
     void api<TaskRuntime>(`tasks/runtime/${encodeURIComponent(session.id)}`).then(task => {
       if (!stopped) setTaskTitle({ id: session.id, title: task.title?.trim() ?? "" });
-    }).catch(() => { /* Use a neutral label when native thread metadata is unavailable. */ });
+    }).catch(() => {  });
     return () => { stopped = true; };
   }, [agent, session.id, validId]);
   useEffect(() => {
     if (!validId || !session.timeline) return;
     let stopped = false, timer: ReturnType<typeof setTimeout>, current: AgentTimeline | undefined;
     let first = true, reading = false, fullRequested = false;
-    // Local Codex history can first render its bounded preview while earlier turns load on demand.
     requestEarlier.current = () => {
       if (!current?.preview || fullRequested) return;
       fullRequested = true;
@@ -154,7 +150,6 @@ export default function ActivityTimeline({ agent, session, expanded, onToggleWid
         if (stopped) return;
         if (manualDisclosure.current && (next.cursor !== current?.cursor || next.status !== current?.status
           || JSON.stringify(next.entries) !== JSON.stringify(current?.entries))) {
-          // Resume only for new timeline content, using the position before it renders.
           const node = viewport.current;
           if (node) {
             following.current = node.scrollHeight - node.scrollTop - node.clientHeight <= 24;
@@ -286,7 +281,6 @@ export default function ActivityTimeline({ agent, session, expanded, onToggleWid
       if (receipt.state !== "completed") throw new Error(receipt.error ? JSON.stringify(receipt.error) : receipt.state);
     })().catch(error => setOpenError(String(error))).finally(() => { continuationBusy.current = false; setContinuing(false); });
   };
-  // Preserve native conversation identity without borrowing another turn's configuration.
   const title = (validId && agent === "codex" && taskTitle?.id === session.id && taskTitle.title)
     || ((external || agent !== "codex") && (nativeSession.title || session.title
       || timeline?.entries.find(entry => entry.type === "user")?.text?.trim().split("\n")[0])) || t("timeline.title");

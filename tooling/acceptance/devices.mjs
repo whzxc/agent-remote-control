@@ -19,7 +19,6 @@ export async function verifyDevices(page, fixture, messages) {
   if (state.startsWith('experiment')) {
     const toggle = page.getByRole('switch', { name: c('deviceLink'), exact: true });
     if (await toggle.isChecked() !== fixture.deviceLink.enabled) throw new Error('Device link switch does not match its preference.');
-    // Only the switch is present in the feature row.
     const row = page.locator('.device-experiment');
     if (await row.getByRole('button').count()) throw new Error('Device link settings embedded an action.');
     await toggle.click();
@@ -112,7 +111,6 @@ export async function verifyDevices(page, fixture, messages) {
       await page.keyboard.press('Escape');
       await stop().click();
       await dialog.waitFor({ state: 'hidden' });
-      // Reopening starts a clean form; another explicit submission starts a new attempt.
       await addDevice();
       const input = dialog.getByRole('textbox', { name: c('pairing'), exact: true });
       if (!await input.isEditable() || await input.inputValue()) throw new Error('Cancelled pairing was not reset.');

@@ -1,5 +1,4 @@
 import {toolResult} from '../mcp-result.mjs';
-// Isolated public-contract acceptance. No real dispatch, account or notification target.
 import { requireMainCheckout } from '../coding-lane.mjs';
 requireMainCheckout();
 import assert from 'node:assert/strict';
@@ -29,7 +28,6 @@ try{
  await put('agents/tasks/self-test-snapshot.json',{taskId:'self-test-snapshot',agent:'dsh',updatedAt:'2026-01-01T00:00:00Z',configurationObservedAt:'2026-01-01T00:00:00Z',metadata:{models:{currentModelId:'sample-model',availableModels:[]}}});
  await put('subscriptions/settings.json',{enabled:false,agentProviders:{claude:['opencode-go'],dsh:['opencode-go']}});
  await put('subscriptions/readings/opencode-go.json',{observedAt:'2026-01-01T00:00:00Z',rawUsage:{},accountBlocked:false,blockedPoolIds:[],windows:[{id:'weekly',poolId:'shared',label:'weekly',usedPercent:22}]});
- // Synthetic history is seeded directly. No task-purpose work is dispatched.
  const thread=randomUUID();
  async function record(model,minutes,verdict,purpose='task'){
   const id=randomUUID();await put(`dispatches/${thread}/${id}.json`,{requestId:id,threadId:thread,turnId:randomUUID(),agent:'codex',purpose,dispatchMode:'new-turn',submittedAt:new Date().toISOString(),model,effort:'high',options:{},terminal:{state:'completed',observedDurationMs:minutes*60000},...(verdict?{review:{verdict}}:{})});
@@ -52,12 +50,9 @@ try{
  await save('decision',decision);await save('full',full);
  const c=decision.agents.find(a=>a.agent==='codex'),f=full.agents.find(a=>a.agent==='codex');
  check('defaults and restrictions retained',c.defaults.model==='sample-model'&&c.defaults.effort==='high'&&c.denyModels[0]==='denied-model');
- // Regression: review of 136285a8 requires compact grouped model settings in the decision view.
  check('native model ranges preserve gaps',c.models.includes('sample-model: low-ultra, fast=priority')&&c.models.includes('sparse-model: low/high'));
  check('quota usage summary',c.quota[0].summary==='weekly 22%');
- // Regression: sparse dispatch groups must preserve their original pooled duration median and outcomes.
  check('merged median uses original duration samples',c.history.groups.some(row=>/other.*n3.*med9\.0m.*pass1 rework1 unrev1/.test(row)));
- // Regression: ten-dispatch groups must remain individually comparable in the compact decision view.
  check('history keeps decision outcomes',c.history.groups.some(row=>/sample-model\/high.*n10.*med3\.0m.*pass1 rework1 unrev8/.test(row)));
  check('full retains individual groups',f.history.groups.length===3&&!f.history.groups.some(g=>g.model==='other'));
  check('self-test history excluded',!JSON.stringify(decision).includes('self-test-only'));
@@ -79,7 +74,6 @@ try{
  check('changed criteria returned with new hash',changed.criteria===policy.codex.criteria&&changed.criteriaHash!==c.criteriaHash&&!changed.criteriaUnchanged);
  const installed=await call('dispatch_policy');
  check('all keeps inventory semantics',installed.agents.every(a=>!a.availability.startsWith('disabled')&&!a.availability.startsWith('not installed'))&&decision.agents.length>installed.agents.length);
- // History quality preserves explicit unknown coverage and empty evidence collections.
  function omitted(v){if(v===null||v==='unknown'||v==='')return false;if(Array.isArray(v))return v.length>0&&v.every(omitted);if(typeof v==='object')return Object.keys(v).length>0&&Object.entries(v).every(([key,value])=>key==='quality'||omitted(value));return true;}
  check('empty and unknown values omitted',omitted(decision)&&omitted(full));
  await save('report',report);console.log(JSON.stringify(report,null,2));

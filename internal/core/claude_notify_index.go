@@ -468,8 +468,6 @@ func persistNotificationSchedule(ctx context.Context, b object, at int64) error 
 }
 
 func wakeNotificationThread(thread string) {
-	// RPC observation calls this while holding its native event mutex. A
-	// non-blocking signal keeps that lock independent of notification reads.
 	notificationIndexes.Lock()
 	for _, index := range notificationIndexes.owners {
 		for path := range index.threads[thread] {

@@ -37,7 +37,6 @@ func (c *deviceChannel) request(ctx context.Context, path string, body object, b
 		return nil, err
 	}
 	request.Header.Set("Content-Type", "application/json")
-	// ClientConn.RoundTrip submits at most once. Transport.RoundTrip can redial and retry.
 	request.GetBody = nil
 	response, err := c.connection.RoundTrip(request)
 	if err != nil {

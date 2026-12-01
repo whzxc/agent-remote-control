@@ -5,7 +5,6 @@ export const checks = [
             let { model } = context;
             try {
                 if (setup) {
-                    // Regression: a fixed 496px shell scrolled before using the available viewport height.
                     const layout = await page.getByRole('dialog', { includeHidden: true }).evaluateAll(dialogs => {
                         return dialogs.filter(dialog => dialog.querySelector('.setup-steps')).map(dialog => {
                             const rect = dialog.getBoundingClientRect(), body = dialog.querySelector('.dialog-body');

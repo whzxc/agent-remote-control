@@ -79,7 +79,6 @@ export function Icon({
   );
 }
 
-/** Bundled brand artwork with no control or quota decoration. */
 export function BrandMark({
   markup,
   size = 40,
@@ -187,7 +186,6 @@ export function Input({
   return <InputPrimitive {...props} className={cn("input", className)} />;
 }
 
-/** A rounded search field with a leading icon. The placeholder doubles as the accessible name. */
 export function SearchInput({
   className = "",
   placeholder,
@@ -239,7 +237,6 @@ export function Field({
   );
 }
 
-/** A tinted message. With `title`, the children become detail lines under it. */
 export function Notice({
   children,
   title,
@@ -800,8 +797,6 @@ export function Tooltip({
         onPointerMoveCapture={
           hoverOnly
             ? (event) => {
-                // A restored focus or a surface disappearing under a stationary
-                // pointer is not a new hover. Require actual mouse movement.
                 if (
                   event.pointerType === "mouse" &&
                   event.buttons === 0 &&

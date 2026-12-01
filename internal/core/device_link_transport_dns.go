@@ -127,8 +127,7 @@ func deviceListenDNS(nic net.Interface, useIPv6 bool) (deviceDNSEndpoint, error)
 		group.Zone = nic.Name
 		listenGroup = group
 		if operatingSystem == "windows" {
-			// Winsock rejects binding a zone-qualified IPv6 multicast address;
-			// ListenMulticastUDP already joins the group on &nic.
+			// Why: Winsock rejects binding a zone-qualified IPv6 multicast address; ListenMulticastUDP already joins the group on &nic.
 			listenGroup = &net.UDPAddr{IP: group.IP, Port: group.Port}
 		}
 	}

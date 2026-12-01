@@ -41,7 +41,6 @@ func codexInputs() (binary, home string, err error) {
 	if err != nil {
 		return "", "", err
 	}
-	// Prefer Codex Desktop's bundled binary on desktop platforms, then fall back to an installed Codex CLI.
 	if operatingSystem != "linux" {
 		binary = desktopCodexBinary()
 	}
@@ -400,7 +399,6 @@ func requestCodexNative(ctx context.Context, service *service, method string, ar
 				if _, issue := observeNotificationOwnership(thread, owner); issue != nil {
 					return nil, issue
 				}
-				// Codex explicitly rejected admission, so the original mutation can follow the confirmed owner once.
 				return requestDesktopCodex(ctx, service, method, args, timeout)
 			}
 		}

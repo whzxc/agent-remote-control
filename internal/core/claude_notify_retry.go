@@ -32,7 +32,6 @@ func updateNotificationRetry(b, retry object, settled bool) error {
 	if current == nil {
 		return errors.New("RETRY_BINDING_MISSING")
 	}
-	// A late observation cannot replace another retry's durable receipt.
 	previous := field(b["retry"], "requestId")
 	if field(current["retry"], "requestId") != previous {
 		return errors.New("RETRY_BINDING_CHANGED")

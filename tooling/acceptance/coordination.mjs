@@ -36,7 +36,6 @@ export async function verifyCoordination(page, fixture, messages, out, key, scre
     await board().waitFor();
     assert.equal(await chosen(m('view'), m('current')), true);
   };
-  // Regression: the whole homepage activity summary opens a read-only Board without a capsule entry.
   assert.equal(await page.getByRole('navigation').getByRole('button', { name: m('title'), exact: true }).count(), 0);
   await snapshot('home');
   await open();
@@ -136,7 +135,6 @@ export async function verifyCoordination(page, fixture, messages, out, key, scre
     checks.push('unavailable observation retains unknown coverage; refresh recovers');
   }
   await count(fixture.coordination === 'problems' ? 8 : 5);
-  // AX candidates are owner-referenced observations: readable, never a desktop action.
   const ax = board().getByRole('region', { name: m('attention'), exact: true }).getByText('Task detail reopens the previous turn after resume');
   assert.equal(await ax.count(), 1);
   assert.equal(await board().getByRole('button', { name: /Task detail reopens the previous turn/ }).count(), 0);
@@ -158,7 +156,6 @@ export async function verifyCoordination(page, fixture, messages, out, key, scre
       await board().waitFor({ state: 'hidden' });
       const owner = page.getByRole('dialog', { name: ownerName, exact: true });
       await owner.waitFor();
-      // Wait for the owner's own focus handoff before sending Escape.
       await page.waitForFunction(node => node.contains(document.activeElement), await owner.elementHandle());
       await owner.press('Escape');
       await owner.waitFor({ state: 'hidden' });
@@ -197,7 +194,6 @@ export async function verifyCoordination(page, fixture, messages, out, key, scre
   await choose(m('resourceFilter'), m('allResources'));
   await board().getByText('ARC restarted', { exact: true }).waitFor();
   await snapshot('activity');
-  // Regression: a failed historical turn must retain its identity while current attention stays unchanged.
   await board().getByRole('button', { name: `${messages['homepage.openDetail']}: ${fixture.tasks[1].title}`, exact: true }).last().click();
   await page.getByRole('dialog', { name: fixture.tasks[1].title, exact: true }).waitFor();
   await page.waitForFunction(() => window.__ARC_VIEW_MODEL__().taskDetail?.timeline);

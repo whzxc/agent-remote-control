@@ -6,7 +6,6 @@ export function buildEnv() {
   const env = { ...process.env, ARC_BUILD_VERSION: buildVersion(), CGO_ENABLED: '0' };
   delete env.GOOS;
   delete env.GOARCH;
-  // Packaging selects all build tags and linker settings explicitly.
   delete env.GOFLAGS;
   return env;
 }

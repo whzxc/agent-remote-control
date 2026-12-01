@@ -16,7 +16,6 @@ export const checks = [{ stage: 'beforeNavigate', order: -1, visual: false, asyn
   });
 } }, { stage: 'verify', order: 100, visual: false, async run({ page, fixture, name, root, row }) {
   if (name !== 'task-timeline-scroll') return;
-  // Regression: opening task details started at the top and measurement repeatedly reset user scrolling.
   const messages = JSON.parse(await readFile(path.join(root, 'ui/locales', `${fixture.language}.json`), 'utf8'));
   const timeline = page.getByRole('dialog').getByLabel(messages['timeline.title'], { exact: true });
   const node = await timeline.elementHandle();

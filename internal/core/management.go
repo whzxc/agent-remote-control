@@ -186,7 +186,6 @@ func managementErrorCode(message string) string {
 	return "COMMAND_FAILED"
 }
 
-// readDeviceManagementResult restores complete JSON for management readers of paged MCP output.
 func readDeviceManagementResult(response any, readOutput func(object) (any, error)) (any, error) {
 	decode := func(response any) (any, error) {
 		value, err := egressToolValue(response)

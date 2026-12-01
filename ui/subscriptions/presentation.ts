@@ -5,7 +5,6 @@ import { type QuotaWindow,type ProviderSnapshot } from './types';
 export { usageColors } from '../colors';
 import { usageColors } from '../colors';
 export function readingStatus(w:QuotaWindow|undefined,p:ProviderSnapshot,now=Date.now()){
- // Old quota numbers are displayable as stale, but cannot colour the surface.
  const valid=p.state==='ready'&&!p.error;
  const blocked=valid&&(p.accountBlocked||!!w&&(w.exhausted||p.blockedPoolIds.includes(w.poolId)));
  const used=valid&&w&&Number.isFinite(w.usedPercent)?w.usedPercent:undefined;

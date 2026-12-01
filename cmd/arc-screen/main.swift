@@ -1,13 +1,12 @@
 import AppKit
 import ApplicationServices
 
-// AX does not expose a public window-number attribute. Map an AX window to its
-// WindowServer ID instead of guessing from titles shared by multiple windows.
+// Why: macOS Accessibility API exposes no public window-number attribute; _AXUIElementGetWindow maps AXUIElement to CGWindowID.
 @_silgen_name("_AXUIElementGetWindow")
 func AXWindowID(_ element: AXUIElement, _ id: UnsafeMutablePointer<CGWindowID>) -> AXError
 
 struct Failure: Error { let message: String }
-// AppKit activation state changes are delivered on the main run loop.
+// Why: AppKit activation state changes deliver on the main RunLoop; pump RunLoop while waiting.
 func pause(_ seconds: Double) {
     let deadline = Date().addingTimeInterval(seconds)
     while Date() < deadline {
@@ -144,7 +143,7 @@ final class Focus {
     var restoreWindow: AXUIElement?
     func prepare(_ window: Window, mode: String, required: Bool) throws -> Bool {
         if isFront(window) { return false }
-        // kCGAnyInputEventType is not a Swift enum case.
+        // Why: kCGAnyInputEventType (~0) is not bridged as a Swift CGEventType enum case.
         let idleSeconds = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~UInt32(0))!)
         if mode == "never" || (mode == "auto" && idleSeconds < 60) {
             if required { try fail("FOREGROUND_REQUIRED: The target window is not in the foreground. front=never or user activity within the last 60 seconds prevented foreground activation.") }

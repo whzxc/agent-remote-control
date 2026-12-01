@@ -1,4 +1,3 @@
-// The Desktop shares the CLI's authenticated front-door transport and leases.
 package core
 
 import (
@@ -11,7 +10,6 @@ import (
 	"os/exec"
 )
 
-// DesktopClient owns a Desktop lease and an authenticated callback listener.
 type DesktopClient struct {
 	*runtimeClient
 	transport *desktopTransport
@@ -108,7 +106,6 @@ func RequestDesktopScreenPermission(ctx context.Context, id string) error {
 	return err
 }
 
-// Source containers share Core's URL and account-identity contracts.
 func DesktopSourceSupported() bool           { return srcPlatformSupported() }
 func DesktopSourceOpenURL(raw string) string { return srcOpenURL(raw) }
 func DesktopSourceAllowed(raw string) bool   { return srcWebsiteURL(raw) != nil }

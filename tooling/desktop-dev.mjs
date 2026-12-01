@@ -33,7 +33,7 @@ const spawnChild = (file, args, options) => {
     child.once('error', reject);
     child.once('exit', (code, signal) => resolve(code ?? (signal ? 1 : 0)));
   });
-  done.catch(() => {}); // The supervisor joins each child before exiting.
+  done.catch(() => {});
   return { child, done };
 };
 
@@ -152,8 +152,7 @@ catch (error) {
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { void shutdown(); });
 try {
   if (await readCore(state)) throw new Error('The development state already has a Core owner. Stop it before starting dev.');
-  // Own the HTTP listener so Vite cannot exit the supervisor before ARC
-  // releases its Core and disposes of the development front door.
+  // Why: Own the HTTP listener so Vite cannot exit the supervisor before ARC releases Core and disposes of the development front door.
   listener = createHttpServer((request, response) => server.middlewares(request, response));
   server = await createServer({ configFile: path.join(root, 'vite.config.ts'), mode: 'arc-desktop-development',
     server: { middlewareMode: true, ws: { server: listener } } });

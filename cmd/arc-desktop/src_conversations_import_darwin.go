@@ -383,8 +383,7 @@ func importChrome(ctx context.Context, profile string) ([]chromeCookie, error) {
 	if err != nil {
 		return nil, err
 	}
-	// PBKDF2 reads the password synchronously. Borrow the buffer so its
-	// contents can be cleared without leaving a separate string allocation.
+	// Why: Borrow password bytes via unsafe.String for synchronous PBKDF2 so the secret can be zeroed without leaving an immutable Go string copy.
 	key, err := pbkdf2.Key(sha1.New, unsafe.String(unsafe.SliceData(password), len(password)), []byte("saltysalt"), 1003, 16)
 	clear(password)
 	if err != nil {

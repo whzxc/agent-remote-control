@@ -1,4 +1,3 @@
-// Package canonjson encodes the JSON bytes used by ARC's Rust runtime.
 package canonjson
 
 import (
@@ -16,13 +15,13 @@ var numberMarshalers = jsonv2.JoinMarshalers(
 	jsonv2.MarshalFunc(formatNumber),
 )
 
-// Marshal writes object keys in byte order and struct fields in declaration order.
+// Why: Legacy Rust serde_json hash/wire compat requires byte-sorted map keys, unescaped <, >, &, U+2028/U+2029, and integral float forms like 1.0.
 func Marshal(value any) ([]byte, error) {
 	return jsonv2.Marshal(value, jsonv2.Deterministic(true), jsonv2.WithMarshalers(numberMarshalers),
 		jsonv2.FormatNilMapAsNull(true), jsonv2.FormatNilSliceAsNull(true))
 }
 
-// Unmarshal parses JSON without rounding integers when decoding into an interface.
+// Why: UseNumber preserves integer precision above 2^53 when decoding into interface values for digest compat.
 func Unmarshal(data []byte, dst any) error {
 	if !json.Valid(data) {
 		return json.Unmarshal(data, dst)

@@ -8,7 +8,6 @@ const members: Peer[] = [
   { deviceId: 'd45e'.repeat(16), name: 'Quartz PC', addresses: ['192.168.50.32:7143'], tunnelUrl: 'https://quartz.example.net/arc-peer/3', addressOverride: null },
   { deviceId: 'e56f'.repeat(16), name: 'Moss Server', addresses: ['192.168.50.43:7143'], tunnelUrl: null, addressOverride: null },
 ];
-// Synthetic, inert design content. It is never sent to a real service.
 const pairingString = 'arc-device:3:' +
   'eyJ2ZXJzaW9uIjozLCJkZXZpY2VJZCI6ImMzNGRjMzRkYzM0ZGMzNGRjMzRkYzM0ZGMzNGRjMzRkYzM0ZGMzNGRjMzRkYzM0ZGMz' +
   'NGRjMzRkYzM0ZGMzNGQiLCJhZGRyZXNzZXMiOlsiMTkyLjE2OC41MC4yMTo3MTQzIl0sInR1bm5lbFVybCI6Imh0dHBzOi8vY2Vk' +

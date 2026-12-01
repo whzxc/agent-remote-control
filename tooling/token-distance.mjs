@@ -1,4 +1,3 @@
-// Thresholds shared by the token policy and normalization audit.
 export function lengthDifference(value, nearest) {
   const difference = Math.abs(value - nearest);
   return { difference, ratio: nearest ? difference / Math.abs(nearest) : Infinity, large: difference > 2 && difference > Math.abs(nearest) * .2 };
@@ -29,7 +28,6 @@ function lab(c) {
   const x=f((r*.4124564+g*.3575761+b*.1804375)/.95047),y=f(r*.2126729+g*.7151522+b*.072175),z=f((r*.0193339+g*.119192+b*.9503041)/1.08883);
   return [116*y-16,500*(x-y),200*(y-z)];
 }
-// CIEDE2000, with unit parametric factors and a D65 sRGB conversion.
 export function deltaE(left, right) {
   const a=rgb(left),b=rgb(right);if(!a||!b)return undefined;
   const [l1,a1,b1]=lab(a),[l2,a2,b2]=lab(b),rad=Math.PI/180;

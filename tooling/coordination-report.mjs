@@ -39,8 +39,6 @@ export async function reportConflicts(body, { stateDirectory = defaultState(), r
     return await call('api/coordination/conflicts', 'POST', body);
   } catch { return { conflicts: [], conflictCoverage: 'unknown' }; }
 }
-// Each report has a fixed ID and payload across retries. An unavailable Core never
-// changes the command's exit code. Endpoint tokens never enter reports or console output.
 export async function reportLifecycle(body, { stateDirectory = defaultState(), request = fetch } = {}) {
   try {
     const call = await coreCaller(stateDirectory, request);
@@ -66,7 +64,7 @@ export async function beginLifecycle(directory, body, options = {}) {
     const entries = (await readdir(directory)).filter(name => name.endsWith('.json'));
     if (entries.length >= 64) throw new Error('outbox capacity');
     await durable(file, { report, state: 'prepared' }); stored = true;
-  } catch { /* The tooling action remains independently authorized. */ }
+  } catch {  }
   return async (successful = true) => {
     let result = { transitionId: report.transitionId, kind: report.kind, coverage: 'missing', reason: successful ? 'Local transition persistence unavailable' : 'Tooling operation failed or was partial' };
     if (stored && successful) {
@@ -74,15 +72,13 @@ export async function beginLifecycle(directory, body, options = {}) {
         await durable(file, { report, state: 'completed' });
         result = await reportLifecycle(report, options);
         await durable(file, { report, state: 'completed', result });
-      } catch { /* Retain the original transition for explicit reconciliation. */ }
+      } catch {  }
     }
     console.log(JSON.stringify({ event: 'coordination-observation', ...result }));
     return result;
   };
 }
 
-// Reconcile at most two completed transitions per invocation; never replay an action.
-// Core producer checkpoints retain successful IDs beyond feed retention.
 export async function reconcileLifecycle(directory, options = {}) {
   const files = (await readdir(directory)).filter(name => name.endsWith('.json')).sort().slice(0, 64);
   let retried = 0;

@@ -24,8 +24,7 @@ func performanceCounter() (int64, bool) {
 	return ticks, ok != 0
 }
 
-// StartElapsed uses the Windows clock used by Rust Instant. Go's tick clock
-// can report the same timestamp on both sides of short measured operations.
+// Why: Go's Windows monotonic tick clock is coarse (~15ms) and can return zero for short spans; QueryPerformanceCounter matches Rust Instant resolution.
 func StartElapsed() func() time.Duration {
 	started := time.Now()
 	frequency := performanceFrequency()

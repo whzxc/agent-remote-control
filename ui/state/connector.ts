@@ -131,8 +131,7 @@ export function startConnector() {
   };
   read();
   document.addEventListener("visibilitychange", read);
-  // Dev previews share an HTTP/1 connection pool across IAB tabs. Use polling
-  // so three long-lived streams per preview cannot starve ordinary API reads.
+  // Why: Dev previews share an HTTP/1 browser connection pool across tabs; poll in DEV so SSE streams cannot starve ordinary API requests.
   if (!isDesktop && !import.meta.env.DEV) {
     stream = new EventSource(apiUrl("events"));
     stream.addEventListener("snapshot", (event) => {

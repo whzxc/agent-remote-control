@@ -219,7 +219,6 @@ export function Dialog(props: Parameters<typeof Panel>[0]) {
   return <Panel {...props} kind="dialog" />;
 }
 
-/** Content-sized shell for topology panels and workspace-specific headers. */
 export function PanelShell({
   viewportHeight = 800,
   viewportWidth = 1280,
@@ -295,7 +294,6 @@ export function PanelLoading({ label }: { label: string }) {
   );
 }
 
-/** Replaces the dialog's normal footer after outside input or Escape. */
 export function DialogDismissalFooter({
   state,
 }: {

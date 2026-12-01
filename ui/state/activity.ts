@@ -86,8 +86,6 @@ export function startAgentActivity() {
     stream.onerror = () => { connected = false; void read(); };
   }
   void read();
-  // Both push transports suppress unchanged snapshots. A missed transition
-  // can otherwise leave the renderer on an older turn indefinitely.
   const timer = setInterval(() => {
     if (!document.hidden && (!connected || performance.now() - lastSnapshot >= 10000)) void read();
   }, import.meta.env.DEV ? 2000 : 5000);
@@ -120,20 +118,16 @@ export async function submitActivityResponse(agent: string, session: AgentActivi
 export async function openAgentTask(agent: string, taskId: string) {
   await api("tasks/open", "POST", { agent, taskId });
 }
-// Native navigation is only exposed by the detail header.
 export async function openActivitySession(agent: string, session: AgentActivitySession) {
   if (session.open) await openAgentTask(agent, session.open.taskId);
 }
 
-// Renderer-scoped geometry with durable completion read acknowledgements.
 export function useActivityTracking() {
   const selected = agentPanel.use(), previousSelection = useRef(selected);
   const tracked = trackedActivity.use(), setTracked = trackedActivity.set;
   useEffect(() => {
     const previous = previousSelection.current;
     previousSelection.current = selected;
-    // Opening reads a completion; closing starts its dismissal delay without
-    // changing the actual completion time or removing the focus origin early.
     setTracked(old => Object.fromEntries(Object.entries(old).map(([agent, sessions]) => [agent, sessions.map(session => {
       if (session.endedAt === undefined || !((selected?.agent === agent && selected.session?.id === session.id)
         || (previous?.agent === agent && previous.session?.id === session.id))) return session;

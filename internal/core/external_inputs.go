@@ -170,7 +170,6 @@ func identifyExternalAnswer(content string, turns []any) any {
 	return nil
 }
 
-// A complete owner snapshot can confirm resolution without exposing an answer.
 func observeExternalInputs(thread string, turns []any, pending []object) error {
 	externalInputsLock.Lock()
 	defer externalInputsLock.Unlock()

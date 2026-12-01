@@ -2,7 +2,6 @@ import { deg, type Point, type Side } from "./solve.ts";
 
 export const finitePoints = (...points: Point[]) => points.every(p => Number.isFinite(p.x) && Number.isFinite(p.y));
 
-// Reserve space for the Core action below the rotated mark.
 export function hubControlGeometry(radius: number) {
   const size = radius * 240 / 130;
   return { size, powerBottom: size * 0.4 + 34 };
@@ -10,7 +9,6 @@ export function hubControlGeometry(radius: number) {
 export function hubHoverRegion(hub: { x: number; y: number; Re: number }, portraitFrame?: { earOffset: number; earHalf: number }) {
   const { x, y, Re } = hub;
   const { size, powerBottom } = hubControlGeometry(Re);
-  // Cover paired controls even while the hub orbit rotates between orientations.
   const popupReach = Math.hypot(powerBottom, 34);
   const wingReach = portraitFrame
     ? portraitFrame.earOffset + Math.max(portraitFrame.earHalf, portraitFrame.earHalf / 2 + 16 + 15)
@@ -23,7 +21,6 @@ export function hubHoverRegion(hub: { x: number; y: number; Re: number }, portra
 export type ArcActionGeometry = { kind: 'arc'; x: number; y: number; radius: number; lo: number; hi: number; side: Side }
   | { kind: 'line'; start: Point; end: Point; outward: Point };
 
-// Origins stay on the arc; expanded centers leave enough room for each shared control.
 export function arcActionPositions(geometry: ArcActionGeometry, count: number) {
   return Array.from({ length: count }, (_, index) => {
     const fraction = (index + 1) / (count + 1), offset = index - (count - 1) / 2;
@@ -43,7 +40,6 @@ export function arcActionPositions(geometry: ArcActionGeometry, count: number) {
   });
 }
 
-// Bound the outgoing fan by the icon's inner edge, excluding the incoming wire.
 export function arcActionRegion(node: Point & { radius: number; arcRadius: number }, branches: (Point & { halfHeight: number })[], side: Side) {
   const inner = node.x - side * (node.radius + 4);
   const outer = side === 1 ? Math.max(node.x + node.arcRadius + 34, ...branches.map(p => p.x))
@@ -59,8 +55,6 @@ function cubicPoint(a: Point, b: Point, c: Point, d: Point, t: number) {
   const v = 1 - t;
   return { x: v ** 3 * a.x + 3 * v * v * t * b.x + 3 * v * t * t * c.x + t ** 3 * d.x, y: v ** 3 * a.y + 3 * v * v * t * b.y + 3 * v * t * t * c.y + t ** 3 * d.y };
 }
-// Tapered tentacle: body width grows toward the root (end point d), with a flare that
-// reaches a fixed physical length from the root (after ARC's grownWire).
 export function grownWire(a: Point, b: Point, c: Point, d: Point, scale: number, flare: number, thin = false, connecting = false) {
   if (!finitePoints(a, b, c, d) || !Number.isFinite(scale) || scale <= 0 || !Number.isFinite(flare)) return emptyWire();
   const N = 48, pts: (Point & { l: number })[] = [];
@@ -95,7 +89,6 @@ export function arcPath(cx: number, cy: number, R: number, lo: number, hi: numbe
   return `M ${s.x.toFixed(1)} ${s.y.toFixed(1)} A ${R} ${R} 0 0 ${side > 0 ? 1 : 0} ${e.x.toFixed(1)} ${e.y.toFixed(1)}`;
 }
 
-// Account and task branches share endpoint tangents, taper and root flare.
 export function tentacle(end: Point, port: Point, radial: Point, side: Side, scale: number,
   shape: { t2End: number; t2Root: number; flare: number }, connecting = false) {
   const distance = Math.hypot(end.x - port.x, end.y - port.y);
@@ -104,7 +97,6 @@ export function tentacle(end: Point, port: Point, radial: Point, side: Side, sca
   return { ...grownWire(end, c1, c2, port, scale, shape.flare, true, connecting), c1, c2 };
 }
 
-// Arc caps keep their clearance from each independently growing DOT.
 export function hubMarkGeometry(sourceScale = 1, agentScale = 1) {
   const end = (scale: number) => 2 * Math.asin(Math.min(1, (10 * Math.max(1, scale) + 4.5 + 4) / 64));
   const source = end(sourceScale), agent = end(agentScale);

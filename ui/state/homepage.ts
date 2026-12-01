@@ -7,7 +7,7 @@ function savedMode(): HomepageMode {
   catch { return 'topology'; }
 }
 export const homepageMode = createStore<HomepageMode>(savedMode());
-homepageMode.subscribe(() => { try { localStorage.setItem('arc.homepage-mode', JSON.stringify(homepageMode.get())); } catch { /* Retain the viewer's current mode when storage is unavailable. */ } });
+homepageMode.subscribe(() => { try { localStorage.setItem('arc.homepage-mode', JSON.stringify(homepageMode.get())); } catch {  } });
 window.addEventListener('storage', event => { if (event.key === 'arc.homepage-mode') homepageMode.set(savedMode()); });
 export const homepageTaskFocus = createStore<NodeTaskFocus | undefined>(undefined);
 export function selectHomepageMode(mode: HomepageMode) {
@@ -24,5 +24,5 @@ function readRemoteReads(): string[] {
   try { const value = JSON.parse(localStorage.getItem('arc.remote-task-reads') ?? '[]'); return Array.isArray(value) ? value.filter(item => typeof item === 'string').slice(-1000) : []; }
   catch { return []; }
 }
-homepageRemoteReads.subscribe(() => { try { localStorage.setItem('arc.remote-task-reads', JSON.stringify(homepageRemoteReads.get())); } catch { /* Keep the current viewer's acknowledgements in memory. */ } });
+homepageRemoteReads.subscribe(() => { try { localStorage.setItem('arc.remote-task-reads', JSON.stringify(homepageRemoteReads.get())); } catch {  } });
 export const remoteTaskPanel = createStore<{ key: string; back?: () => void } | undefined>(undefined);

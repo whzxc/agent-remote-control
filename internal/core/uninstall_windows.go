@@ -71,7 +71,7 @@ try {
 `
 		cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
 		cmd.Dir = os.TempDir()
-		// Windows PowerShell silently skips -Command under DETACHED_PROCESS.
+		// Why: Windows PowerShell silently skips -Command when launched with DETACHED_PROCESS.
 		platform.Detach(cmd)
 		cmd.Env = append(cmd.Environ(), "ARC_UNINSTALL_PLAN="+wire(object{"pid": os.Getpid(), "start": start, "paths": paths, "purge": purge, "result": result, "warnings": warnings, "installation": app}))
 		if err := cmd.Start(); err != nil {

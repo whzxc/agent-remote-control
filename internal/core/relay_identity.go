@@ -19,7 +19,7 @@ import (
 
 type relayIdentity ed25519.PrivateKey
 
-// Ring persists OneAsymmetricKey with the implicit public-key bit string.
+// Why: Rust ring persists Ed25519 PKCS#8 OneAsymmetricKey with an implicit tag-1 public-key bit string.
 type relayKeyDER struct {
 	Version   int
 	Algorithm pkix.AlgorithmIdentifier

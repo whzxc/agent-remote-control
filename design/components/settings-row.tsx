@@ -61,7 +61,6 @@ export default () => (
   </Frame>
 );
 
-// Rows inside a shared settings card have their own content-driven height.
 export function SettingLine({
   title,
   description,

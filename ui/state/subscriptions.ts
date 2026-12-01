@@ -15,7 +15,6 @@ export function platformQuotaForAgent(snapshot: Snapshot | undefined, agent: str
 }
 const retired = new Set<string>();
 export function acceptSubscriptions(next: Snapshot | null | undefined) {
-  // Core can disappear between the request and snapshot publication.
   if (!next || typeof next.instanceId !== "string" || !Number.isFinite(next.revision)
     || !next.settings || !Array.isArray(next.providers)) return;
   const old = subscriptions.get().snapshot;

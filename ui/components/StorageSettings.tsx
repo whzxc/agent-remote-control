@@ -98,7 +98,6 @@ export default function StorageSettings() {
     try {
       setStatus(await api<StorageStatus>("storage/status"));
     } catch {
-      /* Storage status is optional when Core is unavailable. */
     }
   }, []);
 

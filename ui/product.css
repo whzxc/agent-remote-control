@@ -63,7 +63,6 @@
   height: 30px;
 }
 
-/* Window-sized canvas and the lower-left navigation surface. */
 .app-scene {
   --dock-left: 24px;
   --dock-bottom: 24px;
@@ -111,7 +110,6 @@
   right: 24px;
   text-align: center;
 }
-/* Layout stays at the destination size; the animated shell only clips it. */
 
 .workspace { min-width: 0; width: 100%; }
 .workspace > .settings-page {
@@ -212,7 +210,6 @@
 .permissions-page .settings-group { gap: 0; }
 .permissions-page .settings-group + .settings-group { margin-top: var(--space-6); }
 
-/* The solver owns layout; one imperative frame writes HTML and SVG geometry. */
 .home-workspace .connection-core { display: block; padding: 0; overflow-x: hidden; overflow-y: auto; scrollbar-gutter: stable; overflow-anchor: none; }
 .connection-graph.topology-scene { color: var(--text); position: relative; display: block; width: 100%; max-width: none; margin: 0; }
 :root[data-theme-color="arc"] .topology-scene { --topology-source: var(--role-source); --topology-agent: var(--role-agent); }
@@ -232,7 +229,6 @@
   .hub-symbol { transform: none; }
   .hub-entry[data-empty] .hub-dot::after { animation: none; display: none; }
 }
-/* Normalize the 44px HTML shell to the solver's 42px default node size. */
 .topology-node { --node-art-scale: calc(44 / 42); position: absolute; left: 0; top: 0; width: 44px; height: 44px; transform-origin: center; z-index: 2; }
 .topology-node .graph-node { width: 44px; height: 44px; margin: 0; --agent-quota-size: 44px; }
 .topology-node .source-icon, .topology-node .source-icon > span { display: grid; place-items: center; width: 44px; height: 44px; }
@@ -273,7 +269,6 @@
 .timeline-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; overflow-anchor: none; }
 .timeline-entries { display: flex; flex-direction: column; gap: 12px; padding: 4px 4px 12px; }
 .timeline-loading { height: 100%; display: grid; place-items: center; }
-/* Disclosures remain inside the existing timeline viewport. */
 .timeline-user-content { position: relative; }
 .timeline-user-preview { white-space: pre-line; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-overflow: ellipsis; overflow-wrap: anywhere; }
 .timeline-user-preview[data-expanded] { position: absolute; inset: 0 0 auto; visibility: hidden; pointer-events: none; }
@@ -303,9 +298,6 @@ button.timeline-summary { appearance: none; cursor: pointer; }
   .timeline-chevron { transition: none; }
 }
 
-/* Turns share the existing scroll viewport, including nested disclosures. */
-
-/* Optional topology controls open from the shared navigation capsule. */
 .topology-tuner { display: flex; flex-direction: column; overflow: hidden; width: min(320px, calc(100vw - 32px)); max-height: min(650px, calc(100dvh - 100px), var(--available-height, 650px)); box-sizing: border-box; }
 .topology-tuner > header { display: flex; flex: none; align-items: center; gap: 8px; padding: 10px 12px; }
 .topology-tuner > header strong { flex: 1; }
@@ -377,7 +369,6 @@ button.timeline-summary { appearance: none; cursor: pointer; }
 .agent-task-section-rows { display: flex; flex-direction: column; gap: 8px; }
 .agent-conversation-more { height: 1px; }
 
-/* Mirrored control-source dock uses the same fixed shell and scroll boundaries. */
 .side-panel-layer { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; }
 .side-panel-layer > .dialog-header, .side-panel-layer > .dialog-footer { flex: none; }
 .side-panel-layer > .dialog-header > .source-icon { width: 32px; height: 32px; }
@@ -388,7 +379,6 @@ button.timeline-summary { appearance: none; cursor: pointer; }
 .source-dispatch-list { display: grid; gap: 16px; }
 .source-dispatch-more { height: 1px; }
 
-/* Source and connection setup use centered dialogs and shared controls. */
 .pairing-card { padding:16px; display:grid; gap:12px; }
 .pairing-card h3, .pairing-card p { margin:0; }
 .pairing-code { text-align:center; padding:12px 0; }
@@ -399,7 +389,6 @@ button.timeline-summary { appearance: none; cursor: pointer; }
 .relay-settings h3 { margin-bottom:6px; }
 .source-product-choice { display:grid; gap:var(--space-2); }
 
-/* Approved setup, connection and empty-hosting surfaces. */
 .setup-return, .setup-context { grid-column:1 / -1; margin:0; }
 .setup-actions { display:flex; justify-content:space-between; align-items:center; gap:16px; width:100%; }
 .setup-actions[data-layout="end"] { justify-content:flex-end; }
@@ -489,8 +478,6 @@ button.timeline-summary { appearance: none; cursor: pointer; }
 .topology-path-hit { fill: none; stroke: transparent; stroke-width: 16px; pointer-events: stroke; }
 .topology-node .graph-node:not(:focus-visible), .activity-slot .activity-bubble:not(:focus-visible) { outline: 1px solid color-mix(in srgb, var(--text) calc(var(--path-emphasis, 0) * 18%), transparent); outline-offset: 1px; }
 
-/* Accounts share the workspace shell and source side panel. */
-/* Only inline stand-ins blur. Their raw values never enter hidden DOM. */
 .sensitive-value { display: inline-block; min-inline-size: 0; max-inline-size: 100%; box-sizing: content-box; padding-inline: 3px; margin-inline: -3px; vertical-align: bottom; white-space: nowrap; overflow: hidden; }
 .sensitive-value > span { display: inline-block; transform-origin: left center; }
 .sensitive-value-wrap, .sensitive-value-wrap > span { display: inline; white-space: normal; overflow-wrap: anywhere; }
@@ -512,7 +499,6 @@ button.timeline-summary { appearance: none; cursor: pointer; }
 .source-account-header > .actions { margin-left: auto; }
 .source-panel-content { gap: 16px; }
 
-/* Portrait geometry is solver-owned. */
 .topology-hub .graph-brand { width: 100%; height: 100%; user-select: none; pointer-events: none; transform: rotate(var(--hub-rotation, 0deg)); }
 .hub-source { --hub-color: var(--topology-source); --hub-dot-scale: var(--source-dot-scale, 1); left: var(--source-dot-x, calc(14 / 92 * 100%)); top: var(--source-dot-y, 50%); }
 .hub-agent { --hub-color: var(--topology-agent); --hub-dot-scale: var(--agent-dot-scale, 1); left: var(--agent-dot-x, calc(78 / 92 * 100%)); top: var(--agent-dot-y, 50%); }
@@ -520,7 +506,6 @@ button.timeline-summary { appearance: none; cursor: pointer; }
 .portrait-wires .portrait-rail { fill: none; stroke: var(--wire-color); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .topology-wires[data-inactive="true"] .topology-path-hit { pointer-events: none; }
 
-/* ARC status arcs follow the mark. Their revealed buttons stay upright. */
 .hub-arc-orbit, .hub-arc, .hub-arc > svg { position: absolute; inset: 0; pointer-events: none; }
 .hub-arc-orbit { transform: rotate(var(--hub-rotation, 0deg)); }
 .hub-arc > svg { width: 100%; height: 100%; overflow: visible; }
@@ -548,7 +533,6 @@ button.timeline-summary { appearance: none; cursor: pointer; }
 .hub-recovery-reason { display: flex; flex-direction: column; gap: 8px; }
 .hub-recovery-reason p { margin: 0; }
 
-/* Fold real nodes on their topology axes; the hit area spans the unfolding gap. */
 .topology-group-node > .topology-group { margin-left: -2px; margin-top: 2px; }
 .topology-scene[data-orientation="portrait"] .topology-group-node > .topology-group { margin-top: -2px; }
 .topology-scene[data-orientation="portrait"] .topology-group-node.agents > .topology-group { position: absolute; top: -2px; right: -2px; margin: 0; }
@@ -584,11 +568,9 @@ button.timeline-summary { appearance: none; cursor: pointer; }
   .platforms-heading { align-items: flex-start; flex-wrap: wrap; }
 }
 
-/* Settings surface composition; shared controls retain their own forms. */
 .agent-summary-meta { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 3px; }
 .agent-summary-meta > p { margin: 0; }
 
-/* Preserve the approved workspace content inside the shared layer shell. */
 .agent-grid .agent-card { gap: 10px; padding: 14px; cursor: pointer; }
 .agent-card-heading { display: flex; align-items: center; gap: 12px; }
 .agent-card-telemetry { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-block-start: 8px; border-top: var(--stroke-thin) solid var(--border); color: var(--text-secondary); font-size: var(--text-caption); line-height: var(--line-compact); }

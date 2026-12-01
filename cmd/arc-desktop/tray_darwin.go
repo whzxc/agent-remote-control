@@ -6,8 +6,7 @@ import (
 )
 
 func bindTrayClicks(tray *mygo.Tray, menu *mygo.Menu, show func()) {
-	// AppKit tracks menus in a nested event loop. Ignore reentrant actions
-	// while the menu is temporarily attached to the status item.
+	// Why: AppKit tracks status-item menus in a nested event loop; guard against reentrant click callbacks.
 	tracking := false
 	tray.OnClick(func() {
 		if !tracking {
@@ -30,11 +29,10 @@ func bindTrayClicks(tray *mygo.Tray, menu *mygo.Menu, show func()) {
 		tray.SetMenu(menu)
 		defer tray.SetMenu(nil)
 		if button != 0 {
-			// The clicked button may be the copy on a secondary display.
-			// Let AppKit position the attached menu and keep it highlighted.
+			// Why: On multi-display macOS setups, click events arrive on the clicked display's NSStatusBarButton copy; dispatch performClick there for native positioning.
 			button.Send(objc.RegisterName("performClick:"), objc.ID(0))
 		} else {
-			// Accessibility actions can arrive without a window event.
+			// Why: macOS Accessibility actions can invoke tray clicks without a backing NSWindow event.
 			tray.PopUpMenu()
 		}
 	})

@@ -327,7 +327,6 @@ func (manager *subscriptionsManager) run(s *service) {
 		now := time.Now()
 		full := !now.Before(inventoryDue)
 		if agents, err := subscriptionAgentInventory(manager.context, s, !full); err == nil {
-			// Options-only reads omit executable discovery. Reuse the last complete inventory.
 			if full {
 				installed = make(map[string]bool, len(agents))
 				for _, agent := range agents {

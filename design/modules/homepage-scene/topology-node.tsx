@@ -13,7 +13,6 @@ export type TopologyNodeProps = {
   layout?: "vertical" | "source" | "agent";
   hideLabel?: boolean;
   graphic?: ReactNode;
-  /** The logo drawn inside a working capsule, whose outline replaces the quota ring. */
   capsuleMark?: ReactNode;
   capsuleReadings?: readonly AgentIconReading[];
   taskState?: NodeTaskState;

@@ -11,7 +11,6 @@ import (
 	"github.com/egoist/mygo"
 )
 
-// Command handles the native bridge for the local ARC renderer.
 func (s *DesktopService) Command(ctx context.Context, command string, raw json.RawMessage) (any, error) {
 	var args object
 	decoder := json.NewDecoder(bytes.NewReader(raw))

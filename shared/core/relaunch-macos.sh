@@ -1,5 +1,4 @@
-# The launcher is passed as argv, never interpolated into shell source.
-# Wait for the single-instance owner to exit before asking LaunchServices to open it.
+# Why: Wait for the single-instance Desktop process to exit before invoking LaunchServices (passed via argv, never interpolated).
 pid=$1
 shift
 remaining=300

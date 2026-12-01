@@ -35,7 +35,6 @@ function mainOnMain() {
   if (git(main, ['branch', '--show-current']) !== 'main') throw new Error(`Check out main in ${main} first.`);
 }
 
-// Node dependencies are cloned or installed independently per checkout.
 function clone(source, destination) {
   const args = process.platform === 'darwin' ? ['-c', '-R', source, destination]
     : process.platform === 'linux' ? ['--reflink=always', '-R', source, destination] : null;
@@ -70,7 +69,6 @@ function create(name) {
   try {
     dependencies(directory);
     dependencies(directory, 'relay-worker');
-    // Go shares GOCACHE and GOMODCACHE across checkouts, with lane-local artifacts.
     run(directory, process.execPath, ['tooling/prepare-desktop.mjs']);
     console.log(`Lane ready: ${directory}\nRun npm run check and npm run check:native there.`);
   } catch (error) {
@@ -92,11 +90,10 @@ function size(directory) {
       const bytes = process.platform !== 'win32' && typeof info.blocks === 'number' ? info.blocks * 512 : info.size;
       return bytes + (info.isDirectory() ? readdirSync(file).reduce((sum, child) => sum + walk(path.join(file, child)), 0) : 0);
     } catch (error) {
-      if (error.code === 'ENOENT') return 0; // A concurrent build may remove an output.
+      if (error.code === 'ENOENT') return 0;
       throw error;
     }
   }
-  // Follow only the requested root link, never links inside dependency/cache trees.
   return walk(realpathSync(directory));
 }
 function list() {
@@ -138,7 +135,6 @@ function remove(name, force) {
   }
   if (path.resolve(process.cwd()) === directory || path.resolve(process.cwd()).startsWith(directory + path.sep)) throw new Error(`Run removal from ${main}.`);
   run(main, 'git', ['worktree', 'remove', ...(force ? ['--force'] : []), directory]);
-  // Older lanes own a private cache target recorded at creation.
   if (target) rmSync(target, { recursive: true, force: true });
   run(main, 'git', ['branch', force ? '-D' : '-d', branch(name)]);
 }

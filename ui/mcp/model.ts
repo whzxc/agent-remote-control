@@ -2,7 +2,6 @@ import type { HubServer } from './state';
 
 export type FailureKind = 'auth' | 'start' | 'timeout' | 'network' | 'protocol';
 
-/** Groups native hub error codes into the user-facing recovery categories. */
 export function failureKind(error?: string | null): FailureKind {
   const code = (error ?? '').split(':', 1)[0].trim();
   if (code === 'MCP_HTTP_401' || code === 'MCP_HTTP_403') return 'auth';
@@ -22,7 +21,6 @@ export function hubSummary(servers: readonly HubServer[]) {
   };
 }
 
-/** Case-insensitive match on server name and tool names or descriptions. */
 export function matchServer(server: HubServer, query: string) {
   const needle = query.trim().toLowerCase();
   if (!needle) return { server: true, tools: server.tools ?? [] };

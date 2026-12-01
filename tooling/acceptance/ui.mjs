@@ -39,8 +39,6 @@ try { cache = JSON.parse(await readFile(cacheFile, 'utf8')); }
 catch (error) { if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error; }
 let fingerprint, passed;
 console.log(`UI acceptance: ${smoke ? 'smoke' : all ? 'all' : 'selected'}; ${scenarios.length} scenarios; ${screenshots ? 'screenshots' : 'layout'}; ${keepGoing ? 'collect failures' : 'stop on first failure'}.`);
-// This server has no production owner dependency: fixture API calls are intercepted
-// in the dev-only module, and the browser rejects every real management request.
 process.env.ARC_BUILD_VERSION = '0.0.0';
 const server = await createServer({ mode: 'fixtures', cacheDir: path.join(root, 'node_modules/.vite-acceptance'), configFile: path.join(root, 'vite.config.ts'), server: { port, strictPort: true } });
 let browser;
@@ -68,7 +66,6 @@ try {
       const errors = [];
       page.on('pageerror', e => errors.push(e.message));
       await page.route('**/api/**', route => { errors.push(`Unexpected live API: ${route.request().url()}`); return route.abort(); });
-      // Stable elapsed labels across runs, while rAF and the renderer keep working.
       await page.addInitScript(clock => { const original = Date; const fixed = original.parse(clock); Date = class extends original { constructor(...args) { super(...(args.length ? args : [fixed])); } static now() { return fixed; } }; }, fixture.clock ?? '2026-01-01T00:00:00Z');
       const row = { name, theme, width, height, key, errors, baseline: screenshots ? 'missing' : 'disabled', changedPixels: null, changedRatio: null };
       const context={page,fixture,name,width,height,key,row,root,out,screenshots,errors,setup,behavior:themeIndex===0};
@@ -109,7 +106,7 @@ try {
           const buffer = await page.screenshot({ path: path.join(out, `${key}.png`), animations: 'disabled' });
           if (previous) {
             let baseline;
-            try { baseline = await readFile(path.join(base, previous, `${key}.png`)); } catch { /* New scenario. */ }
+            try { baseline = await readFile(path.join(base, previous, `${key}.png`)); } catch {  }
             if (baseline) {
               const before = PNG.sync.read(baseline), after = PNG.sync.read(buffer);
               await writeFile(path.join(out, `${key}-before.png`), baseline);

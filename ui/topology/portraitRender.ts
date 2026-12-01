@@ -3,8 +3,6 @@ import { TopologyAnimator, nodeKey } from './animate';
 import type { PaintNode } from './render';
 import type { TopologyGroupPlan } from './compact';
 
-// Rounded orthogonal polyline. Corners clamp to their adjacent segments, so
-// short stubs and temporarily coincident animated points remain finite.
 export function railPath(points: Point[], radius = 10): string {
   const run = points.filter((p, i) => i === 0 || p.x !== points[i - 1].x || p.y !== points[i - 1].y);
   if (!run.length || run.some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y))) return '';
@@ -54,7 +52,6 @@ export class PortraitPainter {
     const h = a.values('hub'), p = a.values('portrait');
     if (!h || !p) return;
     this.keep.clear();
-    // Straight ears use scene coordinates for their gradient.
     for (const [key, value] of Object.entries({ x1: h.x + p.earOffset, x2: h.x + p.earOffset + p.earHalf, y1: h.y, y2: h.y })) this.gradient.setAttribute(key, String(value));
     const point = (x: number, y: number) => ({ x, y });
     for (const side of [-1, 1] as const) {
@@ -69,8 +66,6 @@ export class PortraitPainter {
             .map(n => a.live.get(nodeKey(side, n.id))?.alive ? a.values(nodeKey(side, n.id)) : undefined).filter(v => v && v.presence >= 0.02);
           if (members.length) {
             const end = side === -1 ? Math.min(...members.map(v => v!.y), y) : Math.max(...members.map(v => v!.y), y);
-            // Only the open group's connection to the hub is interactive; the
-            // remaining shared rail stays canvas. Reuse its visible bend.
             const radius = Math.min(26, Math.abs(earX - x) / 2, Math.abs(edge - y) / 2);
             this.path(`${openGroup.id}:rail-hit`, railPath([point(earX, y), point(x, y), point(x, end)], radius), 'topology-path-hit', 1,
               { 'aria-label': `${openGroup.label ?? openGroup.id} connection` }, undefined, { side, id: openGroup.id });
@@ -92,7 +87,6 @@ export class PortraitPainter {
           const v = child.value!;
           return { ...child, d: railPath([start, point(bx, n.y), point(bx, v.y), point(v.x + node.side * (v.size * v.scale / 2 + 4), v.y)]) };
         });
-        // Paint shared stems once; each route rounds both ends of the fork.
         this.path(`${key}:account-branches`, branches.filter(c => c.value!.presence > 0.01).map(c => c.d).join(' '), `portrait-rail ${sideClass}`, opacity * Math.max(...descendants.map(c => c.value!.presence)));
         for (const { node: child, value: v, d } of branches) {
           this.path(`${key}:${child.id}:hit`, v!.presence >= 0.02 && a.live.get(nodeKey(node.side, child.id))?.alive ? d : '', 'topology-path-hit', v!.presence, {}, { side: node.side, id: child.id });

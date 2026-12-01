@@ -15,16 +15,13 @@ export const topologyParameters = preference("arc.topology-parameters", emptyPar
   if (migrated) queueMicrotask(() => {
     if (topologyParameters.get() !== result.document) return;
     try {
-      // Replace the cache so the preference store also writes the migrated document to Core.
       localStorage.removeItem("arc.topology-parameters");
       topologyParameters.set({ ...result.document });
     } catch {
-      // The parsed preferences remain usable when browser storage is unavailable.
     }
   });
   return result.document;
 });
-// Slider preview does not flood native preferences with in-flight writes.
 export const topologyValues = createStore(loadParameters(topologyParameters.get()));
 topologyParameters.subscribe(() => topologyValues.set(loadParameters(topologyParameters.get())));
 export function previewParameter(key: ParameterKey, value: number) {

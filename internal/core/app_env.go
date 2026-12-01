@@ -105,8 +105,7 @@ func (e appEnvironment) speed() float64 {
 	return 1.0
 }
 
-// The Rust boundary saves a JSON Value, so state and nested clock fields
-// serialize in key order even though the decoded representation is typed.
+// Why: Legacy Rust serde_json::Value persists nested fields in sorted key order; convert to map for on-disk compatibility.
 func (e appEnvironment) value() object {
 	var clock any
 	if e.Clock != nil {

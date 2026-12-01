@@ -1,5 +1,4 @@
 import {toolResult} from '../mcp-result.mjs';
-// Isolated MCP acceptance: no real Agent, account, notification target or unit-test hooks.
 import { requireMainCheckout } from '../coding-lane.mjs';
 requireMainCheckout();
 import assert from 'node:assert/strict';
@@ -59,7 +58,6 @@ if(target!==${JSON.stringify(sessionTarget)}||fs.existsSync(process.env.ARC_STAT
 if(args[1].includes('◎ ping · '))fs.writeFileSync(process.env.ARC_STATE_DIR+'/delivered.txt',args[1]);
 console.log(JSON.stringify({ok:true,session_id:target}));
 `);await chmod(path.join(dir,'bin/claude'),0o755);
- // Durable native fixture is shared by the independent seed reader and turn owner.
  await writeFile(path.join(dir,'acp.mjs'),`import {createInterface} from 'node:readline';const emit=v=>console.log(JSON.stringify(v));for await(const l of createInterface({input:process.stdin})){const {id,method}=JSON.parse(l);if(id===undefined)continue;let result={};if(method==='initialize')result={protocolVersion:1,agentCapabilities:{}};if(method==='session/new')result={sessionId:'self-test-session'};if(method==='session/prompt'){emit({jsonrpc:'2.0',method:'session/update',params:{sessionId:'self-test-session',update:{sessionUpdate:'agent_message_chunk',content:{type:'text',text:'SELF_TEST_OK'}}}});result={stopReason:'end_turn'};}emit({jsonrpc:'2.0',id,result});}`);
  await put('agents/manifests.json',[{id:'notification-fixture',command:process.execPath,args:[path.join(dir,'acp.mjs')],versionArgs:[],protocol:'acp-v1'}]);
  await writeFile(env.ARC_FIXTURE_SCRIPT,`
@@ -82,7 +80,6 @@ for await(const line of createInterface({input:process.stdin})){
  fs.writeFileSync(file,JSON.stringify(rows));emit(id,result);
 }
 `);
- // Historical samples are synthetic records, not dispatched self-test work.
  const historyThread=randomUUID();
  for(const duration of [60000,180000,240000]){const id=randomUUID();await put(`dispatches/${historyThread}/${id}.json`,{requestId:id,threadId:historyThread,turnId:randomUUID(),agent:'codex',purpose:'task',dispatchMode:'new-turn',submittedAt:new Date().toISOString(),model:'fixture-notify',effort:'high',options:{},terminal:{state:'completed',observedDurationMs:duration}});}
  const target = path.join(repo, 'dist/native-tests');
@@ -117,7 +114,6 @@ for await(const line of createInterface({input:process.stdin})){
  r=await dispatch();await save('verified-receipt',r);check('verified dispatch may wait for notification',r.next.hint.includes('You may end'));check('receipt read retains verified branch',(await call('receipt',{requestId:r.requestId})).next.hint.includes('You may end'));
  r=await dispatch('codex_send',{threadId:r.threadId,notify:null});check('unbound dispatch gives wait',r.next.op==='codex_wait');check('receipt read retains unbound follow-up',(await call('receipt',{requestId:r.requestId})).next.op==='codex_wait');
  r=await dispatch('codex_create',{model:'no-history',notify:null});check('no matching sample omits minutes',r.next.op==='codex_wait'&&r.next.revisitAfterMinutes===undefined);
- // Change the isolated deadline with the notification scheduler stopped.
  await call('notify_control',{action:'verify',target:sessionTarget});
  await client.close();
  const state=await read('notifications/subscriptions/state.json');state.targets.find(t=>t.target===sessionTarget).reachability.expiresAt=1;await put('notifications/subscriptions/state.json',state);
@@ -140,7 +136,6 @@ for await(const line of createInterface({input:process.stdin})){
  check('ordinary delivery failure is recorded without revoking verification',deliveryFailed&&deliveryStatus.targets.some(t=>t.target===sessionTarget&&t.reachability==='verified'));
  await save('ordinary-delivery-failure',deliveryStatus);
  await rm(path.join(dir,'fail-send'));await call('notify_control',{action:'verify',target:sessionTarget});await call('notification_ack',await received());
- // All four dispatch ops receive the same reachability-based continuation.
  for(const verified of [true,false]){
   if(!verified)await call('notify_control',{action:'verify',target:sessionTarget});
   let a=await call('agent_create',{agent:'notification-fixture',cwd:dir,prompt:'Reply SELF_TEST_OK.',purpose:'self-test',notify:{channel:'claude-session',target:sessionTarget},requestId:randomUUID()});

@@ -24,8 +24,6 @@ import (
 	"github.com/whzxc/agent-remote-control/internal/platform"
 )
 
-// The build supplies the same public key as MyGo, to verify the download
-// before the renderer offers restart. No updater is enabled in development.
 var updatePublicKey string
 var updateBase = "https://github.com/whzxc/agent-remote-control/releases/latest/download/"
 
@@ -101,8 +99,6 @@ func (s *DesktopService) checkUpdate(ctx context.Context) (any, error) {
 		return nil, err
 	}
 	source.url, source.size, source.signature = fields.URL, fields.Size, fields.Signature
-	// Download the signed full archive once. Install uses those same bytes after
-	// AC power/network changes or while the Core proxy owner is being replaced.
 	installManifest := make(map[string]json.RawMessage)
 	if err := json.Unmarshal(manifest, &installManifest); err != nil {
 		return nil, err
@@ -316,5 +312,4 @@ func (s *DesktopService) cleanUpdates() {
 			_ = os.Remove(path)
 		}
 	}
-	// An installed update retains the replacement lock until process exit.
 }

@@ -53,8 +53,6 @@ type startupIndex struct {
 
 var startupIndexes []startupIndex
 
-// registerStartupIndex supplies a durable owner to the Core's startup worker.
-// Owners are gated before the listener and are published independently.
 func registerStartupIndex(owner func() string, order int, open func(context.Context, *service) error, close func(string)) {
 	startupIndexes = append(startupIndexes, startupIndex{owner, order, open, close})
 }
@@ -67,13 +65,10 @@ type indexPreparation struct {
 var startupIndexPreparations []indexPreparation
 var afterIndexStartup []indexPreparation
 
-// registerIndexPreparation runs owner migrations before any derived index is opened.
 func registerIndexPreparation(order int, run func(context.Context, *service) error) {
 	startupIndexPreparations = append(startupIndexPreparations, indexPreparation{order, run})
 }
 
-// registerAfterIndexStartup starts consumers once every registered owner has published.
-// Consumers use the supplied context for cancellation when Core shuts down.
 func registerAfterIndexStartup(order int, run func(context.Context, *service) error) {
 	afterIndexStartup = append(afterIndexStartup, indexPreparation{order, run})
 }
@@ -172,7 +167,6 @@ func reclaimObsoleteIndexes(owner string) error {
 	defer lockIndex(owner)()
 	manifest, err := indexCurrent(owner)
 	if err != nil {
-		// Keep the last durable generation until a replacement can be published.
 		return nil
 	}
 	return cleanIndexes(owner, manifest.Generation)
@@ -578,7 +572,6 @@ func indexRebuild(ctx context.Context, owner string, selected func(string) bool,
 		if ctx.Err() != nil {
 			return manifest, nil, errors.New("INDEX_STARTUP_CANCELLED")
 		}
-		// An unpublished generation is disposable. Adoption validates the complete row count.
 		if err := os.WriteFile(filepath.Join(generation, name), []byte(wire(shards[name])), 0o600); err != nil {
 			return manifest, nil, err
 		}

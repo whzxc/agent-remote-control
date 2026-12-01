@@ -114,6 +114,7 @@ func cloudflareCommand(ctx context.Context, settings object, args ...string) (*e
 		return nil, err
 	}
 	cmd := providerCommand(ctx, binary, proxy, append([]string{"tunnel", "--no-autoupdate", "--config", config}, args...)...)
+	// Why: cloudflared tunnel login ignores origincert as an output path; isolate HOME/USERPROFILE so cert.pem lands in ARC state.
 	cmd.Env = append(cmd.Env, "HOME="+directory, "USERPROFILE="+directory, "TUNNEL_ORIGIN_CERT="+cloudflareOriginCertificate())
 	return cmd, nil
 }

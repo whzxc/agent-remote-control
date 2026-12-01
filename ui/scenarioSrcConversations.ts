@@ -1,6 +1,5 @@
 import type { SrcContainer, SrcConversationsResult, SrcBindArgs, SrcOpenArgs, SrcContainerStatus } from './srcConversations';
 
-// Metadata only. This fixture never opens a native view or reads browser credentials.
 export function srcConversationsScenario() {
   const at = '2026-01-01T12:00:00.000Z';
   const chatId = '550e8400-e29b-41d4-a716-446655440000';

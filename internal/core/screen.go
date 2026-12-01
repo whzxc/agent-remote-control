@@ -18,8 +18,6 @@ func callNativeScreen(ctx context.Context, args object) (object, error) {
 		return nil, errors.New("SCREEN_UNSUPPORTED: screen supports macOS only.")
 	}
 
-	// Hold the operation lock through helper exit and focus restoration,
-	// including when the caller disconnects while the action is underway.
 	nativeScreenOperations.Lock()
 	defer nativeScreenOperations.Unlock()
 	ctx = context.WithoutCancel(ctx)

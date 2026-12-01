@@ -69,8 +69,6 @@ func compareNativeSequence(a, b turnTerminal) int {
 	return cmp.Compare(a.sequence, b.sequence)
 }
 
-// Terminal evidence outranks owner observations. A newer sequence supersedes
-// earlier sequences within the selected native turn. Unsequenced conflicts remain.
 func (t turnTransition) advance(evidence turnEvidence) turnTransition {
 	if t.key != evidence.key {
 		return t
@@ -343,8 +341,6 @@ func codexRolloutTerminal(key turnKey, contents string) (turnEvidence, error) {
 	return terminal, nil
 }
 
-// Decode status from the owning adapter. Intent and transport loss enter the
-// frontier as owner observations without confirming a terminal state.
 func recordedTurnEvidence(key turnKey, status string, revision uint64) turnEvidence {
 	if evidence := codexTerminalEvidence(key, status, 0, false); evidence.terminal.outcome != 0 {
 		return evidence

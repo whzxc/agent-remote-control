@@ -1,4 +1,4 @@
-/* Design token source for TSX frames and shared artwork. */
+/* Why: ADG Tokens board parses the one-line :root comments below as token group headings. */
 :root {
   /* Typography */
   --font-lettermark: Georgia, serif;

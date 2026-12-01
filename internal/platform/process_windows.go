@@ -27,7 +27,7 @@ func liveProcessStart(handle windows.Handle) uint64 {
 	if err := windows.GetProcessTimes(handle, &created, &exited, &kernel, &user); err != nil {
 		return 0
 	}
-	// An exited process still has a creation time while a handle pins it.
+	// Why: Windows GetProcessTimes still reports a creation time for an exited process while any handle pins it; confirm liveness with WaitForSingleObject.
 	if status, err := windows.WaitForSingleObject(handle, 0); err != nil || status != uint32(windows.WAIT_TIMEOUT) {
 		return 0
 	}

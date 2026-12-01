@@ -5,7 +5,6 @@ const catalog=JSON.parse(readFileSync(new URL('../../shared/core/catalog.json',i
 const engine=new AjvJsonSchemaValidator();
 const validators=new Map<string,ReturnType<typeof engine.getValidator>>();
 export function assertNextCalls(value: any): void {
-  // Only the operation outcome is a failure boundary; historical rows are data.
   const root=value && Object.keys(value).length===1 && value.result ? value.result : value;
   let outcome=root;
   for(let depth=0;outcome && depth<8;depth++) {

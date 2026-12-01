@@ -287,7 +287,7 @@ async function coordinateRelease(options, { resume, dryRun }) {
         await boundedMap(state.assets, async asset => {
           const remote = release.assets.find(item => item.name === asset.name);
           if (!remote.digest) {
-            // Older GitHub assets have no digest: download and hash without buffering binaries in gh.
+            // Why: Older GitHub release assets omit the digest field; stream-download to temp storage and hash locally.
             const temp = await mkdtemp(path.join(timingDir, 'verify-'));
             try {
               await transferRetry(asset.name, () => ghTransfer(['release', 'download', tag, '--repo', repo, '--pattern', asset.name, '--dir', temp, '--clobber']));
@@ -300,7 +300,6 @@ async function coordinateRelease(options, { resume, dryRun }) {
       if (stages.includes('publish')) await timer.run('publish', async () => {
         assertSource();
         validateRemoteAssets(state.assets, (await requireDraftRelease(repo, state.releaseId, tag)).assets);
-        // Persist before the request: a lost publish response must resume as read-only readback.
         state.publishAttempted = true;
         await saveState();
         gh(['release', 'edit', tag, '--repo', repo, '--draft=false', '--latest', '--notes-file', path.join(output, 'release-notes.md')], { stdio: 'inherit' });

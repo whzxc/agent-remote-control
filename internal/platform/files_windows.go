@@ -16,6 +16,7 @@ var privateDirs = struct {
 	protected map[string]bool
 }{protected: make(map[string]bool)}
 
+// Why: Go's MkdirAll ignores Unix mode bits on Windows; apply an owner-only SID ACL via icacls for private state directories.
 func PrivateDir(path string) error {
 	if err := os.MkdirAll(path, 0o700); err != nil {
 		return err

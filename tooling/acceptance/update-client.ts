@@ -1,4 +1,3 @@
-// Native-only fixture: exercise the production controller and official IPC resources.
 import { updates, checkUpdate, downloadUpdate, installUpdate, startUpdateChecks } from '../../ui/state/updates';
 declare const __UPDATE_ACCEPTANCE_ENDPOINT__: string;
 const request = (path: string, options?: RequestInit) => fetch(__UPDATE_ACCEPTANCE_ENDPOINT__ + path, options);

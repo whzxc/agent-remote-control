@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { readOnlyBrowser } from '../browserMode';
 
-// Small immutable stores share native snapshots and preferences across React roots.
 export function createStore<T>(initial: T) {
   let value = initial;
   const listeners = new Set<() => void>();
@@ -77,7 +76,6 @@ export function preference<T>(
     const raw = localStorage.getItem(key);
     if (raw !== null) initial = parse(raw);
   } catch {
-    /* Use the default if storage is unavailable. */
   }
   const store = createStore(initial);
   let receiving = false;
@@ -86,7 +84,6 @@ export function preference<T>(
     try {
       preferenceStorage.setItem(key, serialize(store.get()));
     } catch {
-      /* The session remains usable without storage. */
     }
   });
   const receive = (raw: string | null) => {

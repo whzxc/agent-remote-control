@@ -174,7 +174,7 @@ func windowsProcessDetails(pid uint32) (map[string]string, string, error) {
 		}
 		return uintptr(binary.LittleEndian.Uint64(raw[:])), nil
 	}
-	// PEB.ProcessParameters (0x20) -> RTL_USER_PROCESS_PARAMETERS.CommandLine (0x70), Environment (0x80), EnvironmentSize (0x3F0) on 64-bit Windows.
+	// Why: 64-bit Windows PEB.ProcessParameters (0x20) -> RTL_USER_PROCESS_PARAMETERS.CommandLine (0x70), Environment (0x80), EnvironmentSize (0x3F0).
 	procParams, err := readPtr(pbi.PebBaseAddress + 0x20)
 	if err != nil || procParams == 0 {
 		return nil, "", errors.New("DESKTOP_PROCESS_SCOPE_UNAVAILABLE")
@@ -208,7 +208,7 @@ func windowsProcessDetails(pid uint32) (map[string]string, string, error) {
 	data := make([]byte, envSize)
 	var total uintptr
 	if err := windows.ReadProcessMemory(handle, envPtr, &data[0], envSize, &total); err != nil && total == 0 {
-		// Fall back to reading one page at a time if envSize extends past committed memory.
+		// Why: Windows envSize can extend past committed memory; fall back to page-by-page reads.
 		const chunk = 4096
 		data = make([]byte, 0, min(envSize, 65536))
 		for off := uintptr(0); off < envSize; off += chunk {
@@ -611,7 +611,7 @@ func quitWindowsDesktopInstance(ctx context.Context, instance nativeDesktopInsta
 	if !instance.running() {
 		return errors.New("DESKTOP_RECOVERY_TARGET_CHANGED")
 	}
-	// Ask top-level windows to close so Electron flushes state before verified termination.
+	// Why: Send WM_CLOSE to top-level windows so Electron flushes state before verified tree termination.
 	_, _, _ = procEnumWindows.Call(windowsCloseWindowCallback, uintptr(uint32(instance.pid)))
 	select {
 	case <-ctx.Done():

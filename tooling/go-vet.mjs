@@ -27,7 +27,6 @@ export function vetGo() {
     const env = { ...buildEnv(), GOOS: os, GOARCH: arch };
     for (const tag of ['', 'arcfixture']) {
       const tags = tag ? ['-tags', tag] : [];
-      // Go selects packages with source for this target and tag set.
       const format = '{{if or .GoFiles .CgoFiles .InvalidGoFiles}}{{.ImportPath}}{{end}}';
       const packages = execFileSync('go', ['list', '-e', '-f', format, ...tags, ...directories], {
         cwd: root, env, encoding: 'utf8',

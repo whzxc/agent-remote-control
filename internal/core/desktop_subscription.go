@@ -46,8 +46,6 @@ func (s *service) releaseSettledDesktopSubscriptions(ctx context.Context, home, 
 	if !selected {
 		return true, nil
 	}
-	// A terminal notification can precede the idle status update. Check native
-	// state and drop only the subscription on the connection that observed it.
 	release := func(member string) (bool, error) {
 		unlock := lockReceipt("codex-thread:" + member)
 		defer unlock()

@@ -7,7 +7,6 @@ import { readOnlyBrowser } from '../browserMode';
 export const appEnvironment = createStore<EnvSample | undefined>(undefined);
 export const envOverrides = () => activeOverrides(appEnvironment.get(), Date.now());
 export const appNow = () => clockNow(appEnvironment.get(), Date.now());
-// App-owned media observation. Never patches matchMedia or host settings.
 export function environmentMedia(query: string) {
   const media = matchMedia(query);
   const listeners = new Map<() => void, () => void>();
@@ -56,7 +55,6 @@ export function refreshAppEnvironment() {
     if (!sample || typeof sample.active !== "boolean") return;
     const previous = appEnvironment.get();
     const changed = !previous || JSON.stringify(previous.overrides) !== JSON.stringify(sample.overrides) || previous.expiresAt !== sample.expiresAt;
-    // Keep the real/virtual anchor until an input changes; polling must not rerender every consumer.
     if (changed) appEnvironment.set(sample);
     const overrides = activeOverrides(sample, Date.now());
     const width = overrides.windowWidth ?? null, height = overrides.windowHeight ?? null;

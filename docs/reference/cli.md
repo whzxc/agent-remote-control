@@ -666,7 +666,7 @@ Read subscriptions get first. subscriptions set replaces enabled and refreshMinu
 | Build version | ARC_BUILD_VERSION; otherwise nearest reachable v-tag, then 0.0.0 |
 | Linux installer | ARC_VERSION (v-prefixed tag), ARC_INSTALL_DIR |
 
-ARC_NATIVE_PORT, ARC_NATIVE_TOKEN, and ARC_INGRESS_ID are private forwarding-process inputs. ARC_DEV_SUPERVISED is owned by the desktop development runner; ARC_FIXTURE_* belongs to test fixtures. Upstream variables such as CODEX_HOME retain their own meaning. See [Development](../dev/development.md) for builds and [Linux](linux.md) for daemon commands.
+ARC_NATIVE_PORT, ARC_NATIVE_TOKEN, and ARC_INGRESS_ID are private forwarding-process inputs. ARC_DEV_SUPERVISED is owned by the desktop development runner; ARC_FIXTURE_* belongs to test fixtures. Upstream variables such as CODEX_HOME retain their own meaning. See [Linux](linux.md) for daemon commands.
 
 ## Limits
 
@@ -824,9 +824,9 @@ Read `cli app snapshot --stdin` with `{"modelOnly":true}` for `model.env` effect
 values and `source:system|override`, plus `active`/`expiresAt`. Normal app preferences
 and OS resolution are both `system`. Width fields expose actual `value` and override
 `requested`; a closed task panel has `value:null`. Changes are observed within the
-renderer polling cadence; snapshot refreshes inputs before reading. See
-[Acceptance](../dev/acceptance.md#instance-environment) for restoration and scope.
-Acceptance MUST never modify host system settings; use overrides or report a gap.
+renderer polling cadence; snapshot refreshes inputs before reading. Always clear
+overrides after use; clear or expiry restores ordinary appearance, language, and
+pre-override widths without changing saved preferences. Acceptance MUST never modify host system settings; use overrides or report a gap.
 
 ## Maintainer mode
 

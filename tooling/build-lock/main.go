@@ -37,8 +37,7 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	// Store the label beside the kernel lock. Windows disallows reading the
-	// locked byte from a separate handle, even for the wait diagnostic.
+	// Why: Windows rejects reading locked byte ranges from another file handle; store the lock owner label in a sibling .owner file.
 	label := args[0] + ".owner"
 	if !locked {
 		owner, _ := os.ReadFile(label)

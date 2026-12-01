@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 
-// Cover startup, task panels, approvals, topology controls, narrow focus and updates.
 export const smokeScenarios = [
   'idle', 'agent-panel-short', 'task-states', 'approval', 'studio-connections',
   'portrait-topology-accounts', 'task-timeline-scroll', 'p3-welcome', 'updates-settings', 'relay-hosting-light',
@@ -30,7 +29,6 @@ export function reusableCases(cache, fingerprint, fresh = false) {
 }
 
 export async function uiFingerprint(root, runtime) {
-  // Hash actual files, including uncommitted edits, without tying passes to commit IDs.
   const names = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--',
     'ui', 'tooling/acceptance', 'tooling/version.mjs', 'tooling/dev-state.mjs',
     'tooling/dev-identity.mjs', 'design/tokens.css', 'shared/core/ingress-config.json',

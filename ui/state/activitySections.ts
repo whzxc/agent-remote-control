@@ -2,8 +2,6 @@ export type ActivityPriority = 'attention' | 'running' | 'unread';
 type SectionId = ActivityPriority | 'today' | 'yesterday' | 'earlier';
 export interface ActivitySection<T> { id: string; date?: number; entries: T[] }
 
-// Agent conversations and source dispatches share ordering, while each owner
-// supplies its own runtime and read-state facts.
 export function activitySections<T>(entries: readonly T[], now: number,
   timestamp: (entry: T) => number, priority: (entry: T) => ActivityPriority | undefined): ActivitySection<T>[] {
   const midnight = new Date(now); midnight.setHours(0, 0, 0, 0);

@@ -27,7 +27,6 @@ export function quotaElapsed(window: QuotaWindow, provider: ProviderSnapshot, no
   return (now - reset + period) / period;
 }
 
-// Compare consumption with elapsed quota time, using the same projection everywhere.
 export function quotaTiming(w: QuotaWindow, p: ProviderSnapshot, now: number) {
   const length = quotaPeriod(w, p), reset = Date.parse(w.resetsAt ?? '');
   if (!length || !Number.isFinite(reset) || now >= reset || !Number.isFinite(w.usedPercent) || w.usedPercent <= 0) return;

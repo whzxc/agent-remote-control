@@ -165,8 +165,6 @@ func accountCoordinationDelivery(source string) (any, error) {
 	return coordinationRoutingStatus(context.Background(), source)
 }
 
-// Routing keeps the Bulletin binding ID while notification governance verifies
-// the source, target generation and transport.
 func coordinationDeliveryOutcome(result notificationCoordinationOutcome) coordinationRouteOutcome {
 	var route *coordinationRoute
 	if result.Route != nil {

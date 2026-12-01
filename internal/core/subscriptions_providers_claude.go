@@ -1,7 +1,6 @@
 package core
 
-// Native /usage line formats follow magpie (Copyright (c) 2026 yetone).
-// See licenses/magpie-LICENSE.txt. Claude Code owns native authentication.
+// Native /usage line formats follow magpie (Copyright (c) 2026 yetone, MIT License; see licenses/magpie-LICENSE.txt).
 
 import (
 	"context"

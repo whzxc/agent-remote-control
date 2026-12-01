@@ -61,7 +61,7 @@ func trackedCodexTitle(thread any) *string {
 
 const rustSpace = `\t-\r \x{85}\p{Z}`
 
-// Rust regex uses Unicode whitespace. Keep its class semantics in RE2.
+// Why: Go RE2 \s is ASCII-only; rewrite \s/\S to match legacy Rust regex Unicode whitespace semantics.
 func trackingRegex(pattern string) *regexp.Regexp {
 	var compiled strings.Builder
 	inClass := false
@@ -735,7 +735,6 @@ func (t *taskTimeline) addChunk(kind, delta, at string) {
 func (t *taskTimeline) delta(id, kind, delta, at string) {
 	t.init()
 	raw := t.buffers[id] + delta
-	// Redact before clipping so an overlong value cannot leave a secret prefix.
 	text, truncated := cutTaskText(redactTaskOutput(raw), taskMaxText)
 	t.buffers[id], _ = cutTaskText(raw, taskMaxText)
 	row := t.entry(id, kind, "running")

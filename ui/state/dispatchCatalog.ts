@@ -18,7 +18,6 @@ const catalogs = createStore<Record<string, CatalogState>>({});
 const refreshed = new Map<string, number>();
 const pending = new Set<string>();
 
-/** Deduplicate readers, retain labels during refresh, and retry on a later mount. */
 export function useDispatchCatalog(agent: string, taskId?: string, enabled = true): CatalogState | undefined {
   const key = JSON.stringify([agent, taskId]);
   const values = catalogs.use();

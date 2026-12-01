@@ -21,13 +21,11 @@ function newDefaultsRecord() {
   return { state: createStore<DefaultsState>({ saving: false, error: "" }), confirmed: undefined as Defaults | undefined,
     revision: 0, pending: Promise.resolve(), users: 0, reading: false };
 }
-// Pending edits belong to the record, including while its settings are closed.
 const defaultsRecords = new Map<string, ReturnType<typeof newDefaultsRecord>>();
 function releaseDefaultsRecord(id: string, record: ReturnType<typeof newDefaultsRecord>) {
   if (!record.users && !record.reading && !record.state.get().saving && defaultsRecords.get(id) === record) defaultsRecords.delete(id);
 }
 
-/** Load and save one defaults record through a local management route. */
 function useDefaults(read: string, write: string, key: Record<string, string>) {
   const id = JSON.stringify(key);
   const identity = JSON.stringify([read, write, id]);
@@ -39,7 +37,6 @@ function useDefaults(read: string, write: string, key: Record<string, string>) {
   const snapshot = record.state.use();
   useEffect(() => {
     record.users++;
-    // A reopened editor shares pending choices; reading here would restore stale server values.
     if (!record.reading && !record.state.get().saving) {
       record.reading = true;
       const revision = record.revision;
@@ -55,10 +52,7 @@ function useDefaults(read: string, write: string, key: Record<string, string>) {
   }, [read, id, identity, record]);
   const save = (next: Defaults, effort: boolean) => {
     const revision = ++record.revision;
-    // Render the latest pair immediately so the next edit retains both fields.
     record.state.set({ defaults: next, saving: true, error: "" });
-    // The management route replaces the pair. Preserve edit order at the server
-    // and keep older acknowledgements from replacing newer local choices.
     record.pending = record.pending.then(async () => {
       try {
         const value = await api<Defaults>(write, "POST",
@@ -77,7 +71,6 @@ function useDefaults(read: string, write: string, key: Record<string, string>) {
   return { ...snapshot, save };
 }
 
-/** The model and effort picker backed by the Agent's native catalog. */
 function DefaultsFields({ agent, defaults, effort: withEffort, inheritLabel, rows, inline, onSave }: {
   agent: string; defaults: Defaults; effort: boolean; inheritLabel: string; rows?: boolean; inline?: boolean; onSave: (next: Defaults) => void;
 }) {
@@ -86,20 +79,17 @@ function DefaultsFields({ agent, defaults, effort: withEffort, inheritLabel, row
   const model = defaults.model ?? "", effort = defaults.effort ?? "";
   const modelEfforts = (id: string) => reasoningLevels(id, catalog);
   const efforts = model ? modelEfforts(model) : orderedReasoningLevels(models.flatMap(row => row.efforts ?? []));
-  // Retain a saved value even when the current catalog no longer lists it.
   const modelChoices = [...new Set([...models.map(row => row.model), ...(model ? [model] : [])])]
     .map(id => ({ value: id, label: modelLabel(id, models) }));
   const label = withEffort ? t("dispatchDefaults.spec") : t("dispatchDefaults.model");
   const picker = <ModelEffortPicker disabled={readOnlyBrowser} label={label} models={modelChoices} efforts={efforts} model={model} effort={effort}
     inheritLabel={inheritLabel} withEffort={withEffort}
     onChange={next => onSave({ model: next.model,
-      // Keep effort only while the newly selected model still supports it.
       effort: next.effort && (next.model === model || !next.model || !modelEfforts(next.model).length || modelEfforts(next.model).includes(next.effort)) ? next.effort : "" })} />;
   if (inline) return <div className="task-dispatch-fields"><span>{label}</span>{picker}</div>;
   return rows ? <Setting title={label} width={360}>{picker}</Setting> : <Field label={label}>{picker}</Field>;
 }
 
-/** Edit the policy defaults used when a control source omits model or effort. */
 export default function AgentDispatchDefaults({ agent, onBusy }: { agent: string; onBusy?: (busy: boolean) => void }) {
   const codex = agent === "codex";
   const { defaults, error, saving, save } = useDefaults("agents/dispatch-defaults/read", "agents/dispatch-defaults", { agent });
@@ -112,7 +102,6 @@ export default function AgentDispatchDefaults({ agent, onBusy }: { agent: string
   </SettingsSection>;
 }
 
-/** The task's spec pill; editable tasks open a dialog choosing the model for later turns. */
 export function TaskSpecChoice({ agent, threadId, taskId, summary, editable }: {
   agent: string; threadId: string; taskId?: string; summary?: DispatchSummary; editable: boolean;
 }) {

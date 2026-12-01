@@ -5,7 +5,6 @@ const pluralRules = {
   "zh-CN": new Intl.PluralRules("zh-CN"),
 };
 
-/** A category suffix overrides the base message only for a finite numeric count. */
 export function formatMessage(
   locale: Locale,
   messages: Readonly<Record<string, string>>,

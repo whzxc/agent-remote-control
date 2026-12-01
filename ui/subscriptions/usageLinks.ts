@@ -1,7 +1,6 @@
 import type { ProviderSnapshot } from './types';
 
 export function usageLink(provider: ProviderSnapshot): string | undefined {
-  // The Go usage response currently contains no workspace identity.
   const links: Record<string, string> = {
     antigravity: 'https://antigravity.google/',
     codex: 'https://chatgpt.com/codex/cloud/settings/analytics#usage',

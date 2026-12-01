@@ -16,7 +16,6 @@ export function Sensitive({ children = '', wrap = false }: { children?: string |
   useLayoutEffect(() => {
     const node = element.current;
     if (!node || !value || wrap) { setMetrics(undefined); return; }
-    // Measure off-DOM: no invisible raw-text mirror, title or data attribute.
     const context = document.createElement('canvas').getContext('2d');
     if (!context) return;
     const measure = () => {
@@ -39,7 +38,6 @@ export function Sensitive({ children = '', wrap = false }: { children?: string |
   </span>;
 }
 
-// Editable sensitive fields are read-only while hidden. Values remain in React state.
 export function SensitiveInput({ value = '', onChange, readOnly, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value'> & { value?: string }) {
   const hidden = usePrivacy(), element = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {

@@ -239,7 +239,6 @@ func toolExposureCatalog() object {
 	return object{"groups": exposure["groups"], "required": exposure["required"], "tools": tools}
 }
 
-// Providers can contribute their ordinary status fields during the parallel port.
 var statusContributions []func(context.Context, *service, object) error
 
 func registerStatusContribution(contribute func(context.Context, *service, object) error) {

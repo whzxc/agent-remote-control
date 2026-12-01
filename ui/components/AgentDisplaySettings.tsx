@@ -18,7 +18,6 @@ export default function AgentDisplaySettings({
   agent,
 }: {
   onClose: () => void;
-  /** The Agent whose panel opened these settings. */
   agent?: string;
 }) {
   const { snapshot } = subscriptions.use();

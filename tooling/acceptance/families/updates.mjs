@@ -6,7 +6,6 @@ export const checks = [
             let { model } = context;
             try {
                 if (fixture.update && !fixture.coordination) {
-                    // Regression: downloaded updates must expose a direct restart action.
                     const messages = JSON.parse(await readFile(path.join(root, 'ui/locales', `${fixture.language}.json`), 'utf8'));
                     if (fixture.page === 'settings') {
                         await page.getByRole('heading', { name: messages.aboutApp, exact: true }).waitFor({ state: 'visible' });

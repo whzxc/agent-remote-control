@@ -34,7 +34,6 @@ function cssIssues(row, resolves, runningSelectors) {
       if (property.endsWith('-duration') && !zeroTime.test(group) && row.localEase === false) issues.push('duration needs an explicit timing function');
     } else if (property === 'transition' || property === 'animation') {
       if (group === 'none') continue;
-      // Parse each comma-separated track; var() fallbacks and function arguments stay together.
       const times = words.filter(isDuration);
       const curves = words.filter(word => resolves(word, easing));
       if (!times.length || times.length > 2) issues.push('duration requires a motion token');
@@ -55,8 +54,6 @@ function cssIssues(row, resolves, runningSelectors) {
 
 function key(row) { return JSON.stringify([row.file, row.selector, row.property]); }
 
-// The JS adapter has a no-DOM fallback. Compare it to the actual design source,
-// so a token rename or value change cannot silently split CSS and JS timing.
 function checkTokenSource(base, errors) {
   const file = 'design/tokens.css', values = new Map();
   const sheet = postcss.parse(readFileSync(path.join(base, file), 'utf8'), { from: file });
@@ -100,7 +97,6 @@ export function checkMotion(base) {
       const row = { file, line: decl.source.start.line, selector, property, value: decl.value, reduced };
       const family = property.split('-')[0];
       if (property === family || property.endsWith('-duration')) {
-        // A later longhand can supply the shorthand's curve. Each longhand is checked independently.
         const siblings = decl.parent.nodes;
         row.localEase = siblings.some((other, index) => other.type === 'decl' &&
           (other.prop === family + '-timing-function' && (property !== family || index > siblings.indexOf(decl)) ||
@@ -121,7 +117,6 @@ export function checkMotion(base) {
       definitions.get(row.property).push(row.value);
     }
     if (/^(?:animation|transition)(?:-(?:delay|duration|timing-function))?$/.test(row.property)) {
-      // The arguments of steps() count atlas cells. The topology multiplier is unitless.
       const timing = row.value.replace(/steps\(var\(--[\w-]+\)\)/g, '').replaceAll('--topology-time-scale', '');
       for (const [, name] of timing.matchAll(/var\(\s*(--[\w-]+)/g)) if (!token.test(name)) customTimes.add(name);
     }

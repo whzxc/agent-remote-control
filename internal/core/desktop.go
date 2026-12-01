@@ -118,7 +118,6 @@ func (d *nativeDesktopIPC) write(ctx context.Context, value object) error {
 			<-interrupted
 		}
 	}()
-	// Only a failed write can leave a partial frame on the shared connection.
 	var header [4]byte
 	binary.LittleEndian.PutUint32(header[:], uint32(len(data)))
 	if _, err := d.stream.Write(header[:]); err != nil {

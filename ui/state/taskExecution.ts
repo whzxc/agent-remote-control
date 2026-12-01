@@ -73,7 +73,6 @@ export function isTransientPreviewError(error: unknown): boolean {
   return /\b(Cannot connect to local Core|Core is not ready|core shutting down|Failed to fetch|Load failed|timeout)\b/i.test(text);
 }
 
-/** Only visible task snapshots request background timeline previews. */
 export function useTaskPreview(agent: string, id: string, enabled: boolean, card: RefObject<HTMLElement | null>, settled: boolean, turn?: string | null) {
   const [failed, setFailed] = useState(false);
   const retryRead = useRef<() => void>(undefined);

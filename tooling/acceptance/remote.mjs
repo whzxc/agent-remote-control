@@ -114,8 +114,6 @@ try {
   const gap = message.startsWith('Evidence gap:') || /APP_UNAVAILABLE|NOT_SUPPORTED|DESKTOP_UNSUPPORTED|UNKNOWN_OPERATION/.test(code ?? '') || /ENOTFOUND|ETIMEDOUT|Permission denied|Connection refused|Could not resolve hostname/.test(String(error.stderr ?? message));
   report[gap ? 'evidenceGaps' : 'defects'].push(message);
 }
-// Always try to collect the UI even when dispatch failed; capture failures are
-// separate evidence rather than hiding the execution result.
 if (cli) {
   try {
     const snapshot = await call('snapshot', ['app', 'snapshot', '--stdin'], { width: 1280, height: 800, panel: { kind: 'none' } }, 50000);

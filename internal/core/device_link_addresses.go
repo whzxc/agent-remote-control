@@ -47,7 +47,6 @@ func deviceLANBindings(port uint16) ([]deviceLANBinding, error) {
 		}
 		addresses, err := nic.Addrs()
 		if err != nil {
-			// The interface may have disappeared since enumerating the list.
 			continue
 		}
 		for _, address := range addresses {

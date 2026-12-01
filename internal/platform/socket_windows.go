@@ -7,8 +7,6 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// NormalizeSocketError maps native connect errors to the corresponding
-// syscall errno for classification. Callers retain the original diagnostic.
 func NormalizeSocketError(err error) error {
 	var code syscall.Errno
 	if errors.As(err, &code) {

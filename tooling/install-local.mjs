@@ -40,7 +40,6 @@ export async function installLocal(candidateArg, testDestination) {
   const preparation = spawn(path.join(resources, 'arc'), ['front-door-prepare', '--hold'], { env, stdio: ['pipe', 'pipe', 'inherit'] });
   const preparedExit = new Promise(resolve => preparation.once('close', resolve));
   const lines = createInterface({ input: preparation.stdout })[Symbol.asyncIterator]();
-  // A helper that exited before the next phase closes stdout and ends the handshake.
   preparation.stdin.on('error', () => {});
   const waitFor = async expected => {
     const timer = setTimeout(() => preparation.kill(), 35_000);
@@ -105,7 +104,7 @@ export async function installLocal(candidateArg, testDestination) {
           core = read('call', 'health');
           desktop = read('app', 'status');
           if (core?.state === 'ready' && core.build === coreBuild && desktop?.build === desktopBuild) break;
-        } catch { /* The new processes may still be starting. */ }
+        } catch {  }
         if (Date.now() > healthDeadline) throw new Error('Desktop and Core did not report the installed build; retain the pending backup for recovery.');
         await new Promise(resolve => setTimeout(resolve, 200));
       }
@@ -123,8 +122,6 @@ export async function installLocal(candidateArg, testDestination) {
     return { state: 'installed', target, version, sourceRevision, coreBuild, core, desktop, backup };
   } catch (error) {
     await release();
-    // The old bundle remains runnable on prepare/replace failure. A fresh Core
-    // ensures its own front door even when an incompatible one was already stopped.
     if (quitRequested) run('/usr/bin/open', ['-g', target]);
     throw error;
   }

@@ -30,8 +30,7 @@ func (w *FileWatcher) deliver() {
 	defer close(w.Events)
 	defer close(w.Errors)
 	events, failures := w.source.Events, w.source.Errors
-	// Windows fsnotify services Add and Remove on the same worker that emits
-	// events. Keep receiving even when a consumer is changing its watches.
+	// Why: Windows fsnotify services Add/Remove on the same goroutine that emits events; drain into a buffered channel so watch mutations never deadlock.
 	for events != nil || failures != nil {
 		select {
 		case event, ok := <-events:

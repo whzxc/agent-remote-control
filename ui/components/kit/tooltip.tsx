@@ -65,7 +65,6 @@ export function TooltipPopup({
   );
 }
 
-/** Convenience wrapper preserving ARC's mouse-movement guard for `hoverOnly` triggers. */
 export function HintTooltip({
   text,
   children,
@@ -109,8 +108,6 @@ export function HintTooltip({
         onPointerMoveCapture={
           hoverOnly
             ? (event: PointerEvent<HTMLElement>) => {
-                // Restored focus or a surface disappearing under a stationary
-                // pointer is not a new hover; require real mouse movement.
                 if (
                   event.pointerType === "mouse" &&
                   event.buttons === 0 &&

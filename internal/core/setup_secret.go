@@ -86,7 +86,7 @@ type setupSecretRule struct {
 	length  int
 }
 
-// Rust regex's Unicode whitespace class includes these Unicode separators and controls.
+// Why: Go RE2 \s is ASCII-only; expand to match legacy Rust regex Unicode whitespace classes.
 const setupSpace = `[\p{Z}\t\n\x0B\f\r\x{0085}]`
 const setupToken = `["']?([A-Za-z0-9_./+=:-]+)`
 

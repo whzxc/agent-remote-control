@@ -1,7 +1,6 @@
 package core
 
-// Native billing and renewal follow magpie-community's Grok plugin.
-// See licenses/magpie-community-LICENSE.txt.
+// Native billing and renewal follow magpie-community's Grok plugin (MIT License; see licenses/magpie-community-LICENSE.txt).
 
 import (
 	"context"

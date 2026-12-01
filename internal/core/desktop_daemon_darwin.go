@@ -49,8 +49,7 @@ func (i nativeDesktopInstance) independent() bool {
 func (i nativeDesktopInstance) uses(socket string) bool {
 	path, local := strings.CutPrefix(i.endpoint, "ws+unix://localhost")
 	path, rpc := strings.CutSuffix(path, ":/rpc")
-	// Older launches can retain the host's socket alias in their environment.
-	// The live peer check still has to confirm a connection to the current server.
+	// Why: Older Codex Desktop launches can retain a socket symlink alias in env; live peer checks still confirm the current server.
 	return local && rpc && nativeDesktopSocketMatches(path, socket)
 }
 

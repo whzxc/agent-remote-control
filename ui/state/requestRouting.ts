@@ -14,7 +14,6 @@ let presenceWrites = Promise.resolve();
 export function useTaskPresence(agent: string, taskId: string, enabled: boolean) {
   useEffect(() => {
     if (readOnlyBrowser || !enabled || !isTaskId(taskId)) return;
-    // Serial requests keep blur/close from being overtaken by an earlier heartbeat.
     const send = (present: boolean) => {
       presenceWrites = presenceWrites.then(() => api("tasks/presence", "POST", { agent, taskId, present })).then(() => {}, () => {});
     };

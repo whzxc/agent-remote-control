@@ -196,8 +196,7 @@ func readAntigravitySubscription(ctx context.Context) (subscriptionReading, *sub
 	if err != nil {
 		return subscriptionReading{}, subscriptionError("client-not-running")
 	}
-	// The discovered daemon listens on loopback and can use a self-signed certificate.
-	// No proxy or redirect can move these requests or their CSRF header off loopback.
+	// Why: Antigravity's local daemon uses a self-signed loopback cert; disable proxies and redirects so the CSRF header never leaves loopback.
 	transport := &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}
 	client := &http.Client{Transport: transport, Timeout: 2 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	defer client.CloseIdleConnections()

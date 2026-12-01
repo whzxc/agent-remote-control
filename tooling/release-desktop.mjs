@@ -26,7 +26,6 @@ export async function collectDesktop({ target, version, input, output }) {
   const mygoArchive = path.join(output, archiveName(target, version));
   if (target === 'darwin-arm64') {
     archive(mygoArchive, input, [`${desktopName}.app`]);
-    // Both formats install the same signed and versioned macOS bundle.
     await copyFile(mygoArchive, path.join(output, legacyPayloadName(target, version)));
   } else if (target === 'windows-amd64') {
     const list = (await readFile(path.join(input, '.mygo-files'), 'utf8')).trim().split(/\r?\n/);

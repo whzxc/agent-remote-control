@@ -58,8 +58,6 @@ system.addEventListener("change", () => {
   applyTheme();
 });
 applyTheme();
-// The main native window remains in system mode; manual appearance affects the UI.
-// This lets System resume following host theme events without persisting a resolved value.
 export function observeNativeTheme() {
   let stopped = false;
   let off: (() => void) | undefined;

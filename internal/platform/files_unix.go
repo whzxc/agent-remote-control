@@ -9,6 +9,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+// Why: Enforce owner-only 0700 via explicit Chmod so process umask or existing directory modes cannot weaken private state permissions.
 func PrivateDir(path string) error {
 	if err := os.MkdirAll(path, 0o700); err != nil {
 		return err

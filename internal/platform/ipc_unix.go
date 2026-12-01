@@ -11,6 +11,7 @@ import (
 	"syscall"
 )
 
+// Why: Hash the canonical state path under /tmp to stay within the Unix sun_path socket length limit (~104 bytes on macOS).
 func IPCPath(state, digest, owner string) string {
 	return filepath.Join("/tmp", "arc-ipc-"+state+"-"+digest, owner+".sock")
 }
@@ -42,6 +43,7 @@ func ListenIPC(path string) (net.Listener, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Why: Restrict Unix socket to owner-only 0600 (inside 0700 dir) to prevent local cross-user IPC access.
 	if err := os.Chmod(path, 0o600); err != nil {
 		listener.Close()
 		return nil, err

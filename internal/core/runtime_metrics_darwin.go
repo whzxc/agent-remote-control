@@ -29,7 +29,7 @@ func runtimeProcessMetrics() object {
 	if err != nil {
 		return runtimeProcessUnavailable(err)
 	}
-	// Darwin rusage_info_v2 starts with a 16-byte UUID followed by 18 uint64 fields.
+	// Why: Darwin proc_pid_rusage RUSAGE_INFO_V2 ABI starts with a 16-byte UUID followed by 18 uint64 fields.
 	var info struct {
 		uuid                                                                                               [16]byte
 		user, system, packageIdleWakeups, interruptWakeups, pageIns, wired                                 uint64

@@ -84,8 +84,7 @@ export default defineConfig(({ mode }) => ({
         }
         void endpoint().then(async info => {
           if (response.destroyed) return;
-          // Buffer a bounded JSON body so the native server receives Content-Length,
-          // never chunked transfer encoding. Do not retry mutating requests.
+          // Why: Buffer JSON bodies so Go Core receives Content-Length instead of chunked transfer encoding.
           const chunks: Buffer[] = [];
           let size = 0;
           for await (const chunk of request) {
@@ -102,8 +101,6 @@ export default defineConfig(({ mode }) => ({
             response.writeHead(incoming.statusCode || 502, incoming.headers); incoming.pipe(response);
           });
           upstream.on('error', error => { if (!response.headersSent) response.writeHead(503, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ error: error.message })); });
-          // Reconnect EventSource when the native app starts, exits, or is replaced.
-          // Otherwise an already-open preview stream can stay attached to its old owner.
           const owner = ownerIdentity();
           const watchOwner = ['/api/events', '/api/subscriptions/events', '/api/agents/activity/events'].includes(request.url || '') ? setInterval(() => {
             if (ownerIdentity() !== owner) { upstream.destroy(); response.end(); }

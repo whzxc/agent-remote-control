@@ -20,7 +20,6 @@ import (
 
 const downstreamFrameLimit = 32 * 1024 * 1024
 
-// The native proxy module supplies the saved network policy through its own registration.
 var downstreamMCPProxy func(context.Context) (func(*http.Request) (*url.URL, error), error)
 
 func registerDownstreamMCPProxy(resolve func(context.Context) (func(*http.Request) (*url.URL, error), error)) {

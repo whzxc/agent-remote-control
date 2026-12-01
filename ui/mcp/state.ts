@@ -1,7 +1,6 @@
 import { preference } from '../state/store';
 
 export const mcpHubEnabled = preference('mcp-services', false, value => value === 'on', value => value ? 'on' : 'off');
-/** readOnly and destructive repeat the downstream server's own annotations; they are hints, not guarantees. */
 export type HubTool = { name: string; description?: string; readOnly?: boolean; destructive?: boolean };
 export type HubServer = {
   name: string; transport: 'stdio' | 'http'; enabled: boolean; revision: number;

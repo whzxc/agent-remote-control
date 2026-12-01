@@ -137,7 +137,6 @@ func runNativeWait(ctx, shutdown context.Context, source nativeWaitSource, args 
 				return finish(waitUnconfirmed, message)
 			}
 		}
-		// Capture the change channel after each read so a refresh cannot trigger itself.
 		wake := source.wake()
 		select {
 		case <-ctx.Done():

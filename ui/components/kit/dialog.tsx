@@ -147,7 +147,6 @@ export function DialogFooter({
   );
 }
 
-/** SSR-safe static dialog shell for ADG `renderToStaticMarkup` and design specimens. */
 export function DialogSurface({
   title,
   description,
@@ -234,7 +233,6 @@ export const DialogSubviewContext = createContext<{
   footer: HTMLElement | null;
 } | null>(null);
 
-/** Renders nested dialog content inside the owning Dialog without opening a third modal. */
 export function DialogSubview({
   open,
   title,

@@ -6,8 +6,6 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const shared = 'ui/components/ui/';
 const kit = 'ui/components/kit/';
 
-// Feature folders are one consumer even when split across implementation files.
-// The legacy flat components folder and the two Board/AX features use file ownership.
 export function featureOwner(file) {
   const parts = file.split('/');
   if (parts[1] === 'coordination') return file;
@@ -114,7 +112,7 @@ export function inspectConsumers(base = root) {
   }
   const parts = [];
   for (const [file, module] of modules) if (file.startsWith(shared)) for (const [name, local] of module.exports) {
-    if (!module.definitions.has(local)) continue; // Reexports are counted at their defining source; types have no runtime owner.
+    if (!module.definitions.has(local)) continue;
     const owners = [...consumers.get(`${file}#${local}`) ?? []].sort();
     parts.push({ file, export: name, local, consumers: owners, count: owners.length });
   }

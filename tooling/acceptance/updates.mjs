@@ -12,8 +12,6 @@ import { developmentConfig, developmentEnvironment } from '../dev-identity.mjs';
 import { coreRequest, processAlive, readCore, stopCore, stopDevelopmentFrontDoor } from '../dev-core.mjs';
 import { rehearsalSigning, verifier } from '../release-signing.mjs';
 
-// Real signed updater bytes, a private HTTP endpoint, and a disposable app/state.
-// No request in this runner targets the user's installed ARC state directory.
 if (process.platform !== 'darwin' || process.arch !== 'arm64') throw new Error('Update acceptance requires an Apple Silicon Mac');
 const execute = promisify(execFile);
 const root = path.resolve(import.meta.dirname, '../..');
@@ -119,7 +117,6 @@ await buildClient({ configFile: false, logLevel: 'error', define: {'process.env.
   rolldownOptions: { output: { codeSplitting: false } } } });
 await writeFile(path.join(clientDirectory,'index.html'), '<script type="module" src="./client.js"></script>');
 
-
 const keys = path.join(out, 'test-keys');
 await execute('go', ['run', './tooling/verifier', 'generate-rehearsal-keys', keys]);
 const signing = { ...process.env, ...await rehearsalSigning(keys) };
@@ -155,8 +152,6 @@ async function control(op,args) {
 }
 async function task() {
   const view = await control('agent_read', { agent, taskId });
-  // Producer identity is private in Go. Observe it in the disposable
-  // fixture state while using the public API for status and final output.
   const evidence = JSON.parse(await readFile(path.join(stateDir, 'agents/tasks', taskId + '.json'), 'utf8'));
   const host = evidence.taskHost;
   if (host) fixtureHost = host;
@@ -236,31 +231,26 @@ try {
   await command(['/usr/bin/ditto',app,target]);
   await launch();
   await regression('automatic and manual checks share the official download',async()=>{
-    // Regression: manual checks duplicated an automatic download and surfaced busy errors.
     await until(async()=>observed,status=>{if(status?.error)throw new Error(status.error);return status?.phase==='downloading';});
     const states=await Promise.all([run('check'),run('check'),run('download')]);
     for(const status of states){assert.equal(status.error,'');assert.equal(status.version,manifest.version);assert.equal(status.ready,true);}
   });
   await regression('failed checks discard the previous offer',async()=>{
-    // Regression: a failed check retained an old version and its install button.
     checkError=true;
     const status=await run('check');assert.ok(status.error);assert.equal(status.version,undefined);assert.equal(status.ready,false);
     checkError=false;
   });
   await quit();await launch();
   await regression('recreated renderer has no stale offer or download handle',async()=>{
-    // Regression: recreated update UI must not claim readiness for a released WebView resource.
     assert.equal(observed.version,undefined);assert.equal(observed.ready,false);assert.equal(observed.error,'');
   });
   await regression('official download errors remain retryable on the same Update resource',async()=>{
-    // Regression: download failure cleared the pending version and prevented a direct retry.
     assetError=true;
     const failed=await run('check');assert.ok(failed.error);assert.equal(failed.version,manifest.version);assert.equal(failed.ready,false);
     assetError=false;
     const ready=await run('download');assert.equal(ready.error,'');assert.equal(ready.ready,true);assert.equal(ready.downloaded,payload.length);
   });
   await regression('downloaded update installs and restarts directly with the feed offline', async()=>{
-    // Regression: a ready update was routed through settling, countdown and task recovery instead of installing immediately.
     const created=await control('agent_create',{agent,cwd:temporary,prompt:'Hold the fixture tool across update.',approval:'approved',purpose:'self-test',notify:null,requestId:crypto.randomUUID(),waitMs:1});
     taskId=created.taskId;
     assert.match(taskId, /^[a-f0-9-]{36}$/);

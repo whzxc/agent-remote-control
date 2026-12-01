@@ -30,7 +30,6 @@ export const checks = [{ stage: 'verify', order: 18, visual: true, async run(con
   };
   const mode = () => page.evaluate(() => window.__ARC_VIEW_MODEL__().homepage.mode);
   if (await mode() !== fixture.homepage.mode) throw new Error('Homepage mode did not restore the viewer preference.');
-  // Regression: the native drag strip intercepted homepage controls and the bar overlapped traffic lights.
   const clickable = await page.locator('.homepage-bar button').evaluateAll(buttons => {
     const scene = document.querySelector('.app-scene');
     const desktop = scene.classList.contains('desktop');
@@ -50,7 +49,6 @@ export const checks = [{ stage: 'verify', order: 18, visual: true, async run(con
   if (!clickable) throw new Error('Homepage control is covered by the titlebar drag strip.');
   const check = fixture.homepage.check;
   if (check === 'capsules') {
-    // Regression: the working capsule showed a numeric attention badge.
     const triggers = page.getByRole('button', { name: new RegExp(`${text('openTasks')}$`) });
     const labels = await triggers.allTextContents();
     if (!labels.length || labels.some(label => /\d/.test(label))) throw new Error('Working capsule controls must use icons.');

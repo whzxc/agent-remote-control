@@ -1,6 +1,5 @@
 const rootPattern = /^(?:[a-z]:\/|\/\/[^/]+\/[^/]+(?:\/|$)|\/\/|\/|~\/)/i;
 
-// Paths are resolved lexically so the same display works for local and remote Agents.
 function normalizePath(value: string) {
   const slash = value.replaceAll("\\", "/");
   const root = slash.match(rootPattern)?.[0] ?? "";

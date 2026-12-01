@@ -46,9 +46,7 @@ export function processOpen(state: TaskState, manual?: boolean) {
 export function projectTurn(entries: readonly AgentTimelineEntry[], state: TaskState) {
   const live = state === "running" || state === "needsYou";
   const { prompt, final, work } = turnEntries(entries, live, state === "done");
-  // Live tools move to the activity row so the current action is never buried in a group.
   const activity = state === "running" ? liveActivity(work) : undefined;
-  // The terminal error is presented once in the outcome card; failed tools stay on the rail.
   const outcome = state === "failed" ? [...work].reverse().find(entry => entry.type === "error" || entry.status === "failed") : undefined;
   const rows = processRows(work.filter(entry => !activity?.running.includes(entry) && !(entry === outcome && entry.type === "error")));
   return { prompt, final, rows, activity, plan: [...entries].reverse().find(entry => entry.type === "plan"),
@@ -56,7 +54,6 @@ export function projectTurn(entries: readonly AgentTimelineEntry[], state: TaskS
     failed: work.filter(entry => ["command", "file", "tool"].includes(entry.type) && entry.status === "failed").length,
   };
 }
-// The current action of a live turn: running tools, or the newest reasoning since the agent last spoke.
 export function liveActivity(entries: readonly AgentTimelineEntry[]) {
   const running = entries.filter(entry => ["command", "file", "tool"].includes(entry.type) && (entry.status === "running" || entry.status === "pending"));
   const spoken = [...entries].reverse().findIndex(entry => ["user", "text", "interaction", "error"].includes(entry.type));
@@ -64,7 +61,6 @@ export function liveActivity(entries: readonly AgentTimelineEntry[]) {
   const reasoning = [...since].reverse().find(entry => entry.type === "thinking" && entry.text?.trim());
   return { running, thought: reasoning?.text ? thoughtLine(reasoning.text) : undefined };
 }
-// Reasoning summaries open with a bold heading; otherwise use the first sentence as plain text.
 export function thoughtLine(markdown: string) {
   const heading = /^\s*\*\*([^*\r\n]+)\*\*[ \t]*\r?(?:\n|$)/.exec(markdown)?.[1];
   const text = (heading ?? markdown)
@@ -98,7 +94,6 @@ function toolSummaryKind(entry: AgentTimelineEntry): ToolSummaryKind | undefined
   if (!actions.length || actions.some(action => !["read", "search", "listFiles"].includes(action.type))) return "command";
   return actions[0].type === "listFiles" ? "list" : actions[0].type as "read" | "search";
 }
-// One-line group summary: up to three kinds, otherwise the two most significant plus the remainder, and failures.
 export function toolSummary(entries: readonly AgentTimelineEntry[]) {
   const counts = toolCounts(entries, false);
   const firstSeen = new Map<ToolSummaryKind, number>();

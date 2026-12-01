@@ -39,7 +39,6 @@ export async function readCore(stateDirectory) {
   }
 }
 
-// Keep the installed Core's other-client guard and wait for process exit, not just HTTP teardown.
 export async function stopCore(endpoint, owner) {
   const clients = await coreRequest(endpoint, 'runtime/clients');
   if (clients.some(client => client.kind !== 'desktop')) {
@@ -70,15 +69,12 @@ export async function stopCore(endpoint, owner) {
       if (!closing) await coreRequest(endpoint, 'runtime/release', 'POST', { id: lease.id }).catch(() => {});
     }
   } else await quitDesktop();
-  // The installed Core drains and exits when its Desktop releases the last lease.
   while (processAlive(endpoint.pid)) {
     if (Date.now() >= deadline) throw new Error('Core shutdown timed out. Wait for cleanup before starting another instance.');
     await delay(100);
   }
 }
 
-// The front door lives independently of Core across development rebuilds.
-// Use its authenticated private shutdown only when closing this isolated state.
 export async function stopDevelopmentFrontDoor(stateDirectory) {
   const canonical = await realpath(stateDirectory).catch(error => {
     if (error.code === 'ENOENT') return null;

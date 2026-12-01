@@ -661,8 +661,6 @@ func applyNotificationRebind(bind, rule object) {
 	}
 }
 
-// A calls this at accepted turn publication, with the authenticated origin
-// and the same normalized arguments used for the request digest.
 func bindNotification(ctx context.Context, args object, thread, turn, cwd string, cause object) error {
 	if turn == "" {
 		return nil

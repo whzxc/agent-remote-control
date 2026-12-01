@@ -191,8 +191,6 @@ func (p *nativeAgentProcess) checkpointStdoutLocked(frame object, noise []byte) 
 	if !agentContentDelta(p.driver.id, frame) {
 		return p.persistLocked()
 	}
-	// Readers see each delta immediately. Persist the task and its journal offset
-	// together at the first deadline or when a structural event arrives.
 	p.publishLocked()
 	if p.streamCheckpoint == nil {
 		var timer *time.Timer

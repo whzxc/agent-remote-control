@@ -376,8 +376,6 @@ func parallelJSONLines(parent context.Context, input io.Reader, output io.Writer
 		}
 		active.Wait()
 	}()
-	// While a process waits for another stdio request, allow a closed output
-	// pipe to end the loop without waiting for the caller to send another line.
 	closeInput := func() bool { return false }
 	if closer, ok := input.(io.ReadCloser); ok {
 		closeInput = context.AfterFunc(ctx, func() { _ = closer.Close() })
@@ -406,8 +404,6 @@ func parallelJSONLines(parent context.Context, input io.Reader, output io.Writer
 			}
 			return ctx.Err()
 		}
-		// The stdio MCP reader must be able to observe EOF even when all
-		// active calls are long waits. EOF is what cancels those calls.
 		if !cancelOnEOF {
 			select {
 			case slots <- struct{}{}:

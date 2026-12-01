@@ -54,7 +54,6 @@ export const checks = [
             let { model } = context;
             try {
                 if (name === 'agent-panel-unread') {
-                    // Regression: completed unread tasks were mixed into date groups instead of appearing between Running and Today.
                     const messages = JSON.parse(await readFile(path.join(root, 'ui/locales', `${fixture.language}.json`), 'utf8'));
                     const panel = page.getByRole('dialog', { name: 'Codex', exact: true });
                     const unread = panel.getByRole('region', { name: messages['agentPanel.unread'], exact: true });

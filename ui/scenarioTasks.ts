@@ -1,4 +1,3 @@
-// Development-only task operations. Every mutation stays in the scenario's memory.
 import type { AgentActivitySnapshot, AgentTimeline, AgentTimelineEntry } from './types';
 import { appNow } from './state/appEnvironment';
 import type { RequestRouting } from './state/requestRouting';

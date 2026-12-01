@@ -1,6 +1,5 @@
 import type { ProviderAccount, AccountLogin, AccountsResult } from './types';
 import type { Status, ControlSource } from './state/types';
-// In-memory implementation of the native management routes in docs/reference/tools.md.
 export function accountScenario(status: Status, sources: ControlSource[], scenario?: string) {
   const now = new Date().toISOString();
   const primary = status.ingresses[0];
@@ -147,7 +146,6 @@ export function accountScenario(status: Status, sources: ControlSource[], scenar
       let session = account.notifications.sessions.find(s => s.target === body.target);
       if (!session) { session = { target: body.target, state: 'not-bound' }; account.notifications.sessions.push(session); }
       if (notification) session.lastDelivery = { at: Math.floor(Date.now() / 1000), status: 'sent' };
-      // Sending or assigning a route does not synthesize a receiver acknowledgement.
       if (!account.notifications.sessions.some(s => s.verified)) { account.notifications.state = 'not-bound'; account.notifications.reachable = false; }
       return { accountId: account.id, target: body.target, ...(notification ? { status: 'sent' } : { assigned: true }) };
     }

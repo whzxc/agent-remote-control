@@ -388,7 +388,6 @@ func (store *bulletinStore) prune(clock bulletinClock) {
 	}
 }
 
-// Both posting paths prune expired history before admitting a new record.
 func (store *bulletinStore) addRecord(row *bulletinRecord, blocker bool) error {
 	kind, rows, limit := "notices", &store.state.Notices, bulletinNoticeLimit
 	if blocker {

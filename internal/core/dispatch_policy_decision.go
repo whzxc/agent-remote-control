@@ -261,8 +261,7 @@ func compactDispatchQuotas(row object) []dispatchQuotaRow {
 	return result
 }
 
-// Rust regex uses Unicode word boundaries. Check the enclosing runes for the
-// explicit statement, while letting regexp identify the ASCII field and tier.
+// Why: Go RE2 lacks Unicode \b word boundaries used by legacy Rust regex; check enclosing Unicode word runes manually.
 var dispatchTierStatement = regexp.MustCompile("(?i)serviceTier[\x60\"']*[\\p{Z}\\x09-\\x0d\\x{85}]*(?:[:=][\\p{Z}\\x09-\\x0d\\x{85}]*)?[\x60\"']*(default|priority)")
 var dispatchWordAtEnd = regexp.MustCompile(`[\pL\p{Nl}\pM\p{Nd}\p{Pc}\x{200c}\x{200d}]$`)
 var dispatchWordAtStart = regexp.MustCompile(`^[\pL\p{Nl}\pM\p{Nd}\p{Pc}\x{200c}\x{200d}]`)

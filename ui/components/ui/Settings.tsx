@@ -11,7 +11,6 @@ import "./Settings.css";
 
 export { SettingLine } from "../settings/SettingsRows";
 
-/** Shared settings composition for the approved settings surface. */
 export function SettingsSection(
   props: ComponentProps<typeof SettingsSectionBlock>,
 ) {

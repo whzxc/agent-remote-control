@@ -26,7 +26,8 @@ func outputLine(output io.Writer, value any) error {
 		}
 	}
 	switch {
-	case errors.Is(err, syscall.EPIPE), operatingSystem == "windows" && errors.Is(err, syscall.Errno(109)): // ERROR_BROKEN_PIPE
+	// Why: Windows returns Win32 ERROR_BROKEN_PIPE (109) instead of EPIPE when a stdio reader closes the pipe.
+	case errors.Is(err, syscall.EPIPE), operatingSystem == "windows" && errors.Is(err, syscall.Errno(109)):
 		return outputClosed
 	case err != nil:
 		return fmt.Errorf("Cannot write standard output: %w", err)

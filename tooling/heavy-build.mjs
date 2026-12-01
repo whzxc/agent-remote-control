@@ -4,7 +4,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildEnv } from './build-env.mjs';
 
-// Re-enter the same script under a kernel lock. Nested build steps share its lifetime.
 export function enterHeavyBuild() {
   if (process.env.ARC_HEAVY_BUILD_HELD === '1') return;
   process.exit(runHeavyBuild());

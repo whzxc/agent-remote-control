@@ -32,8 +32,6 @@ export function taskAttention(activity: Record<string, readonly TrackedActivity[
     const id = JSON.stringify([agent, session.id, session.turnId]);
     items.set(id, { id, kind: 'task', agent, session, state });
   }
-  // Completion-read dismissal belongs to homepage bubbles. Cached owner outcomes
-  // remain actionable after their bubble disappears, until a successor recovers.
   for (const [key, execution] of Object.entries(executions)) {
     const [agent, id] = JSON.parse(key) as [string, string];
     if ((activity[agent] ?? []).some(session => session.id === id)) continue;

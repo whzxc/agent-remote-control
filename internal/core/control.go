@@ -78,7 +78,6 @@ func runControlMutation(ctx context.Context, request operationRequest, name stri
 			return nil, err
 		}
 	}
-	// The digest covers caller-provided arguments before policy and runtime state are resolved.
 	args = maps.Clone(args)
 	if args["requestId"] == nil {
 		args["requestId"] = id()

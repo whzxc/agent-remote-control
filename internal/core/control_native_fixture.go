@@ -16,8 +16,6 @@ func init() {
 		if s.fixtureIngress == nil || os.Getenv("ARC_FIXTURE_INDEX_GATE") != "" || os.Getenv("ARC_FIXTURE_SCRIPT") == "" {
 			return nil
 		}
-		// The fixture's restart helper can write canonical receipts while Core
-		// is stopped. Mark them through the same repair path as an interrupted write.
 		for _, owner := range []string{coreReceiptStore().base, agentReceiptStore().base} {
 			if _, err := indexCurrent(owner); err != nil {
 				continue

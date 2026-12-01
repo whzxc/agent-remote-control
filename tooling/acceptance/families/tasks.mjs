@@ -14,7 +14,6 @@ export const checks = [
             let { model } = context;
             try {
                 if (name === 'antigravity-task') {
-                    // Regression: Antigravity replies and denied actions disappeared from completed task details.
                     const messages = JSON.parse(await readFile(path.join(root, 'ui/locales', `${fixture.language}.json`), 'utf8'));
                     const task = fixture.tasks[0];
                     const panel = page.getByRole('dialog', { name: task.title, exact: true });
@@ -37,7 +36,6 @@ export const checks = [
             let { model } = context;
             try {
                 if (name === 'task-states' || name === 'task-review-unavailable' || name === 'dispatch-states') {
-                    // Regression: activity disappearance and unrelated review failures changed execution results.
                     const messages = JSON.parse(await readFile(path.join(root, 'ui/locales', `${fixture.language}.json`), 'utf8'));
                     if (name === 'task-review-unavailable') {
                         const panel = page.getByRole('dialog', { name: fixture.tasks[0].title, exact: true });
@@ -106,7 +104,6 @@ export const checks = [
             let { model } = context;
             try {
                 if (fixture.metadataOnlyHistory) {
-                    // Regression: opening and paging history prefetched one full timeline per row and stalled list rendering.
                     const started = performance.now();
                     const localeMessage = JSON.parse(await readFile(path.join(context.root, 'ui/locales', `${fixture.language}.json`), 'utf8'))['homepage.openDetail'];
                     for (const count of [20, 40, 60]) {
@@ -167,7 +164,6 @@ export const checks = [
                 if (fixture.detailTask !== undefined) {
                     const task = fixture.tasks[fixture.detailTask];
                     if (name === 'timeline-recent') {
-                        // Regression: a long finished task could not show its latest reply before older turns loaded.
                         const messages = JSON.parse(await readFile(path.join(root, 'ui/locales', `${fixture.language}.json`), 'utf8'));
                         const reply = task.finalAnswer.split('\n')[0];
                         const detail = page.getByRole('dialog', { name: task.title, exact: true });
@@ -181,7 +177,6 @@ export const checks = [
                         await latest.waitFor();
                     }
                     if (task.parent !== undefined) {
-                        // Regression: a detail scenario exposed faded queue buttons behind its panel instead of limiting interaction to the panel.
                         const messages = JSON.parse(await readFile(path.join(root, 'ui/locales', `${fixture.language}.json`), 'utf8'));
                         const detail = page.getByRole('dialog', { name: task.title, exact: true });
                         if (await page.locator('.activity-slot').getByRole('button').count())
@@ -197,7 +192,6 @@ export const checks = [
                         await card.getByRole('button', { name: `${messages['homepage.openDetail']}: ${task.title}`, exact: true }).click();
                         await detail.waitFor();
                     }
-                    // Semantic snapshots exclude aria-hidden Radix form inputs and visual announcement mirrors.
                     row.taskAccessibility = await page.getByRole('dialog', { name: fixture.tasks[fixture.detailTask].title, exact: true }).ariaSnapshot();
                 }
             }
@@ -215,10 +209,8 @@ export const checks = [
                     const dialog = page.getByRole('dialog', { name: messages['taskDispatch.title'], exact: true });
                     await dialog.getByRole('button', { name: messages['dispatchDefaults.spec'], exact: true }).click();
                     await chooseSpec(page, messages, 'GPT-6.1 Sol', messages['dispatchSpec.effort.max']);
-                    // Escape closes the picker first, then the dialog, restoring the task detail it was opened from.
                     await page.keyboard.press('Escape');
                     await page.getByRole('dialog', { name: messages['dispatchDefaults.spec'], exact: true }).waitFor({ state: 'hidden' });
-                    // The next Escape belongs to the task dialog once focus returns to the picker trigger.
                     await page.waitForFunction(label => document.activeElement?.getAttribute('aria-label') === label, messages['dispatchDefaults.spec']);
                     await page.keyboard.press('Escape');
                     await page.getByRole('dialog', { name: fixture.tasks[fixture.detailTask].title, exact: true }).waitFor();

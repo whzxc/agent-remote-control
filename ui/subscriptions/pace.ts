@@ -1,4 +1,4 @@
-// Burn-rate rules adapted from OpenUsage Support/Pace.swift and WidgetData.meterState (MIT).
+// Burn-rate rules adapted from OpenUsage Support/Pace.swift and WidgetData.meterState (MIT License).
 import type {ProviderSnapshot, QuotaWindow} from './types';
 import {resetDisplay} from './displayPreferences';
 import {compactReset, preciseTime, usageColors} from './presentation';

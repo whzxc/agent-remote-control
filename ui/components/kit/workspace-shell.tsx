@@ -29,7 +29,6 @@ export interface WorkspaceShellSurfaceProps
   children?: ReactNode;
 }
 
-/** SSR-safe static workspace panel chrome usable directly in ADG frames and runtime shells. */
 export function WorkspaceShellSurface({
   title,
   description,
@@ -148,7 +147,6 @@ export interface InspectorSheetSurfaceProps
   children?: ReactNode;
 }
 
-/** SSR-safe static inspector sheet chrome for docked Topology node details. */
 export function InspectorSheetSurface({
   title,
   meta,

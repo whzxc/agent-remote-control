@@ -2,7 +2,6 @@ import { readdirSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Local development artifacts belong to the checkout, independently of runtime state.
 export const backupRoot = fileURLToPath(new URL('../.local/install-backups/macos/', import.meta.url));
 
 export function pruneInstallBackups(root = backupRoot) {

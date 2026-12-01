@@ -10,7 +10,6 @@ import { cn } from "./utils";
 
 export type DismissalStatus = "none" | "discard" | "running";
 
-/** A submitted draft becomes the baseline; edits after that attempt are dirty again. */
 export function useSubmittedDirty<T>(
   draft: T,
   edited: boolean,

@@ -1,8 +1,6 @@
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
-/* Tailwind v4 kit theme bridge for design/tokens.css and Coss UI primitives. */
 @theme inline {
-  /* Surfaces */
   --color-layer-scrim: var(--layer-scrim);
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -13,24 +11,20 @@
   --color-border-strong: var(--border-strong);
   --color-knob: var(--knob);
 
-  /* Text */
   --color-text: var(--text);
   --color-text-secondary: var(--text-secondary);
   --color-text-tertiary: var(--text-tertiary);
 
-  /* Action and accent */
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
   --color-on-accent: var(--on-accent);
   --color-action: var(--action);
   --color-on-action: var(--on-action);
 
-  /* Status */
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
 
-  /* Roles and phases */
   --color-role-source: var(--role-source);
   --color-role-agent: var(--role-agent);
   --color-phase-thinking: var(--phase-thinking);
@@ -39,7 +33,6 @@
   --color-phase-command: var(--phase-command);
   --color-phase-file: var(--phase-file);
 
-  /* Theme swatches */
   --color-theme-swatch-default-left: var(--theme-swatch-default-left);
   --color-theme-swatch-default-right: var(--theme-swatch-default-right);
   --color-theme-swatch-blue-left: var(--theme-swatch-blue-left);
@@ -51,7 +44,6 @@
   --color-theme-swatch-green-left: var(--theme-swatch-green-left);
   --color-theme-swatch-green-right: var(--theme-swatch-green-right);
 
-  /* Coss UI semantic color aliases */
   --color-background: var(--surface);
   --color-foreground: var(--text);
   --color-card: var(--surface-raised);
@@ -74,7 +66,6 @@
   --color-input: var(--border-strong);
   --color-ring: var(--accent);
 
-  /* Typography */
   --font-sans: var(--font-ui);
   --font-heading: var(--font-ui);
   --font-ui: var(--font-ui);
@@ -89,7 +80,6 @@
   --text-caption: var(--text-caption);
   --text-code-display: var(--text-code-display);
 
-  /* Shape */
   --radius-rail: var(--radius-rail);
   --radius-progress: var(--radius-progress);
   --radius-badge: var(--radius-badge);
@@ -116,7 +106,6 @@
   --radius-xl: var(--radius-dialog);
   --radius-2xl: var(--radius-shell);
 
-  /* Elevation */
   --shadow-hub-halo: var(--shadow-hub-halo);
   --shadow-table-divider: var(--shadow-table-divider);
   --shadow-focus: var(--shadow-focus);
@@ -125,7 +114,6 @@
   --shadow-lg: var(--shadow-lg);
 }
 
-/* Form and button UA reset scoped to @layer base so utilities and legacy CSS always win. */
 @layer base {
   button,
   input,

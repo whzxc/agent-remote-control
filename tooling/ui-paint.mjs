@@ -1,4 +1,3 @@
-// Values may combine tokens with structural CSS syntax. A fallback must obey the same rule.
 export function tokenPaint(value, property) {
   let text = value.replace(/\/\*[\s\S]*?\*\//g, '').trim();
   for (let index = text.indexOf('var('); index >= 0; index = text.indexOf('var(')) {
@@ -11,11 +10,9 @@ export function tokenPaint(value, property) {
     text = text.slice(0, index) + ' TOKEN ' + text.slice(end);
   }
   if (/[#"']/.test(text) || /(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\s*\(/i.test(text)) return false;
-  // Percentages in color-mix are blending weights, not authored colors or dimensions.
   const mix = /color-mix\s*\(/i.test(text);
   text = text.replace(/color-mix\s*\(\s*in\s+(?:srgb|oklab|oklch)\s*,/g, '(');
   if (mix) text = text.replace(/\b\d+(?:\.\d+)?%/g, '');
-
 
   return text.replace(/\b(?:TOKEN|inherit|currentColor|transparent|none|normal|solid|dashed|dotted|double|inset|outset|bold|bolder|lighter|italic|oblique|tabular-nums|lining-nums|proportional-nums|small-caps|uppercase|lowercase|capitalize|underline|line-through|overline|auto)\b/gi, '')
     .replace(/(?<![\w.])0(?![\w.])/g, '').replace(/[\s(),/+*-]/g, '') === '';

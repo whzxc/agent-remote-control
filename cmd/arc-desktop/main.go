@@ -24,7 +24,6 @@ const (
 )
 
 var (
-	// Packaging sets these for a development build with its own bundle identity.
 	bundleID   = productionID
 	appName    = productName
 	linkScheme = productionScheme
@@ -37,7 +36,7 @@ type DesktopService struct {
 	ctx            context.Context
 	core           *core.DesktopClient
 	closing        atomic.Bool
-	window         *mygo.Window // main thread
+	window         *mygo.Window
 	ready          bool
 	pending        *desktopMessage
 	opened         bool
@@ -164,7 +163,6 @@ type appLifecycle interface {
 }
 
 func registerDesktopLifecycle(app appLifecycle, service *DesktopService, show func(*desktopMessage)) {
-	// Keep the tray/background Desktop alive after retiring an idle hidden window.
 	app.OnWindowAllClosed(func() {})
 	app.OnBeforeQuit(func(*mygo.QuitEvent) { service.quitting = true })
 	app.OnQuitCanceled(func() { service.quitting = false })

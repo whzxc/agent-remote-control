@@ -5,8 +5,6 @@ const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const text = (value: unknown) => typeof value === 'string' ? value : undefined;
 
-// Native keeps normalized quota windows for scheduling. Display-only
-// fields come from the original usage response, shared by every frontend surface.
 export function presentSubscription(provider: ProviderSnapshot): ProviderSnapshot {
   const raw = object(provider.rawUsage);
   let plan: string | undefined;
@@ -42,7 +40,6 @@ export function presentSubscription(provider: ProviderSnapshot): ProviderSnapsho
     plan=text(object(status.userTier).name) ?? text(object(object(status.planStatus).planInfo).planName)
       ?? text(object(remote.paidTier).name) ?? text(object(remote.currentTier).name);
   } else if (provider.agentId === 'grok') {
-    // The official CLI enriches billing with its explicit remote-settings tier.
     plan = text(raw.subscriptionTier) ?? text(raw.subscription_tier);
   } else if (provider.agentId === 'kimi') {
     plan = text(object(object(raw.user).membership).level);

@@ -96,8 +96,6 @@ func nativeDispatchLifecycle(row object, incoming any) (string, any) {
 	return string(state), prior.checkpoint()
 }
 
-// The observation path reads native state without resuming a thread or acquiring
-// its writer. Historical reconciliation can use an unattached turn snapshot.
 func readCodexObservation(ctx context.Context, s *service, thread string, selected *string, historical bool, issueTokens bool) (object, error) {
 	request := func(method string, params object) (any, error) {
 		if historical {
@@ -241,7 +239,6 @@ func codexObservationPending(s *service, thread string, turns []any) ([]object, 
 	if err != nil || binding["transport"] != "local-daemon" {
 		return pending, err
 	}
-	// The app server exposes async questions on turn items rather than as RPC callbacks.
 	pending = slices.DeleteFunc(pending, func(row object) bool { return row["method"] == codexAsyncQuestion })
 	for _, row := range codexAsyncQuestions(thread, turns) {
 		desktopInteractionHandle(row, text(s.metadata, "instance"))

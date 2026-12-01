@@ -53,7 +53,6 @@ function stadium(width: number, r: number) {
 function CapsuleRing({ width, readings = [], used = false }: {
   width: number; readings?: readonly AgentIconReading[]; used?: boolean;
 }) {
-  // The pace trace stays on the idle ring and in the panel; on a straight run it reads as an underline.
   const ring = stadium(width, radius);
   const ranges = ({ 1: [[0, 360]], 2: [[-8, -172], [8, 172]], 3: [[8, 112], [128, 232], [248, 352]] } as
     Record<number, number[][]>)[readings.length];

@@ -54,7 +54,6 @@ func RunFixture(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	return exitResult(stderr, runFixtureService(ctx, mode, stdin, stdout))
 }
 
-// The fixture binds a loopback listener without detached providers or a Desktop.
 func runFixtureService(parent context.Context, mode string, stdin io.Reader, stdout io.Writer) error {
 	ctx, stop := context.WithCancel(parent)
 	defer stop()
@@ -129,7 +128,6 @@ func runFixtureService(parent context.Context, mode string, stdin io.Reader, std
 	if err := s.start(ctx); err != nil {
 		return err
 	}
-	// Reconnecting a fixture must not dispatch through a partially restored index.
 	if os.Getenv("ARC_FIXTURE_INDEX_GATE") == "" {
 		select {
 		case <-ctx.Done():

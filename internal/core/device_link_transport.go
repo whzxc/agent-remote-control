@@ -235,7 +235,6 @@ func (peer *devicePeerListener) accept(ctx context.Context, conn net.Conn, relea
 					return
 				}
 				defer release()
-				// Keep admission active while HTTP/2 writes the final buffered bytes.
 				defer http.NewResponseController(w).Flush()
 			}
 			peer.serve(w, r, fingerprint, publicKey)

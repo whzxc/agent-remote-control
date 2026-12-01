@@ -54,8 +54,6 @@ func (cost *runtimeCost) wake(reason string) {
 	panic("Unknown runtime cost reason " + reason)
 }
 
-// The context carries attribution into synchronous calls and child goroutines.
-// Entering the same owner again leaves the enclosing pass in effect.
 func withRuntimeCost(ctx context.Context, owner, reason string) context.Context {
 	scope, ok := ctx.Value(runtimeCostKey{}).(runtimeCostContext)
 	if !ok {
@@ -172,13 +170,11 @@ func observeRuntimeFileCost(event fileCost) {
 		switch filepath.Base(event.Path) {
 		case "index.json":
 			if event.Path == accountIndexPath() {
-				// The account index publishes its pass and scan size through the work observer.
 				cost = runtimeCosts.counter("accounts")
 			}
 		default:
 			if filepath.Ext(event.Path) == ".json" && filepath.Dir(event.Path) == notificationOwnerPath() {
 				cost = runtimeCosts.counter("notificationObserver")
-				// Notification selection counts visited bindings through the work observer.
 				event.Rows = 0
 			}
 		}

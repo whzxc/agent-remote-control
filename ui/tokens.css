@@ -3,7 +3,6 @@
 @import "tailwindcss/utilities.css";
 @import "../design/tokens.css";
 @source "./components";
-/* Runtime-only tokens. Design tokens come from design/tokens.css. */
 :root {
   color-scheme: light dark;
   --space-1: 4px;
@@ -29,7 +28,6 @@
   --brand-agent-end: #5c7cff;
   --topology-error: #ff4967;
 }
-/* Host colors remain semantic; shared controls use the same Connector tokens. */
 :root[data-surface="mcp"] {
   --canvas: var(--color-background-primary, var(--surface));
   --surface: var(--color-background-secondary, light-dark(#ffffff, #16161a));
@@ -40,7 +38,6 @@
   --border: var(--color-border-primary, light-dark(#e2e2e8, #282832));
 }
 
-/* The theme color preference tints the topology's Agent side, not the design accent. */
 :root {
   --topology-source: var(--theme-source, var(--action));
   --topology-agent: var(--theme-agent);

@@ -100,7 +100,7 @@ func newIngressOAuth(dir string, bridge *gatewayBridge) (*ingressOAuth, error) {
 }
 
 func (oauth *ingressOAuth) persist() error {
-	// Rust converts Stored to a serde_json::Value before persisting it.
+	// Why: Legacy Rust serde_json::Value persists OAuth store objects with sorted keys.
 	var value object
 	if err := canonjson.Unmarshal([]byte(wire(oauth.stored)), &value); err != nil {
 		return err

@@ -1,6 +1,5 @@
 export type ClipboardReplacement = { start: number; end: number; value: string };
 
-// Positions identify selected stand-ins without changing matching ordinary text.
 function buildClipboardText(text: string, replacements: readonly ClipboardReplacement[]): string {
   let result = '', cursor = 0;
   for (const replacement of [...replacements].sort((a, b) => a.start - b.start)) {
@@ -57,7 +56,6 @@ function onCopy(event: ClipboardEvent) {
   event.preventDefault();
 }
 
-// Raw values stay in memory. One document handler also handles copies starting in ordinary text.
 export function registerSensitiveCopy(node: HTMLElement, value: string) {
   if (!values.size) node.ownerDocument.addEventListener('copy', onCopy);
   values.set(node, value);

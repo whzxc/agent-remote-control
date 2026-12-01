@@ -32,7 +32,6 @@ const (
 	rpcPrivateDesktop rpcRole = "desktop-private-app-server"
 )
 
-// The Agent lane supplies verified detached-host identity and lifecycle hooks.
 type rpcHost struct {
 	socket, startedAt, processStart string
 	pid                             int

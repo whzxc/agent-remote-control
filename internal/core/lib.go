@@ -215,7 +215,6 @@ func saveBytes(path string, data []byte) error {
 	return nil
 }
 
-// readProtocolLine includes the newline in the byte budget and accepts a final partial line at EOF.
 func readProtocolLine(input *bufio.Reader, limit int) ([]byte, error) {
 	var line []byte
 	for {

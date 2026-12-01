@@ -18,7 +18,7 @@ export default function TaskQueuedMessages({ queue, agent }: { agent: string; qu
       {row.controlSource ? <RelayRoute source={row.controlSource} agent={agent} tone="warning" label={t("relay.queued")} /> : <div className="relay-local-route"><Icon icon={UserRound} size={13} /><strong>{t("relay.prompt")}</strong><span className="relay-route-label" data-tone="warning">{t("relay.queued")}</span></div>}<p>{row.text ?? row.preview}</p><span>{t(`detail.queueState.${row.state}`)}</span>
       {!!row.error && <p role="alert">{taskErrorText(row.error, "detail.queueDeliveryFailed")}</p>}
     </article>)}
-    {/* A revoked local panel identity is not an error in every observed task. */}
+    {}
     {queue.error && !/\bSOURCE_REVOKED\b/.test(queue.error) && <p className="task-queue-error" role="alert">{taskErrorText(queue.error, "detail.queueReadFailed")}</p>}
   </>;
 }

@@ -56,7 +56,7 @@ func navigationDecision(block *cocoaDecisionBlock, policy int) {
 	call(block, policy)
 }
 
-var sourceViewCallbacks = map[objc.ID]*nativeSourceView{} // AppKit thread
+var sourceViewCallbacks = map[objc.ID]*nativeSourceView{}
 var sourceDelegateClass = sync.OnceValues(func() (objc.Class, error) {
 	method := func(name string, f any) objc.MethodDef { return objc.MethodDef{Cmd: objc.RegisterName(name), Fn: f} }
 	return objc.RegisterClass("ARCSourceWebViewDelegate", objc.GetClass("NSObject"), nil, nil, []objc.MethodDef{
@@ -127,7 +127,7 @@ func createSourceView(host *mygo.Window, id string, safari bool) (*nativeSourceV
 	sourceViewCallbacks[delegate] = view
 	web.Send(objc.RegisterName("setNavigationDelegate:"), delegate)
 	web.Send(objc.RegisterName("setUIDelegate:"), delegate)
-	web.Send(objc.RegisterName("setAutoresizingMask:"), uint(2|16)) // NSViewWidthSizable | NSViewHeightSizable
+	web.Send(objc.RegisterName("setAutoresizingMask:"), uint(2|16))
 	if safari {
 		web.Send(objc.RegisterName("setCustomUserAgent:"), nsString(sourceSafariUA))
 	}

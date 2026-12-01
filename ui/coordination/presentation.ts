@@ -4,7 +4,6 @@ import type { Attention, BoardRecord, JournalEvent } from './model';
 
 export type Tone = 'neutral' | 'success' | 'warning' | 'danger' | 'accent';
 
-/** Leading glyph and tone for one current-attention row. */
 export function attentionLook(item: Attention): { icon: LucideIcon; tone: Tone } {
   if (item.kind === 'task') return item.state === 'needsYou' ? { icon: MessageCircleQuestion, tone: 'warning' } : item.state === 'failed' ? { icon: CircleX, tone: 'danger' } : { icon: CirclePause, tone: 'warning' };
   if (item.kind === 'connection') return item.notification ? { icon: BellOff, tone: 'warning' } : { icon: Unplug, tone: 'danger' };
@@ -32,7 +31,6 @@ export function eventTone(event: JournalEvent): Tone {
   return stateTone(event.status);
 }
 
-/** Estimated durations are owner estimates; render them in the largest readable unit. */
 export function duration(seconds: number, locale: Locale) {
   const unit = (value: number, name: 'second' | 'minute' | 'hour') => new Intl.NumberFormat(locale, { style: 'unit', unit: name, unitDisplay: 'short', maximumFractionDigits: 1 }).format(value);
   if (seconds < 60) return unit(seconds, 'second');

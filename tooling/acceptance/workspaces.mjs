@@ -1,4 +1,3 @@
-/** Browser-only checks for workspace placement, switching, and outside-click dismissal. */
 export async function verifyWorkspace(page, fixture, messages, width, height) {
   const panel = page.locator('.layer-panel');
   if (!await panel.count()) return;
@@ -35,7 +34,6 @@ export async function verifyWorkspace(page, fixture, messages, width, height) {
     await page.locator('.settings-page').waitFor();
   }
   if (fixture.page === 'settings' && !fixture.settingsExperimental || fixture.page === 'relay-hosting') {
-    // A fixture-only native target in the viewport margin makes click consumption observable.
     await page.evaluate(() => {
       const target = document.createElement('button');
       target.textContent = 'Outside pointer target';

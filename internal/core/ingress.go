@@ -14,7 +14,7 @@ import (
 	"github.com/whzxc/agent-remote-control/internal/platform"
 )
 
-var networkGateways sync.Map // *gatewayOwner -> *ingressGateway
+var networkGateways sync.Map
 
 type ingressGateway struct {
 	ctx     context.Context

@@ -233,8 +233,7 @@ func validator(scope, name string, schema any) (*jsonschema.Schema, error) {
 	}
 	compiler := jsonschema.NewCompiler()
 	compiler.DefaultDraft(jsonschema.Draft7)
-	// Rust jsonschema treats uuid as an unknown format in Draft 7. Patterns
-	// and the operation's own identity checks still enforce required UUIDs.
+	// Why: Legacy Rust jsonschema treats Draft 7 "uuid" as an unknown format; schema patterns and op checks enforce required UUIDs.
 	if draft := text(schema, "$schema"); draft == "" || strings.Contains(draft, "draft-07") {
 		compiler.RegisterFormat(&jsonschema.Format{Name: "uuid", Validate: func(any) error { return nil }})
 	}

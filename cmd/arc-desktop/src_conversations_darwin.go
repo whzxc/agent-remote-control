@@ -15,7 +15,6 @@ import (
 type sourceState struct {
 	mutation sync.Mutex
 	jobs     sourceJobs
-	// AppKit owns the native views and per-store operations.
 	views    map[string]*sourceContainer
 	clearing map[string]*sourceRemoval
 	imports  map[string]<-chan struct{}

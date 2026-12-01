@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-// Compare preparations use the same fixture data and public controls as accept:ui.
 const prepared = {
   'hosting-home': { scenario: 'relay-hosting-light', closeHosting: true },
   'hosting-deploy': { scenario: 'relay-hosting-light', openDeployment: true },
@@ -113,7 +112,6 @@ export default {
         await page.locator('.request-entry').getByRole('button', { name: '打开', exact: true }).waitFor();
       }
       if (preparation?.task) {
-        // Scope panel rows so an identically named topology bubble cannot win.
         const host = scenario === 'approval' ? page : page.locator('.agent-overview-layer');
         await host.getByRole('button', { name: preparation.task, exact: true }).press('Enter');
         await page.locator('.task-detail-layer').waitFor();
@@ -124,7 +122,6 @@ export default {
         const messages = JSON.parse(readFileSync(new URL('./ui/locales/zh-CN.json', import.meta.url), 'utf8'));
         await page.getByRole('button', { name: messages['center.open'], exact: true }).click();
         await page.getByRole('radio', { name: 'AX', exact: true }).click();
-        // AX counts load asynchronously; SingleChoice may expose pills or a dropdown.
         await page.getByText(messages['center.ax.open'].replace('{count}', '5'), { exact: true }).filter({ visible: true }).first().waitFor();
         await page.evaluate(() => document.fonts.ready);
         const dropdown = page.getByRole('combobox', { name: messages['center.ax.filter'], exact: true });

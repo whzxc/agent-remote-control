@@ -6,8 +6,6 @@ export interface ToolCatalog {
   tools: { name: string; description: string; via: "query" | "act"; group: string; presets: string[]; requires: string[]; tier?: "default" | "advanced"; conditional?: boolean; available?: boolean }[];
 }
 
-// Only an explicit selection/save of a changed policy invokes normalization.
-// Existing allowlists remain exact snapshots, including across catalog upgrades.
 export function normalizeSelection(names: readonly string[], catalog: ToolCatalog): string[] {
   const selected = new Set([...names, ...catalog.required]);
   let changed = true;

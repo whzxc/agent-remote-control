@@ -77,7 +77,6 @@ func validatePrivateAuthority(ctx context.Context, value any) error {
 
 func (p *inProcess) validateDelivery(ctx context.Context, request frontDoorRequest) error {
 	if str(request.Operation) == "Mcp" && obj(field(request.Context.Authority, "Ingress")) != nil {
-		// The forwarded ingress is resolved and checked against its admitted source in dispatch.
 		return nil
 	}
 	return validatePrivateAuthority(ctx, request.Context.Authority)

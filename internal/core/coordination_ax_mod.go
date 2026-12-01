@@ -46,7 +46,6 @@ func withAXStore[T any](work func(*axStore) (T, error)) (T, error) {
 		axResident.stamp, err = readStamp(path)
 	}
 	if err != nil {
-		// Reload the last durable snapshot after a rejected or failed mutation.
 		axResident.store = nil
 	}
 	return result, err

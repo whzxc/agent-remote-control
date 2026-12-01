@@ -23,7 +23,6 @@ export function route(path: string): { id: string; path: string } | null {
   if (!match) return null;
   return { id: match[2], path: `${match[1] || ''}${match[3] || (match[1] ? '' : '/')}` };
 }
-// Hop-by-hop fields are never replayed over another HTTP connection.
 export function headers(input: Headers): [string, string][] {
   const connection = (input.get('connection') || '').toLowerCase().split(',').map(s => s.trim());
   return [...input].filter(([k]) => !['connection', 'upgrade', 'keep-alive', 'transfer-encoding', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailer', ...connection].includes(k));
@@ -40,7 +39,6 @@ export default {
       const id = crypto.randomUUID();
       const forwarded = new Request(request);
       forwarded.headers.set('x-arc-request-id', id);
-      // Explicit RPC cancellation also covers response bodies awaiting their next SSE event.
       request.signal.addEventListener('abort', () => ctx.waitUntil(instance.cancelRequest(id)), { once: true });
       return await instance.fetch(forwarded);
     } catch (e) { return e instanceof Response ? e : json({ error: 'Relay request failed' }, 500); }
@@ -49,7 +47,7 @@ export default {
 
 export class Registry extends DurableObject<Env> {
   serialized(action: () => Promise<Response>): Promise<Response> {
-    // Authentication errors are responses, not failed concurrency gates (which reset a DO).
+    // Why: Throwing inside Cloudflare Durable Object blockConcurrencyWhile resets the DO; return HTTP error responses instead.
     return this.ctx.blockConcurrencyWhile(async () => {
       try { return await action(); }
       catch (e) { return e instanceof Response ? e : json({ error: 'Invalid relay request' }, 400); }
@@ -91,7 +89,6 @@ export class Registry extends DurableObject<Env> {
         const input = JSON.parse(payload);
         const admin = publicKey === this.env.MANAGEMENT_PUBLIC_KEY;
         if (await this.ctx.storage.get('deleted')) {
-          // The owner may retry deletion after a lost reply; no data-plane route reopens.
           return admin && input.op === 'delete' && !connecting ? json({ deleted: true }) : json({ error: 'Relay deleted' }, 410);
         }
         const ownId = await digest(keyBytes);
@@ -148,7 +145,6 @@ export class Registry extends DurableObject<Env> {
             return json({ token });
           }
           case 'delete': {
-            // Tombstone first; even interrupted cleanup cannot reopen any public address.
             await this.ctx.storage.put('deleted', true);
             const members = await this.ctx.storage.list<Member>({ prefix: 'member:' });
             await Promise.all([...members.values()].map(m => this.remove(m, true)));
@@ -207,7 +203,7 @@ export class Instance extends DurableObject<Env> {
   pending = new Map<string, Pending>();
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    // Idle connections need no JS timers and survive eviction with their attachments.
+    // Why: Cloudflare WebSocket Hibernation auto-responds to pings without waking JS timers and retains attachments across eviction.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
   async fetch(request: Request): Promise<Response> {
@@ -249,7 +245,6 @@ export class Instance extends DurableObject<Env> {
     request.signal.addEventListener('abort', () => this.finish(id, 'Client disconnected'), { once: true });
     ws.send(JSON.stringify({ type: 'request', id, method: request.method, path: target.path + url.search, headers: headers(request.headers).filter(([key]) => key !== 'x-arc-request-id') }));
     void this.upload(id, request).catch(() => this.finish(id, 'Request stream interrupted', 502));
-    // An in-flight HTTP stream keeps this object active; only idle sockets hibernate.
     return result;
   }
   async upload(id: string, request: Request) {

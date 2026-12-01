@@ -3,7 +3,6 @@ import type { AgentActivitySession, AgentActivitySnapshot, AgentInteraction } fr
 import { taskHierarchy } from './taskHierarchy.ts';
 import { filePathParts } from '../lib/projectPath.ts';
 
-// Activity events describe current observations; absence is not a terminal result.
 export function mergeActivity(current: AgentActivitySnapshot | undefined, next: AgentActivitySnapshot) {
   return current && Date.parse(next.observedAt) < Date.parse(current.observedAt) ? current : next;
 }
@@ -51,7 +50,6 @@ export function agentPanelSelection(current: AgentPanelSelection, action: AgentP
   if (action.type === "toggle" && !current?.platform && current?.agent === action.agent) return { ...current, closing: true };
   return { agent: action.agent, ...(action.type === "task" ? { session: action.session } : {}) };
 }
-// Freeze the start order on first observation; changing phases/headlines never moves a task.
 export function trackActivity(previous: readonly TrackedActivity[], sessions: readonly AgentActivitySession[], now: number, pinnedId?: string): TrackedActivity[] {
   const old = new Map(previous.map(s => [s.id, s]));
   const live = new Set(sessions.map(s => s.id));
@@ -78,7 +76,6 @@ export function permissionResponse(interaction: AgentInteraction, decision: "all
   if (op === "codex_respond") return { op, args: { ...args, result: { decision: decision === "allow" ? "accept" : "decline" } } };
   if (args.agent === "pi") return { op, args: { ...args, confirmed: decision === "allow" } };
   const options = Array.isArray(interaction.options) ? interaction.options as { kind?: string; optionId?: string }[] : [];
-  // Never silently grant a persistent permission for an Allow click.
   const option = options.find(o => o.kind === (decision === "allow" ? "allow_once" : "reject_once"));
   if (option?.optionId) return { op, args: { ...args, optionId: option.optionId } };
   if (decision === "deny") return { op, args: { ...args, cancelled: true } };

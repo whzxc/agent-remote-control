@@ -35,8 +35,7 @@ func SignalVerifiedTree(pid int, expectedStart string, _ bool) {
 		return
 	}
 
-	// A parent PID in the snapshot can refer to an older process. Also
-	// exclude any PID reused between the snapshot and opening its handle.
+	// Why: Windows aggressively reuses PIDs; verify childStart > parentStart and <= snapshot cutoff to avoid signaling reused PIDs.
 	var cutoff windows.Filetime
 	windows.GetSystemTimePreciseAsFileTime(&cutoff)
 	children := processChildren()

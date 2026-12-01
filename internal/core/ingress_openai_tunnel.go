@@ -363,6 +363,7 @@ func startOpenAITunnel(ctx context.Context, i *networkIngress, config object) er
 			codex = installed
 		}
 	}
+	// Why: OpenAI tunnel-client defaults to a 10m forwarding TTL that MCP progress does not extend; 31m covers ARC's 30m wait ceiling.
 	cmd = officialTunnelCommand(context.Background(), binary, "run", "--profile", "arc", "--profile-dir", directory,
 		"--health.url-file", filepath.Join(directory, "health.url"), "--mcp.connection-max-ttl", "31m")
 	proxy.apply(cmd)

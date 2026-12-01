@@ -21,8 +21,6 @@ func notificationEnvironmentUpdate(payload object) bool {
 		strings.HasSuffix(text, "\n</environment_context>") && strings.Count(text, "</environment_context>") == 1
 }
 
-// A supplies the canonical native rollout text. A partial or invalid history
-// cannot establish provenance.
 func notificationContinuationEvidence(thread object, previous string, next object, history string) (object, error) {
 	if next == nil {
 		return nil, nil

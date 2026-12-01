@@ -1,4 +1,3 @@
-// Stand-ins preserve email separators and whitespace, never the underlying identity.
 export function maskSensitive(value: string, bullets = false): string {
   let hash = 7;
   return Array.from(value, char => {
@@ -11,7 +10,6 @@ export function maskSensitive(value: string, bullets = false): string {
   }).join('');
 }
 
-// Match only known identity fields and email addresses within surrounding prose.
 export function sensitiveParts(text: string, values: readonly string[] = []): { text: string; sensitive: boolean }[] {
   const names = [...new Set(values.filter(Boolean))].sort((a, b) => b.length - a.length);
   const escaped = names.map(value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));

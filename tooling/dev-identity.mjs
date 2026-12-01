@@ -33,7 +33,6 @@ export function developmentConfig(env = process.env) {
 export function developmentEnvironment(home, env = process.env) {
   if (!path.isAbsolute(home) || !path.basename(home).startsWith('arc-godev-home')) throw new Error('Use an absolute arc-godev-home directory.');
   const result = { ...env, ARC_STATE_DIR: path.join(home, 'state'), ARC_MYGO_DEV_HOME: home };
-  // Only the development app and its children see this home.
   if (process.platform === 'win32') Object.assign(result, { USERPROFILE: home, LOCALAPPDATA: path.join(home, 'AppData/Local'), APPDATA: path.join(home, 'AppData/Roaming') });
   else result.HOME = home;
   delete result.CODEX_HOME;

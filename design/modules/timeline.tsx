@@ -99,7 +99,6 @@ export type RelayStep = { kind: 'thought' | 'say' | 'tools' | 'edit' | 'failed' 
 type RelayParty = { name: string; brand: "claude" | "codex" };
 const { source, agent } = relayParties;
 
-/** Directional address shared by relay messages, replies, requests and the task header. */
 export function RelayRoute({ from = source, to = agent, label, time, tone }: {
   from?: RelayParty; to?: RelayParty; label?: string; time?: string; tone?: "warning" | "danger" | "success";
 }) {
@@ -128,7 +127,6 @@ export function RelayRoute({ from = source, to = agent, label, time, tone }: {
   );
 }
 
-/** A controller instruction with a directional route. */
 export function RelayMessage({ kind = "followup", text = relayTurns.second.prompt, time = relayTurns.second.time }: {
   kind?: RelayKind; text?: string; time?: string;
 }) {
@@ -163,7 +161,6 @@ const stepIcon: Record<RelayStep["kind"], [string, string]> = {
   answered: ["shield-check", "bg-success/15 text-success"],
 };
 
-/** One executor row on the work rail: thought, narration, tool, edit, failure, live work or request. */
 export function TimelineStep({ step }: { step: RelayStep }) {
   const [icon, paint] = stepIcon[step.kind];
   const live = step.kind === "live" || step.kind === "thinking";
@@ -242,7 +239,6 @@ export function TimelineStep({ step }: { step: RelayStep }) {
   );
 }
 
-/** The executor's work stream between a relay message and its reply. */
 export function TimelineRail({ steps, status, live = false }: {
   steps: readonly RelayStep[]; status?: string; live?: boolean;
 }) {
@@ -265,7 +261,6 @@ export function TimelineRail({ steps, status, live = false }: {
   );
 }
 
-/** Completed or failed work collapses to duration and counts; opening it reveals the rail. */
 export function TimelineFold({ failed = false, expanded = false }: { failed?: boolean; expanded?: boolean }) {
   return (
     <button aria-expanded={expanded} className={`flex w-fit items-center gap-2 rounded-full border px-[10px] py-1 text-meta leading-4 ${
@@ -295,7 +290,6 @@ function RelayChanges() {
   );
 }
 
-/** The executor's final reply, addressed back to the controller. */
 export function RelayReply() {
   return (
     <article className="relative overflow-hidden rounded-card border border-border bg-surface p-4 shadow-sm">
@@ -323,7 +317,6 @@ export function RelayReply() {
   );
 }
 
-/** A request travels back to the controller unless someone answers it here first. */
 export function RelayRequest() {
   return (
     <article className="flex flex-col gap-3 overflow-hidden rounded-card border border-warning/35 bg-surface-subtle/75 p-3">
@@ -339,7 +332,6 @@ export function RelayRequest() {
   );
 }
 
-/** Turn failure stays in the turn and keeps the failed command one click away. */
 export function RelayFailure() {
   return (
     <article className="flex flex-col gap-3 overflow-hidden rounded-card border border-danger/40 bg-surface p-4 shadow-sm">
@@ -357,7 +349,6 @@ export function RelayFailure() {
   );
 }
 
-/** Live plan pinned to the panel footer while a turn runs; it expands upward. */
 export function TimelinePlanDock({ expanded = false }: { expanded?: boolean }) {
   const plan = relayPlan;
   return (
@@ -392,7 +383,6 @@ export function TimelinePlanDock({ expanded = false }: { expanded?: boolean }) {
   );
 }
 
-/** Earlier turns collapse to one row: route, outcome and duration. */
 export function TimelineEarlierTurn({ state = "done", turn = relayCopy.turn }: { state?: "done" | "failed" | "interrupted"; turn?: string } = {}) {
   const outcome = {
     done: { icon: "circle-check", color: "text-success", result: relayTurns.first.result },
@@ -422,7 +412,6 @@ export function TimelineEarlierTurn({ state = "done", turn = relayCopy.turn }: {
 }
 
 const s = relaySteps;
-/** Task detail: relay header, flat work rail and directional messages. */
 export function HandbackStatus({ state }: { state: "running" | "held" | "returned" }) {
   return <>
     <Tag form="ownership" icon="monitor">{state === "running" ? "窗口已关闭，任务仍在运行" :

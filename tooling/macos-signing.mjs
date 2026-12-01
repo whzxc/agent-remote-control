@@ -3,11 +3,10 @@ import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// Public certificate fingerprint, never a private key or a keychain-selected identity.
+// Why: Pinned public certificate SHA-1 fingerprint prevents keychain auto-selection or ad-hoc fallback in production macOS builds.
 const releaseCertificate = 'DCE238666578502CF7DE81A7B4D5E835A186BC60';
 const releaseCertificateName = 'Local Connector Self Signed';
 
-// Never let the bundler select an identity from the keychain automatically.
 function isDeveloperId(identity) {
   return /^Developer ID Application: .+ \([A-Z0-9]{10}\)$/.test(identity);
 }
@@ -16,7 +15,7 @@ export function macosSigningIdentity(env, { release = false } = {}) {
   if (process.platform === 'darwin' && release) {
     const requested = env.APPLE_SIGNING_IDENTITY?.trim();
     if (requested && requested !== releaseCertificateName && requested.toUpperCase() !== releaseCertificate) {
-      throw new Error('Production macOS builds must use the fixed personal self-signed certificate. Ad-hoc signatures and other Teams are not allowed. See docs/dev/release.md.');
+      throw new Error('Production macOS builds must use the fixed personal self-signed certificate. Ad-hoc signatures and other Teams are not allowed.');
     }
     const identities = execFileSync('security', ['find-identity', '-p', 'codesigning'], {
       encoding: 'utf8', timeout: 3000, killSignal: 'SIGKILL',

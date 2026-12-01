@@ -120,8 +120,7 @@ func deliverFileEvents(stream, _ uintptr, count int, paths **byte, flags *uint32
 	}
 }
 
-// FileWatcher uses one recursive FSEvents stream for all roots. A kqueue
-// directory watch opens every entry, which ties descriptor usage to history size.
+// Why: macOS kqueue opens one file descriptor per watched directory entry; a single recursive FSEvents stream avoids FD exhaustion.
 type FileWatcher struct {
 	Events chan fsnotify.Event
 	Errors chan error
@@ -194,8 +193,6 @@ func (w *FileWatcher) updateRoots() error {
 		return err
 	}
 	if w.stream != 0 {
-		// The replacement starts before flushing the old stream. Any events
-		// in the overlap are harmless because Core deduplicates changed paths.
 		w.api.streamFlush(w.stream)
 		w.dispose(w.stream, true)
 	}

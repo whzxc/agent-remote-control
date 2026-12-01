@@ -9,7 +9,6 @@ export interface AccountNodeActions {
   open: (side: -1 | 1, platform: string, sourceId?: string) => void;
 }
 
-// Source IDs identify connector instances on the left wing; right-wing Agents are single-node executors.
 export function accountViews(views: NodeView[], side: -1 | 1, mode: 'tree' | 'flat', actions: AccountNodeActions): NodeView[] {
   if (side !== -1) return views;
   const groups = new Map<string, NodeView[]>();

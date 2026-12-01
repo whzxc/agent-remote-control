@@ -8,7 +8,6 @@ export interface PortraitGeometry {
 export const portraitInset = 74;
 export const portraitMobileBreakpoint = 520;
 
-// Portrait owns node rows and inward columns. Configuration order and account identity remain upstream.
 export function solvePortrait(sc: Scene, p: Params = DEFAULTS, drag: Drag | null = null): Layout {
   const { vw, vh } = sc;
   const mobile = vw <= portraitMobileBreakpoint;
@@ -35,7 +34,6 @@ export function solvePortrait(sc: Scene, p: Params = DEFAULTS, drag: Drag | null
   const gaps = Math.max(0, sourceCount - 1) + Math.max(0, agentCount - 1);
   const minimum = sc.left.reduce((h, root) => h + rowHeight(root, -1), 0)
     + right.reduce((h, root) => h + rowHeight(root, 1), 0) + gaps * p.rowGap;
-  // Spend spare height on the rails before sibling groups need to fold.
   const spare = Math.max(0, vh - 2 * portraitInset - hubClearance - agentHubClearance - minimum);
   const sourceHubWeight = sourceCount ? 0.75 : 0;
   const agentHubWeight = agentCount ? 0.75 : 0;

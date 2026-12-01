@@ -164,7 +164,6 @@ export default function Topology({ left: localLeft, right: localRight, tasks = n
   }, []);
   const changeHover = useCallback((next: typeof hover) => {
     setHover(next);
-    // Pointer departure must also clear focus left behind by a pointer click.
     setFocus(null);
   }, []);
   const updateActionPointer = useCallback(() => {
@@ -178,7 +177,6 @@ export default function Topology({ left: localLeft, right: localRight, tasks = n
     pointerActionOwner.current = owner;
     revealActions(owner);
   }, [revealActions, updateHubZone]);
-  // Transition blur clears highlights while its requested focus restoration waits.
   const clearInteraction = useCallback(() => {
     actionPointer.current = null; pointerActionOwner.current = null;
     setHover(null); setFocus(null); setRevealed(null); setHubInteraction(undefined);
@@ -241,7 +239,6 @@ export default function Topology({ left: localLeft, right: localRight, tasks = n
   const groupedLeft = compactTree(left, compacted.left, -1, expandedGroups, groupNode);
   const groupedRight = compactTree(right, compacted.right, 1, expandedGroups, groupNode);
   const nodes = [...flatten(groupedLeft, -1), ...flatten(groupedRight, 1)];
-  // Expanded capsules stay mounted as focus-return targets, outside the solver.
   const dormantGroups = groups.filter(g => expandedGroups.has(g.id)).map(g => ({ ...groupNode(g, (g.side === -1 ? fullNodes.filter(n => n.side === -1) : fullNodes.filter(n => n.side === 1)).filter(n => g.members.includes(n.id))), side: g.side, parent: g.parent }));
   useLayoutEffect(() => {
     const request = focusGroup.current;
@@ -258,8 +255,6 @@ export default function Topology({ left: localLeft, right: localRight, tasks = n
   latest.current = { nodes, fullNodes, allNodes, left, right, groups, compacted, expandedGroups, lit, hover, focus, revealed, hubInteraction, panelKey, panelExpanded, reduced, params, guides, slow, onReorderNodes };
   useEffect(() => {
     if (!openedGroup) return;
-    // Decide after React capture and SVG target handlers have classified the
-    // event. A capture-listener microtask can run before those handlers.
     const outside = (event: globalThis.PointerEvent) => {
       if (!insidePointers.current.has(event) && latest.current.expandedGroups.has(openedGroup.id)) {
         pendingGroupFocus.current = null;
@@ -414,7 +409,6 @@ export default function Topology({ left: localLeft, right: localRight, tasks = n
       if (!same(measured.left, portraitPlanRef.current.left) || !same(measured.right, portraitPlanRef.current.right)) setPortraitPlan(measured);
     }
     const result = compactLayout(sc, plan, expandedGroups, params, orientation.current);
-    // Only configuration parents retain an actionable child bracket while folded.
     for (const wing of result.wings) for (const node of wing.nodes) {
       if (node.arc) continue;
       const full = latest.current.fullNodes.find(n => n.side === wing.side && n.id === node.id);
@@ -452,7 +446,6 @@ export default function Topology({ left: localLeft, right: localRight, tasks = n
     animator.current.setTargets(layout.current, d?.active ? d : null, membership);
     animator.current.appearance(latest.current.nodes);
     animator.current.highlight(latest.current.lit);
-    // Pins follow the pointer immediately; their neighbours continue springing.
     animator.current.step(0, !!latest.current.reduced);
     paint(); wake();
   }, [paint, wake, solveScene, boundary]);
@@ -487,8 +480,6 @@ export default function Topology({ left: localLeft, right: localRight, tasks = n
     drag.current = { kind, side, id, x: v.x, y: v.y, pointer: event.pointerId, startClientX: event.clientX, startClientY: event.clientY,
       grabX: event.clientX - origin.current.x - v.x, grabY: event.clientY - origin.current.y - v.y, order: candidates.map(n => n.id), active: false, control,
       initialOrder: candidates.map(n => n.id), target: button, slot: event.currentTarget, key };
-    // The check owns capture until its click threshold is exceeded. Retain the
-    // original grab point so handing over never jumps or loses the first move.
     if (!control) button.setPointerCapture(event.pointerId);
   };
   const moveDrag = (event: PointerEvent<HTMLDivElement>) => {
@@ -523,7 +514,7 @@ export default function Topology({ left: localLeft, right: localRight, tasks = n
     const selected = latest.current.nodes.find(n => n.selected && n.groupMember && latest.current.expandedGroups.has(n.groupMember));
     if (selected) insidePointers.current.add(event);
   }, panelFrame(rect) {
-    // DOMRect dimensions are prototype accessors, not enumerable own properties.
+    // Why: DOMRect dimensions are prototype getters, not enumerable own properties; copy fields explicitly.
     panel.current = rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null;
     paint();
   } }), [paint]);
@@ -547,8 +538,6 @@ export default function Topology({ left: localLeft, right: localRight, tasks = n
     if (top < container.scrollTop) container.scrollTop = Math.max(0, top);
     else if (bottom > container.scrollTop + container.clientHeight) container.scrollTop = bottom - container.clientHeight;
   }, [selectedKey, boundary]);
-  // Parent host refs attach after child layout effects. Initialize after the
-  // whole commit so the painter and viewport observer always mount together.
   useEffect(() => {
     if (!svg.current || !boundary.current || !graph.current) return;
     portraitPainter.current = new PortraitPainter(portraitSvg.current!, prefix, changeHover, markGroupPointer);
@@ -586,8 +575,6 @@ export default function Topology({ left: localLeft, right: localRight, tasks = n
       portraitPainter.current?.dispose(); portraitPainter.current = null;
     };
   }, [boundary, paint, prefix, target, changeHover, scheduleOrientation]);
-  // A new pointer sequence clears the previous drag's click guard, including
-  // controls that stop pointerdown before the draggable slot can receive it.
   return <div ref={graph} className="connection-graph topology-scene"
     onPointerLeave={event => {
       if (event.pointerType === 'touch') return;

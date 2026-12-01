@@ -176,8 +176,6 @@ func (p *inProcess) admit(ctx context.Context, request frontDoorRequest) (any, e
 	case result := <-finished:
 		return result.value, result.err
 	case <-wait.Done():
-		// The worker retains its admission until it stops. A read that is
-		// slow to observe cancellation cannot hold up the terminal reply.
 		select {
 		case result := <-finished:
 			return result.value, result.err
@@ -266,8 +264,6 @@ func (p *inProcess) produceSnapshots(wait context.Context, request frontDoorRequ
 			return err
 		}
 		if readPublication != nil {
-			// Take the change channel before consuming the corresponding
-			// value so a publication between these operations wakes us.
 			changedPublication = publicationChanges()
 			snapshot = readPublication()
 		} else {

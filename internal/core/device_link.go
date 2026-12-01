@@ -196,7 +196,7 @@ func newDeviceManager(ctx context.Context, directory string) (*deviceManager, er
 }
 
 func (m *deviceManager) persist(stored deviceStored) error {
-	// Rust persists via serde_json::to_value, which sorts every object.
+	// Why: Legacy Rust serde_json::to_value persists peers.json with sorted object keys.
 	var value any
 	if err := canonjson.Unmarshal([]byte(wire(stored)), &value); err != nil {
 		return err
@@ -723,7 +723,7 @@ func peerURL(raw string) string {
 	return u.String()
 }
 
-var deviceGateways sync.Map // *gatewayOwner -> *deviceManager
+var deviceGateways sync.Map
 
 func startDeviceGateway(ctx context.Context, owner *gatewayOwner) error {
 	m, err := newDeviceManager(ctx, filepath.Join(root(), "device-link"))

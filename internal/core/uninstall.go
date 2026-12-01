@@ -228,7 +228,6 @@ func runUninstall(ctx context.Context, purge bool) (object, error) {
 	for _, agent := range []string{".codex", ".claude"} {
 		paths = append(paths, filepath.Join(home, agent, "skills/arc-setup"))
 	}
-	// Keep state and the installed artifacts intact until each process owner confirms shutdown.
 	autostart, err := stopUninstallAutostart(ctx, home)
 	if err != nil {
 		return nil, err
@@ -266,8 +265,7 @@ func runUninstall(ctx context.Context, purge bool) (object, error) {
 			if err != nil {
 				return nil, err
 			}
-			// Core and arc-screen are executables inside this bundle. macOS
-			// attributes their Desktop-managed privacy requests to the app.
+			// Why: macOS TCC attributes privacy requests from bundled Core and arc-screen binaries to the enclosing Desktop app bundle.
 			if _, err := commandOutput(ctx, "/usr/bin/tccutil", "reset", "All", bundle); err != nil {
 				warnings = append(warnings, object{"action": "tccutil reset All", "bundleId": bundle, "error": err.Error()})
 			}

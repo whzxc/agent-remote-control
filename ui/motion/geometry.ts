@@ -4,8 +4,6 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { animate, motionValue, frame, cancelFrame } from "motion";
 import { createStore } from "../state/store";
 
-// SVG contours and native hit regions need numeric snapshots of the same frame.
-// Motion owns integration, velocity and interruption; publish once per frame.
 export function useGeometryTransition(initial: number[]) {
   const spring = useMemo(() => {
     const values = initial.map((value) => motionValue(value));

@@ -8,7 +8,6 @@ import {
 import { Card } from "../kit/card";
 import { cn } from "../kit/utils";
 
-/** Vertical stack for grouped settings sections. */
 export function SettingsStack({
   className,
   children,
@@ -28,7 +27,6 @@ export function SettingsStack({
   );
 }
 
-/** Section header + crisp 1px-bordered card with hairline row dividers. */
 export function SettingsSection({
   title,
   children,
@@ -55,7 +53,6 @@ export function SettingsSection({
   );
 }
 
-/** Structured settings row preserving `.setting` / `.setting-copy` / `.setting-control` hooks. */
 export function Setting({
   title,
   description,
@@ -134,7 +131,6 @@ export function Setting({
   );
 }
 
-/** Content-sized single-line row inside a card. */
 export function SettingLine({
   title,
   description,

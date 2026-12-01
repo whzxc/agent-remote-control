@@ -1,7 +1,6 @@
 import type { AgentTimelineEntry, TurnTiming } from "../types.ts";
 
 export type TimelineGroup = { id: string; turnId?: string; entries: AgentTimelineEntry[] };
-// Turn ids keep disclosures stable when history arrives before a live entry.
 export function timelineGroups(entries: readonly AgentTimelineEntry[]): TimelineGroup[] {
   const groups = new Map<string, TimelineGroup>();
   const fallback = !entries.some(entry => entry.turnId);
@@ -34,7 +33,6 @@ export function turnDuration(entries: readonly AgentTimelineEntry[], now: number
   const end = live ? now : Number.isFinite(recordedEnd) ? recordedEnd : ends.length ? Math.max(...ends) : NaN;
   return Number.isFinite(start) && Number.isFinite(end) ? Math.max(0, end - start) : undefined;
 }
-// Sum execution spans; time between turns is not execution time.
 export function timelineDuration(entries: readonly AgentTimelineEntry[], now: number, running: boolean, currentTurn?: string | null, timings: Record<string, TurnTiming> = {}, startedAt?: string | null) {
   const groups = timelineGroups(entries);
   const turns = new Map(groups.map(group => [group.turnId ?? "", group.entries]));

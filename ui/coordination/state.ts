@@ -9,7 +9,6 @@ import { connector } from '../state/connector';
 import { updates } from '../state/updates';
 import { liveRecord, taskAttention, type Attention, type BoardPage } from './model';
 
-/** history widens Current to closed, withdrawn and cleared records; the other filters narrow live matters. */
 export const centerView = createStore<{ view: 'current' | 'activity' | 'ax'; filter: 'all' | 'attention' | 'input' | 'history'; resource: string }>({ view: 'current', filter: 'all', resource: '' });
 export const boardObservation = createStore<{ page?: BoardPage; error: string; loading: boolean }>({ error: '', loading: false });
 let reading: Promise<void> | undefined;
@@ -29,7 +28,6 @@ export function refreshBoard() {
       let page = ownerResult(await api<BoardPage>('coordination/board', 'POST', { view: 'full', limit: 100 }));
       let conflictCoverage = page.conflictCoverage;
       const notices = [...page.notices], blockers = [...page.blockers], conflicts = [...page.conflicts ?? []];
-      // Bulletin capacity is 256 notices and 128 blockers. Never report a partial zero.
       for (let count = 1; page.nextCursor && count < 4; count++) {
         page = ownerResult(await api<BoardPage>('coordination/board', 'POST', { view: 'full', limit: 100, cursor: page.nextCursor }));
         if (page.conflictCoverage !== 'observed') conflictCoverage = page.conflictCoverage;

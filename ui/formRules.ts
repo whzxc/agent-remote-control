@@ -3,7 +3,6 @@ export function validDomain(value: string): boolean {
   return domain.length<=253 && domain.includes('.') && domain.split('.').every(label => /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/.test(label));
 }
 
-// Connection origins use a hostname; pasted product URLs may include /mcp or query strings.
 export function connectionDomain(value: string): string {
   const input = value.trim();
   try {

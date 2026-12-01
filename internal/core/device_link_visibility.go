@@ -91,7 +91,6 @@ func peerVisibleTask(_ context.Context, agent, task, peer string) bool {
 	return err == nil && field(row, "agent") == agent && deviceOwnsOrigin(obj(field(row, "origin")), peer)
 }
 
-// The Agent activity owner calls this before projecting a peer task overview.
 func filterDeviceActivity(ctx context.Context, activity object, peer string) {
 	agents := obj(activity["agents"])
 	if agents == nil {

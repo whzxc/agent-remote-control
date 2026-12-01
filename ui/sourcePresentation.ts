@@ -24,7 +24,6 @@ export function sourceCandidates(sources: ControlSource[], ingresses: Ingress[],
     && (s.state === "revoked" || s.connectedAt !== null || ingresses.find(i => i.id === ingressId)?.oauth?.grants.some(g => g.id === s.credential.grantId)));
 }
 
-// A non-OAuth connection has exactly one identity. Never silently reuse an occupied one.
 export function connectionDisabledReason(ingress: Ingress, product: string, sources: ControlSource[], localTarget?: "code" | "desktop") {
   if (localTarget && ingress.id !== `local-claude-${localTarget}`) return t("setup.localOnly");
   if (!localTarget && ingress.transport === "local") return t("setup.localOnly");

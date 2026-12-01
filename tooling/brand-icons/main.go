@@ -1,4 +1,3 @@
-// Command brand-icons derives platform raster assets from the canonical PNG.
 package main
 
 import (

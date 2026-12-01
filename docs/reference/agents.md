@@ -143,7 +143,7 @@ Agents need their own login, provider access, and runtime. Discovery is not an i
 
 ## ACP MCP servers and context occupancy
 
-The experimental [MCP hub](../dev/mcp-hub.md) serves control sources and does not mount servers into Agent sessions.
+The experimental MCP hub (`mcp_tools`, `mcp_call`, `mcp_configure`) serves control sources and does not mount servers into Agent sessions.
 
 Configure `agents/mcp.json` under the ARC state directory. Each key is an agent ID; settings apply to new ACP processes and supported session loads:
 

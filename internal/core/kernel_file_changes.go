@@ -134,8 +134,6 @@ func (w *fileChanges) refreshParents(changed string) {
 		if candidate == "" || candidate == old {
 			continue
 		}
-		// Register before swapping the old parent so writes during a move
-		// are either observed under the old watch or picked up below.
 		w.addDirectory(candidate)
 		w.Lock()
 		w.files[path] = candidate

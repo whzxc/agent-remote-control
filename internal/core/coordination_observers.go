@@ -937,8 +937,6 @@ func coordinationOwnsReceiptPath(path string) bool {
 	return dir == physicalPath(coreReceiptStore().base) || dir == physicalPath(agentReceiptStore().base)
 }
 
-// Dispatch and Agent owners save the metadata descriptor with the canonical row.
-// Only the observer worker projects the descriptor to the journal.
 func saveCoordinationOwner(path string, row object, owner string) error {
 	next := clone(row)
 	if err := coordinationCaptureOwner(path, next, owner); err != nil {

@@ -1,4 +1,3 @@
-// Command verifier signs and verifies ARC's Tauri and MyGo updater payloads.
 package main
 
 import (

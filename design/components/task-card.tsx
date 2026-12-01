@@ -6,7 +6,6 @@ import { DispatchSpec } from './dispatch-spec';
 import type { TaskStep, TaskPlan, TaskChange } from '../modules/homepage-scene';
 import { tasks, origins, snapshotForms, auroraForms, tasksCopy as copy, taskStatuses } from '../fixtures/tasks';
 
-
 export type OriginStep = { label: string; caption?: string; brand?: Brand; icon?: string };
 
 export type TaskGroup = 'needs-me' | 'running' | 'unread' | 'recent';
@@ -22,7 +21,6 @@ export type TaskSnapshotData = {
   previewLines?: readonly TaskPreviewLine[];
   requestLabel?: string;
 };
-
 
 export function OriginChain({ steps }: { steps: readonly OriginStep[] }) {
   return <span className="inline-flex items-center gap-1 text-text-secondary"
@@ -42,7 +40,6 @@ export function OriginChain({ steps }: { steps: readonly OriginStep[] }) {
 const scrollRow = 'min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
 
 export const aurora = 'border-transparent [background:linear-gradient(var(--surface),var(--surface))_padding-box,conic-gradient(from_24deg,var(--border)_0deg,var(--border)_25deg,var(--aurora-tint)_75deg,var(--border)_142deg,var(--border)_215deg,var(--aurora-tint)_275deg,var(--border)_360deg)_border-box] [box-shadow:var(--shadow-md),0_0_15px_color-mix(in_srgb,var(--aurora-tint)_24%,transparent)]';
-
 
 export function TaskCardHeader({ task, heading = false, attention = false, metaAction }: { task: TaskSnapshotData; heading?: boolean; attention?: boolean; metaAction?: ReactNode }) {
   const timing = task.elapsed ?? task.lastSeen;
@@ -93,7 +90,6 @@ export function TaskCardHeader({ task, heading = false, attention = false, metaA
   </header>;
 }
 
-
 function SnapshotNote({ tone, label, text }: { tone: 'source' | 'request'; label?: string; text?: string }) {
   if (tone === 'source') {
     return (
@@ -112,8 +108,6 @@ function SnapshotNote({ tone, label, text }: { tone: 'source' | 'request'; label
   </div>;
 }
 
-
-/** Shared task card in exactly two forms: summary (metadata header) and detail (header + structured preview). */
 export function TaskCard({ task, form, attention = false, emptyBody, metaAction, footer, className: extra = '' }: {
   task: TaskSnapshotData; form: 'summary' | 'detail'; attention?: boolean; emptyBody?: ReactNode; metaAction?: ReactNode; footer?: ReactNode; className?: string;
 }) {

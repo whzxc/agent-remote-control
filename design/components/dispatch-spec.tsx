@@ -1,7 +1,6 @@
 import { Frame, Icon } from 'adg';
 import { dispatchExample, effortGaugeForms } from '../fixtures/model-configuration';
 
-
 const center = { x: 16, y: 17 };
 
 const radius = 11.5;
@@ -11,7 +10,6 @@ const sweep = 260;
 const needle =
   "M13.4433 16.1321 L16 8.6 L18.5567 16.1321 A2.7 2.7 0 1 1 13.4433 16.1321 Z";
 
-
 function point(angle: number) {
   const radians = (angle * Math.PI) / 180;
   return [
@@ -20,9 +18,7 @@ function point(angle: number) {
   ];
 }
 
-
 export type EffortPosition = { count: number; index: number };
-
 
 export function EffortGauge({
   count = 5,
@@ -30,7 +26,6 @@ export function EffortGauge({
   size = 20,
 }: Partial<EffortPosition> & { size?: number }) {
   const step = count > 1 ? sweep / (count - 1) : 0;
-  // Keep the dots and rounded arcs separate when a catalog has many levels.
   const scale = Math.min(1, step ? step / 43 : 1);
   const stroke = 2.4 * scale;
   const stops = Array.from({ length: count }, (_, i) => {
@@ -83,7 +78,6 @@ export function EffortGauge({
     </svg>
   );
 }
-
 
 export function DispatchSpec({
   id,

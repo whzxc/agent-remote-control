@@ -505,7 +505,6 @@ func gatewayIngressRoutes() {
 	}
 	for method, routes := range definitions {
 		for _, pattern := range routes {
-			// Capture the entire route for the owner. Core routes use the same names.
 			registerGatewayRoute(method, "("+pattern+")", func(ctx context.Context, owner *gatewayOwner, body object, params []string) (any, error) {
 				state, ok := networkGateways.Load(owner)
 				if !ok {

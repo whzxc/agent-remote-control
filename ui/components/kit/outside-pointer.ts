@@ -23,18 +23,11 @@ function ensurePointerTracking(): void {
 
 ensurePointerTracking();
 
-/** Returns true while an outside-press dismissal gesture is actively being consumed. */
 export function isOutsidePointerConsumed(): boolean {
   ensurePointerTracking();
   return consumedActive;
 }
 
-/**
- * Consumes the remainder of a pointer gesture (mousedown, pointerup, mouseup, click)
- * that dismissed a transient layer via outside-press (or pointer-triggered focus-out)
- * so the same gesture never activates an underlying control or closes the owning shell,
- * even across long presses.
- */
 export function consumeOutsidePointerGesture(originEvent?: Event): void {
   if (typeof window === "undefined") return;
   ensurePointerTracking();

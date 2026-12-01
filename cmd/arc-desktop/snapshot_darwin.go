@@ -78,11 +78,10 @@ func pngCallback(release func(), complete func(objc.ID, objc.ID)) (objc.Block, e
 		defer release()
 		complete(image, nativeError)
 	})
-	// The final native release of the heap block also releases its lifetime
-	// object. A canceled caller or a closed window may leave the block live.
+	// Why: Attach an ObjC lifetime token (OBJC_ASSOCIATION_RETAIN_NONATOMIC=1) to the heap block so native release frees pending permits even if the window closes.
 	token := cocoaClass("ARCPNGCaptureLifetime").Send(objc.RegisterName("new"))
 	pendingPNGBlocks.Store(token, release)
-	associate(objc.ID(block), unsafe.Pointer(&pngLifetimeKey), token, 1) // OBJC_ASSOCIATION_RETAIN_NONATOMIC
+	associate(objc.ID(block), unsafe.Pointer(&pngLifetimeKey), token, 1)
 	token.Send(objc.RegisterName("release"))
 	return block, nil
 }
@@ -93,7 +92,6 @@ func capturePNG(ctx context.Context, window *mygo.Window) ([]byte, error) {
 		return nil, err
 	}
 	result := make(chan pngResult, 1)
-	// Once queued, native completion owns the permit, including after timeout.
 	wait, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	go func() {

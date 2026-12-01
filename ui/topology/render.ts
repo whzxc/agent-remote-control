@@ -15,7 +15,6 @@ const attr = (el: SVGElement, attrs: Record<string, string | number>) => {
 };
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 
-// Owns a single SVG subtree. React owns HTML contents; both consume the same frame.
 export class TopologyPainter {
   private groups = new Map<string, { group: SVGGElement; outline: SVGPathElement; flow: SVGPathElement; gap: SVGPathElement;
     arc: SVGPathElement; hit: SVGPathElement; arcHit: SVGPathElement; gradient: SVGLinearGradientElement; solid: SVGStopElement; fade: SVGStopElement; end: SVGStopElement }>();
@@ -97,7 +96,7 @@ export class TopologyPainter {
       if (!ear) { ear = element("path", this.svg, { class: `topology-ear ${side === 1 ? "right" : "left"}` }); this.ears.set(side, ear); }
       const v = animator.values(`ear${side}`)!;
       attr(ear, { d: arcPath(h.x, h.y, h.Re, v.lo, v.hi, side), "stroke-width": 14 * scale, opacity: 1 });
-      this.svg.append(ear); // caps cover the roots after additions as well
+      this.svg.append(ear);
     }
     if (debug) {
       const g = this.guides!, height = animator.values("scene")!.height, middle = debug.vw / 2;

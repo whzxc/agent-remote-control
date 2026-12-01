@@ -611,7 +611,6 @@ func (manager *accountManager) query(ctx context.Context, args object) (object, 
 			return nil, err
 		}
 		if progress := obj(profile["login"]); progress != nil {
-			// A login can complete between the initial read and this projection.
 			if progress["state"] == "completed" {
 				if err := reconcileAccounts(); err != nil {
 					return nil, err

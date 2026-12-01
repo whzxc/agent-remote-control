@@ -6,7 +6,6 @@ export const checks = [
             let { model } = context;
             try {
                 if (name === 'studio-no-connections') {
-                    // Regression: a remote check failure without any configured connection hid the add-connection entry.
                     const messages = JSON.parse(await readFile(path.join(root, 'ui/locales', `${fixture.language}.json`), 'utf8'));
                     await page.getByRole('img', { name: messages['hub.remoteHealthy'], exact: true }).waitFor();
                     await page.getByRole('button', { name: messages['hub.viewConnections'], exact: true }).press('Enter');
@@ -30,7 +29,6 @@ export const checks = [
             let { model } = context;
             try {
                 if (['studio-connections', 'studio-stopped', 'studio-unavailable'].includes(name)) {
-                    // Regression: an unavailable local client made the remote arc partial and the mark coupled two lifecycles.
                     const messages = JSON.parse(await readFile(path.join(root, 'ui/locales', `${fixture.language}.json`), 'utf8'));
                     const button = key => page.getByRole('button', { name: messages[key], exact: true });
                     const arc = key => page.getByRole('img', { name: messages[key], exact: true });
@@ -46,7 +44,6 @@ export const checks = [
                         await arc('hub.coreHealthy').waitFor();
                         if (await page.getByRole('dialog').count())
                             throw new Error('The status arc activated an operation');
-                        // Regression: the recovery action displaced Connections while a remote connection was unavailable.
                         const remotePoint = await arc('hub.remoteUnavailable').evaluate(svg => {
                             const point = new DOMPoint(50, 18).matrixTransform(svg.getScreenCTM());
                             return { x: point.x, y: point.y };

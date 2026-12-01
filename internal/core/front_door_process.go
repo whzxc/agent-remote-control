@@ -1131,6 +1131,7 @@ func launchFrontDoor(ctx context.Context, image string) (frontDoorAttachment, er
 	}
 }
 
+// Why: Running front-door from a content-addressed copy lets Windows installers replace the app binary while front-door stays alive.
 func frontDoorImages() string {
 	return filepath.Join(root(), "front-door-bin", fmt.Sprintf("v%d", frontDoorVersion))
 }

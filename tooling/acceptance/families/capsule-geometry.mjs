@@ -1,6 +1,5 @@
 export const checks = [{ stage: 'verify', order: 17.5, visual: true, async run({ page, fixture }) {
   if (!['polish', 'capsules'].includes(fixture.homepage?.check)) return;
-  // Regression: left-wing Anthropic artwork overlapped the capsule's attention disc.
   const errors = await page.evaluate(() => {
     const errors = [];
     const overlaps = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > .5

@@ -13,8 +13,6 @@ export function refreshAX(): Promise<void> {
   axObservation.set(old => ({ ...old, loading: true }));
   const read = (async () => {
     try {
-      // An AX mutation invalidates the owner's cursor. Retry the whole snapshot
-      // once; never publish a mixture of revisions or a partially loaded count.
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           const entries: AXEntry[] = [];

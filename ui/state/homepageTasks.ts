@@ -28,7 +28,7 @@ function useRecentConversations(enabled: boolean) {
       try {
         const result = await api<AgentConversationPage>("agents/conversations", "POST", { limit: 40, sort: 'updated', includeSubagents: true });
         if (!stopped) setRows(result.data);
-      } catch { /* Keep the last native page through Core handoff. */ }
+      } catch {  }
       finally { reading = false; }
     };
     void read();
@@ -94,7 +94,6 @@ export function markHomepageTaskRead(task: HomepageTask) {
   }
   const readAt = Date.now();
   rememberActivityRead(task.agent, task.session, readAt);
-  // Keep the summary available as soon as the completed activity bubble is dismissed.
   recentlyOpened.set(old => [{ agent: task.agent, session: { ...task.session, observed: false, readAt } },
     ...old.filter(row => row.agent !== task.agent || row.session.id !== task.session.id)].slice(0, 30));
   markActivitiesRead([{ agent: task.agent, id: task.session.id }]);

@@ -25,7 +25,6 @@ export async function checkOverviewGrowth(dialog, initial, viewportWidth, viewpo
   for (const box of frames) { checkNodePanelBounds(box, viewportWidth, viewportHeight, top); if (box.height + 1 < initial.height) throw new Error("Loading shortened the open panel."); }
   return frames.at(-1);
 }
-// Picks a model from the picker's nested menu and, when given, moves the effort slider to that step.
 export async function chooseSpec(page, messages, model, effort) {
   await page.getByRole('button', { name: new RegExp(`^${escapeRegex(messages['dispatchDefaults.model'])}: `) }).click();
   await page.getByRole('menuitemradio', { name: model, exact: true }).click();

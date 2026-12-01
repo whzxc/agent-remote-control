@@ -195,7 +195,6 @@ function ToolSummary({ entries }: { entries: AgentTimelineEntry[] }) {
     {failed > 0 && <span className="task-tool-count" data-failed>{t("detail.tools.failed", { count: failed })}</span>}
   </span>;
 }
-// A lone tool is its own row; consecutive tools fold behind one summary line.
 function ToolRun({ entries, project }: { entries: AgentTimelineEntry[]; project?: string | null }) {
   const [open, setOpen] = useState(false);
   if (entries.length === 1) {
@@ -222,7 +221,6 @@ function LiveTool({ entry, now, project }: { entry: AgentTimelineEntry; now: num
     <pre className="task-live-log">{output}</pre>
   </Fold></div></RailStep>;
 }
-// The live row anchors the bottom of a running turn: what runs now, or what the agent is thinking about.
 function LiveActivity({ activity, now, project, elapsed }: { activity: NonNullable<ReturnType<typeof projectTurn>["activity"]>; now: number; project?: string | null; elapsed?: number }) {
   if (activity.running.length) {
     const last = activity.running.at(-1)!;
@@ -245,7 +243,6 @@ type TurnProps = {
   onResume?: () => void; onRetry?: () => void; continuing?: boolean;
 };
 const sameEntries = (a: readonly AgentTimelineEntry[], b: readonly AgentTimelineEntry[]) => a.length === b.length && a.every((entry, index) => entry === b[index]);
-// Settled turns skip the one-second clock and unrelated polls; only the live turn re-renders.
 function sameTurn(a: TurnProps, b: TurnProps) {
   return !a.live && !b.live && a.group.id === b.group.id && sameEntries(a.group.entries, b.group.entries) && a.index === b.index
     && a.narrow === b.narrow && a.latest === b.latest && a.current === b.current && a.agent === b.agent && a.status === b.status

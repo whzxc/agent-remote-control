@@ -5,7 +5,6 @@ import { environmentModel } from "./state/appEnvModel";
 import { activityBubbleSnapshot, controlActivityBubble, type ActivityBubbleRequest } from "./state/activityBubbles";
 import { protectSnapshot } from "./state/privacy";
 import { scenarioReadiness } from "./state/scenarioReadiness";
-// On-demand observation of the real renderer. No alternate layout or state model.
 import { taskPanelSnapshot, controlTaskPanel, type TaskPanelRequest } from "./state/taskPanel";
 import { agentPanel, ingressPanel, selectAgentPanel, selectIngressPanel } from './state/overviewPanels';
 import { connector, refreshConnector } from './state/connector';
@@ -71,7 +70,6 @@ export function openSnapshotPanel(panel?: PanelRequest | null) {
 }
 export async function settledViewModel() {
   await document.fonts.ready;
-  // Observe actual animated geometry until stable (bounded); CSS activity remains live.
   let previous = '', stable = 0;
   const deadline = performance.now() + 4000;
   while (performance.now() < deadline) {
@@ -96,5 +94,4 @@ export async function captureRequest(request: { id: string; panel?: PanelRequest
     await invoke('snapshot_ready', { id: request.id, model, error: null });
   } catch (error) { await invoke('snapshot_ready', { id: request.id, model: null, error: String(error) }); }
 }
-// Read-only accessor also used by browser acceptance screenshots.
 Object.assign(window, { __ARC_VIEW_MODEL__: viewModel });

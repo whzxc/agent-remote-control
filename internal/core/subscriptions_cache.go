@@ -47,7 +47,7 @@ func persistSubscriptionReading(view subscriptionProviderSnapshot) {
 	if view.ObservedAt == nil {
 		return
 	}
-	// Rust saves a serde_json::Value, whose object keys are sorted even for nested structs.
+	// Why: Legacy Rust serde_json::Value persists cached readings with sorted keys across nested structs.
 	reading := cachedSubscriptionReading{*view.ObservedAt, view.Source, view.Windows, view.RawUsage, view.AccountBlocked, view.BlockedPoolIDs}
 	var value object
 	if err := canonjson.Unmarshal([]byte(wire(reading)), &value); err != nil {

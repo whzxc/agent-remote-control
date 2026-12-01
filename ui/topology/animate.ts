@@ -9,7 +9,6 @@ export interface Primitive {
   parent?: string;
   side?: Side;
 }
-// Each mounted scene owns its springs and clock. Geometry is never sampled from DOM.
 export class TopologyAnimator {
   readonly live = new Map<string, Primitive>();
   params: typeof DEFAULTS;

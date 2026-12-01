@@ -42,7 +42,6 @@ export function useAccounts() {
     if (++consumers === 1) {
       pollAccounts();
       document.addEventListener('visibilitychange', pollAccounts);
-      // Native account details cache profile quota reads for three minutes.
       pollTimer = setInterval(pollAccounts, 10000);
     }
     return () => {

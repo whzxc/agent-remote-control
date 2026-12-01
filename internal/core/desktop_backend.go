@@ -18,7 +18,6 @@ var prepareNativeDesktopBackend func(context.Context, *service, object, object) 
 var nativeDesktopBackendViewReady func(context.Context, object) bool
 var revealNativeDesktopBackendTask func(context.Context, string, object) error
 
-// The caller holds the Codex state mutex.
 func (state *nativeCodexState) detachedUtilityLocked() *rpcConnection {
 	if rpc := state.utility; rpc != nil && rpc.host != nil && rpc.alive.Load() {
 		return rpc
@@ -37,8 +36,6 @@ func (s *service) desktopReadOnUtility(backend string) (*rpcConnection, error) {
 	if rpc == nil {
 		return nil, nil
 	}
-	// The Desktop backend and the read-only fallback use this same connection.
-	// Checking ownership cannot change the route for this request.
 	return rpc, state.launches.run(func() error { return nil })
 }
 

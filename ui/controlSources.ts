@@ -1,6 +1,5 @@
 import registry from '../shared/control-sources.json';
 
-// Metadata never constrains the backend's open-ended controlSource string.
 export const controlSources = registry;
 export const curatedSources = controlSources.filter(source => source.curated);
 export function controlSource(id: string) {

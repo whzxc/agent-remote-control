@@ -9,7 +9,6 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { readCore, coreRequest } from './dev-core.mjs';
 import { beginLifecycle } from './coordination-report.mjs';
 
-// Always allocate new state: never hand the development supervisor an installed instance.
 const [option, value] = process.argv.slice(2);
 if (option && (option !== '--directory' || !value || !path.isAbsolute(value) || process.argv.length !== 4)) {
   throw new Error('Usage: npm run dev:isolated [--directory /absolute/existing/evidence]');
@@ -41,8 +40,6 @@ const startReport = await beginLifecycle(reportingDirectory, {
 }, { stateDirectory });
 await startReport(Number.isInteger(child.pid) && !ended);
 try {
-  // The existing development supervisor owns signing, rebuilding and cleanup.
-  // Read both Core and Desktop before advertising a usable acceptance endpoint.
   while (!ended) {
     try {
       const endpoint = await readCore(stateDirectory);
@@ -63,7 +60,6 @@ try {
       }
     } catch (error) {
       if (error.message.startsWith('Isolated Desktop identity')) throw error;
-      // Startup can publish Core metadata before Desktop attaches.
     }
     await delay(1000);
   }
@@ -78,4 +74,3 @@ const exitReport = await beginLifecycle(reportingDirectory, {
   kind: 'isolated.exited', repository: root, instance: env.ARC_DEV_INSTANCE_ID, pid: child.pid, exitCode: actualExitCode,
 }, { stateDirectory });
 await exitReport(ended && Number.isInteger(child.pid));
-// State remains available for inspection. No installed state or artifacts are replaced.

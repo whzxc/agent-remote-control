@@ -65,7 +65,7 @@ type deviceController struct {
 	resolveLAN         func(context.Context, *deviceMember) ([]netip.AddrPort, error)
 }
 
-var deviceControllers sync.Map // *service -> *deviceController
+var deviceControllers sync.Map
 
 func startDeviceController(ctx context.Context, s *service) error {
 	directory := filepath.Join(root(), "device-link")
@@ -145,7 +145,6 @@ func (c *deviceController) sync() error {
 	}
 	if c.identity == nil || c.identity.id != *stored.IdentityID {
 		c.stopLocked()
-		// The gateway owns identity creation and publishes the ID in peers.json.
 		if _, err := os.Stat(filepath.Join(c.directory, "identity.json")); err != nil {
 			return err
 		}
@@ -394,7 +393,6 @@ func (c *deviceController) forward(ctx context.Context, tool string, args object
 		if invalid := checkSchema("op", "receipt", "receipt", operation("receipt")["inputSchema"], object{"requestId": request}); invalid != nil {
 			return nil, deviceError("INVALID_ARGUMENT", "requestId must be a UUID accepted by the member receipt op.", deviceGuideAction())
 		}
-		// The peer envelope carries the receipt ID for writes whose local schema has no such argument.
 		if spec := operation(op); spec != nil && field(field(spec["inputSchema"], "properties"), "requestId") == nil {
 			delete(inner, "requestId")
 		}

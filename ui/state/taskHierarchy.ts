@@ -1,7 +1,5 @@
 export interface TaskRelation { id: string; parentTaskId?: string }
 
-// Only explicit, present parents create edges. Broken references and cycles
-// remain independent roots; titles and dispatch attribution never imply ancestry.
 export function taskHierarchy<T extends TaskRelation>(tasks: readonly T[]) {
   const byId = new Map(tasks.map(task => [task.id, task]));
   const parents = new Map<string, string>();

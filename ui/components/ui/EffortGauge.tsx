@@ -12,7 +12,6 @@ export type EffortPosition = { count: number; index: number };
 
 export default function EffortGauge({ count = 5, index = -1, size = 20 }: Partial<EffortPosition> & { size?: number }) {
   const step = count > 1 ? sweep / (count - 1) : 0;
-  // Keep the dots and rounded arcs separate when a catalog has many levels.
   const scale = Math.min(1, step ? step / 43 : 1);
   const stroke = 2.4 * scale;
   const stops = Array.from({ length: count }, (_, i) => {

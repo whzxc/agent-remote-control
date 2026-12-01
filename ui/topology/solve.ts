@@ -1,5 +1,4 @@
 import type { PortraitGeometry } from "./portrait.ts";
-// Metadata is the single source for solver defaults, controls and validation.
 export const PARAMETER_GROUPS = {
   balance: { en: "Fitting", "zh-CN": "空间适配" },
   hub: { en: "Hub and earmuffs", "zh-CN": "中心与耳罩" },
@@ -63,8 +62,6 @@ export function hubDots(interaction: Scene["hubInteraction"]) {
     dotAgent: interaction === 'agent' ? 1.25 : interaction ? 1.1 : 1 };
 }
 
-// Distribute port angles: follow each target's direction, keep a minimum
-// separation in order, and fit the run inside ±max. Returns degrees.
 export function distribute(raw: number[], follow: number, sep: number, max: number) {
   const a = raw.map((r) => Math.max(-max, Math.min(max, r * follow)));
   for (let i = 1; i < a.length; i++) a[i] = Math.max(a[i], a[i - 1] + sep);
@@ -79,7 +76,6 @@ export function distribute(raw: number[], follow: number, sep: number, max: numb
   return a;
 }
 
-// Node rows depend on configuration, with child subtrees reserving their own height.
 function wingRows(list: readonly Entity[], p: Params, opt: Pick<WingOptions, "idleStyle" | "rowScale">): Row[] {
   return list.map(e => {
     const children = e.collapsed ? [] : e.children ?? [];
@@ -106,13 +102,11 @@ function solveWing(list: readonly Entity[], side: Side, hub: Point, Re: number, 
     return { id: r.e.id, port: 0, arc: null, extent: r.e.extent ?? 48, active, x: nodeDrag ? drag.x : colX - side * (idle ? idleIndent : 0),
       y: nodeDrag ? drag.y : ny, size: p.nodeSize, scale: 1, opacity: idle ? 0.62 : 1, dim: idle, side };
   });
-  // Earmuff ports follow the direction from the hub to each node.
   const raw = nodes.map((n) => Math.atan2(n.y - hub.y, Math.abs(n.x - hub.x)) * 180 / Math.PI);
   const ang = distribute(raw, p.earFollow, p.earSep, p.earMax);
   nodes.forEach((n, i) => { n.port = ang[i]; });
   const lo = Math.min(-p.earMin, ang.length ? ang[0] - p.earPad : 0);
   const hi = Math.max(p.earMin, ang.length ? ang[ang.length - 1] + p.earPad : 0);
-  // Child nodes reuse the mirrored wing algorithm and outer arcs.
   const descendants: NodeGeometry[] = [];
   rows.forEach((row, index) => {
     if (row.e.collapsed || !row.e.children?.length) return;
@@ -143,7 +137,6 @@ export function solve(sc: Scene, p: Params = DEFAULTS, drag: Drag | null = null)
   const vw = sc.vw, vh = sc.vh, pad = 70, m = p.margin;
   const preferredRe = Math.max(vw < 600 ? 48 : 80, Math.min(130, vw * 0.13, vh * 0.2)) * p.ringScale;
   let Re = preferredRe;
-  // Vertical: each wing compresses its own rows; whatever still overflows scrolls.
   const fitRow = (list: readonly Entity[], idleStyle: boolean) => {
     const available = vh - 2 * pad;
     const h1 = wingHeight(wingRows(list, p, { idleStyle, rowScale: 1 }), p);
@@ -164,7 +157,6 @@ export function solve(sc: Scene, p: Params = DEFAULTS, drag: Drag | null = null)
   const sceneH = Math.max(vh, Math.max(hL, hR) + pad * 2);
   const at = (x: number) => ({ x, y: sceneH / 2 });
   const dragOf = (side: Side) => drag && drag.side === side ? drag : null;
-  // Fit the central ring first, then compress both columns by the same ratio.
   const measure = () => {
     const L = solveWing(sc.left, -1, at(0), Re, p, optL, null);
     const R = solveWing(sc.right, 1, at(0), Re, p, optR, null);
@@ -200,8 +192,6 @@ export function solve(sc: Scene, p: Params = DEFAULTS, drag: Drag | null = null)
       }
     }
   }
-  // Keep the hub at the viewport center whenever both wings fit. Only an
-  // actual edge constraint may displace it, by the smallest distance needed.
   let hx = vw / 2;
   const minX = leftEdge + e.eL.full, maxX = rightEdge - e.eR.full;
   if (minX <= maxX) hx = Math.max(minX, Math.min(maxX, hx));

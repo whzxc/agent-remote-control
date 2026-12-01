@@ -122,7 +122,6 @@ func (c *runtimeClient) startHeartbeat() {
 			if coreStopped() {
 				continue
 			}
-			// Do not wait behind a Desktop shutdown or a replacement holding the gate.
 			if !c.access.TryRLock() {
 				continue
 			}
@@ -173,7 +172,6 @@ func runtimeOwnerForStartup(ctx context.Context, build string) (object, error) {
 		if operatingSystem != "windows" {
 			return nil, errors.New(unavailable)
 		}
-		// A draining Core stops answering health checks before releasing its lock.
 		select {
 		case <-ctx.Done():
 			return nil, errors.New(unavailable)

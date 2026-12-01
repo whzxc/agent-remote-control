@@ -157,7 +157,6 @@ func runtimeMetrics(ctx context.Context, request operationRequest) (any, error) 
 	if scope, ok := ctx.Value(runtimeCostKey{}).(runtimeCostContext); ok {
 		costs = scope.set
 	}
-	// Desktop diagnostics can prune its cache. Attribute that work to the next sample.
 	cost := costs.snapshot()
 	bindings = notificationDiagnostics()
 	desktop := object{"connected": false, "pendingRequests": 0, "owners": 0, "snapshots": nil}

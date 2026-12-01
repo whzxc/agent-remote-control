@@ -447,7 +447,6 @@ func readClaudeLoginURLs(ctx context.Context, source io.Reader, urls chan<- stri
 			}
 		}
 	}
-	// Keep draining the pipe if an oversized line stopped the scanner.
 	_, _ = io.Copy(io.Discard, source)
 }
 

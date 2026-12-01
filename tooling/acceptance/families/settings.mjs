@@ -33,7 +33,6 @@ export const checks = [
                         await chooseSpec(page, messages, 'GPT-6.1 Sol', messages['dispatchSpec.effort.max']);
                         if (screenshots)
                             await page.screenshot({ path: path.join(out, `${key}-effort.png`), animations: 'disabled' });
-                        // An effort the newly selected model does not support falls back to the Agent default.
                         await chooseSpec(page, messages, 'GPT-5.6 Sol');
                         await page.getByRole('slider', { name: messages['dispatchDefaults.effort'] }).and(page.locator(`[aria-valuetext="${messages['dispatchDefaults.inherit']}"]`)).waitFor();
                         await page.keyboard.press('Escape');

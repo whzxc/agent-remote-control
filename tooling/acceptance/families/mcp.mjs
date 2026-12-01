@@ -6,7 +6,6 @@ export const checks = [
             let { model } = context;
             try {
                 if (fixture.mcpHub === 'ready') {
-                    // Regression: opening the MCP hub clipped its workspace to the content height; the width toggle then changed its height.
                     const messages = JSON.parse(await readFile(path.join(root, 'ui/locales', `${fixture.language}.json`), 'utf8'));
                     const hub = page.getByRole('region', { name: messages['mcp.title'], exact: true });
                     await hub.getByRole('searchbox').waitFor();

@@ -319,7 +319,7 @@ Criteria include `criteriaHash`. Retain it after the first session read and pass
 
 Both views return the active absolute `policyPath`, including when criteria text is omitted. Every scope has a criteriaHash, including empty criteria. Use `act({"op":"dispatch_policy_update","args":{"scope":"global","criteria":"Complete replacement text","expectedCriteriaHash":"<current criteriaHash>"}})` to replace global or registered Agent criteria. Empty text clears that scope. Defaults, constraints and other scopes are preserved. Success returns scope, criteriaHash, policyPath and backupPath. ARC writes formatted JSON atomically and retains the previous policy in `dispatch-policy.json.bak`. `DISPATCH_POLICY_CONFLICT` carries currentCriteriaHash and a next read; review current text before retrying. Default write presets include this op; read-only presets exclude it. Explicit allowlists must enable it separately. Local callers use `arc cli control dispatch_policy_update --stdin` with the args object.
 
-Dispatch packs bundle a task class's summary, defaults, Agent-facing prompt text and review checklist. Pass `pack` to `codex_create`, `codex_send`, `agent_create` or `agent_send`; ARC appends one `<arc-pack>` block after the prompt and ranks pack defaults after explicit arguments. Replace or delete a pack with `act({"op":"dispatch_pack_update","args":{"name":"example-pack","pack":{"summary":"One line.","prompt":"Rules."},"expectedPackHash":null}})`, using the current hash from `dispatch_policy` `view:"full"` for an existing pack. See [Dispatch policy](../dev/dispatch-policy.md#dispatch-packs).
+Dispatch packs bundle a task class's summary, defaults, Agent-facing prompt text and review checklist. Pass `pack` to `codex_create`, `codex_send`, `agent_create` or `agent_send`; ARC appends one `<arc-pack>` block after the prompt and ranks pack defaults after explicit arguments. Replace or delete a pack with `act({"op":"dispatch_pack_update","args":{"name":"example-pack","pack":{"summary":"One line.","prompt":"Rules."},"expectedPackHash":null}})`, using the current hash from `dispatch_policy` `view:"full"` for an existing pack.
 
 Explicit ingress allowlists must enable this op. The default preset includes it. The state-directory `dispatch-policy.json` is created on first use as two-space-indented JSON with a final newline. It is reloaded on each query and dispatch. Preserve this formatting when restoring backups. Top-level criteria guide agent selection. Missing agent sections are empty policies. Native defaults apply when model, effort or options are absent. Queries do not rewrite existing files. The `codex` object contains model, effort, serviceTier, serviceTiers (model-ID overrides), criteria and optional allowModels/denyModels/allowEfforts/denyEfforts lists. Empty allow lists are unrestricted. Deny lists win, including for defaults. Invalid policy files fail explicitly.
 
@@ -927,8 +927,8 @@ unchanged. Read `app snapshot` for rendered `model.env` values and provenance.
 Acceptance MUST never modify host system settings. Use these app/AX inputs or
 report a gap. Overrides expire using real time, remain separate from exported
 preferences and do not alter native Codex timing. See
-[instance environment](../dev/acceptance.md#instance-environment) for CLI examples,
-clock boundaries and width restoration.
+[instance environment overrides](cli.md#instance-environment-overrides) for CLI examples,
+clock boundaries and snapshot fields.
 
 ## Shared coordination events
 

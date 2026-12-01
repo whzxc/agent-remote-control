@@ -144,7 +144,6 @@
 .task-review-info > p { margin: 0; white-space: pre-wrap; }
 :root[data-reduced-motion="true"] .task-detail-layer * { animation: none !important; transition: none !important; }
 
-/* Relay timeline: directional messages around one chronological work rail. */
 .relay-route, .relay-party { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .relay-route { flex: 1; flex-wrap: wrap; }
 .task-back-button > .relay-route { flex-wrap: nowrap; }

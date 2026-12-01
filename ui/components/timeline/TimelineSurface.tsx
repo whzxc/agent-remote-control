@@ -1,7 +1,6 @@
 import type { ComponentProps } from 'react';
 import './TimelineSurface.css';
 
-/** Shared typography and semantic states for a task timeline and its input layer. */
 export function TimelineSurface({ className = '', ...props }: ComponentProps<'section'>) {
   return <section {...props} className={`task-detail-layer ${className}`} />;
 }

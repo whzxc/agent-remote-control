@@ -86,7 +86,6 @@ export default function App() {
   }, [hosting, mcp, page]);
   useEffect(() => {
     if (!isDesktop) return;
-    // Keep drafts and active dialogs alive; only retire an idle hidden surface.
     const timer = setInterval(() => {
       if (connector.get().feedback.some(item => item.errorSource) || document.querySelector('[role="dialog"], [role="alertdialog"], form') || updates.get().phase !== "idle" || updates.get().panelOpen || updateVisible()) return;
       void import("./nativeBridge").then(({ invoke }) => invoke("release_main_window")).catch(() => {});

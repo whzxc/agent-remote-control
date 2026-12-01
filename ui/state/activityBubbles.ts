@@ -2,8 +2,6 @@ import { createStore } from "./store";
 import { activityLayout, activityReadMatches, pruneActivityReads, type ActivityRead, type TrackedActivity } from "./activityModel";
 import type { AgentActivitySession } from "../types";
 
-// Geometry remains renderer-scoped. Read acknowledgements use durable WebView
-// storage shared by UI and agent operations, including after window recreation.
 export const trackedActivity = createStore<Record<string, TrackedActivity[]>>({});
 export interface ActivityReadTarget { agent: string; id: string }
 const storageKey = "arc.activity-reads";
@@ -43,7 +41,6 @@ export function markActivitiesRead(targets: readonly ActivityReadTarget[]) {
     .map(session => ({ agent, session })));
   if (!completed.length) return;
   const marked = new Set(completed.map(({ agent, session }) => key(agent, session.id)));
-  // Save the whole selection before dismissing any bubble. Storage failure leaves it unread.
   saveReads([...completed.map(({ agent, session }) => ({ agent, id: session.id, readAt: now,
     ...(session.turnId ? { turnId: session.turnId } : {}), ...(session.turnStartedAt ? { turnStartedAt: session.turnStartedAt } : {}) })),
     ...loadReads(now).filter(row => !marked.has(key(row.agent, row.id)))], now);
@@ -59,8 +56,6 @@ export function restoreActivityReads(agent: string, sessions: TrackedActivity[],
     let readAt = restored ? read.readAt : session.readAt;
     if (!read && readAt !== undefined && session.id === pinnedId) readAt = now;
     if (!read && readAt !== undefined) rememberActivityRead(agent, session, readAt);
-    // A completion rediscovered after reload or transcript resampling must not
-    // reappear. An already displayed detail keeps its existing dismissal delay.
     if (restored && session.readAt === undefined && session.id !== pinnedId) return [];
     if (readAt !== undefined && session.id !== pinnedId && now >= readAt + activityLayout.hold + activityLayout.fade) return [];
     return [{ ...session, ...(readAt === undefined ? {} : { readAt }) }];

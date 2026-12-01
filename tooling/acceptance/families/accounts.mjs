@@ -7,7 +7,6 @@ export const checks = [
             let { model } = context;
             try {
                 if (name.startsWith('agent-platform-') && width === 1280) {
-                    // Regression: account management disappeared with zero or one account and quota failure looked like expired authorization.
                     const messages = JSON.parse(await readFile(path.join(root, 'ui/locales', `${fixture.language}.json`), 'utf8'));
                     const button = (target, key) => target.getByRole('button', { name: messages[key], exact: true });
                     const add = button(page, 'accounts.addAgentAccount');
@@ -75,12 +74,10 @@ export const checks = [
             let { model } = context;
             try {
                 if (name === 'accounts') {
-                    // Regression: the accounts fixture targeted retired UI and matched both hub and Platforms add-source buttons.
                     const messages = JSON.parse(await readFile(path.join(root, 'ui/locales', `${fixture.language}.json`), 'utf8'));
                     const platforms = page.getByRole('region', { name: messages['platforms.title'], exact: true });
                     await platforms.getByRole('heading', { name: messages['platforms.title'], exact: true }).waitFor({ state: 'visible' });
                     const source = await page.evaluate(async () => {
-                        // Vite serves ui/ at the browser root.
                         const { scenarioResponse } = await import('/scenarios.ts');
                         const { controlSource } = await import('/controlSources.ts');
                         const source = scenarioResponse('source', 'GET').sources.find(source => source.product === 'chatgpt');
@@ -90,8 +87,6 @@ export const checks = [
                     });
                     const card = platforms.getByRole('region', { name: source.label, exact: true });
                     await card.getByRole('heading', { name: source.label, exact: true }).waitFor({ state: 'visible' });
-                    // Regression: AX-26 copying a selection spanning an ordinary label and masked identity discarded the label.
-                    // Sensitive preserves @ in email stand-ins and labels its outer span with accounts.hidden.
                     const identity = card.getByRole('definition').filter({ hasText: /@/ }).getByLabel(messages['accounts.hidden'], { exact: true });
                     const standIn = await identity.innerText();
                     if (!standIn || standIn === source.email)
@@ -144,7 +139,6 @@ export const checks = [
                     await page.mouse.move(8, 8);
                     await page.mouse.down();
                     await menu.waitFor({ state: 'hidden' });
-                    // A long press can outlive the shell or transient that consumed its start.
                     await new Promise(resolve => setTimeout(resolve, 1050));
                     await page.mouse.up();
                     if (!await platforms.isVisible() || await page.locator('#outside-menu-target').getAttribute('data-activated'))

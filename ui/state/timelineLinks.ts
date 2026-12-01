@@ -1,4 +1,3 @@
-// Message URLs are content, never application navigation relative to the UI origin.
 const messageAppSchemes = ["codex", "vscode", "vscode-insiders", "cursor", "zed", "agent-remote-control"];
 export type TimelineLink = { kind: "external" | "fragment" | "file" | "image"; target: string };
 export function timelineLink(value: string): TimelineLink | undefined {
@@ -13,14 +12,12 @@ export function timelineLink(value: string): TimelineLink | undefined {
   if (scheme === "file") {
     try {
       const url = new URL(href);
-      // Network shares must not be interpreted as local paths on another host.
       if (url.hostname && url.hostname !== "localhost") return;
       path = url.pathname;
       if (/^\/[a-z]:\//i.test(path)) path = path.slice(1);
     } catch { return; }
   } else if (scheme && !/^[a-z]:[\\/]/i.test(href)) return;
   try { path = decodeURIComponent(path); } catch { return; }
-  // File-manager navigation uses the file, without a source line/column suffix.
   path = path.replace(/:\d+(?::\d+)?$/, "");
   return path ? { kind: "file", target: path } : undefined;
 }

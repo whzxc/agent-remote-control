@@ -32,7 +32,6 @@ export const checks = [{ stage: 'verify', order: 18.5, visual: true, async run({
   };
   const positions = () => page.evaluate(() => JSON.stringify(window.__ARC_VIEW_MODEL__().topology.nodes.map(node => [node.id, node.position.x, node.position.y, node.position.size])));
   await inspect();
-  // Reveal configuration members before exercising their individual controls.
   const folded = await page.evaluate(() => {
     const topology = window.__ARC_VIEW_MODEL__().topology;
     return topology.groups.filter(group => group.side === 1 && !group.parent && group.folded)

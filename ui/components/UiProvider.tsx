@@ -56,8 +56,7 @@ export default function UiProvider({ children }: { children: ReactNode }) {
                 className="ui-root"
                 lang={language}
                 onClickCapture={(event) => {
-                  // WebKit does not focus buttons on pointer or accessibility activation. Keep dialog
-                  // return focus consistent with keyboard activation on every host.
+                  // Why: WebKit does not focus buttons on pointer or accessibility activation; focus explicitly so dialog return-focus matches keyboard activation.
                   if (event.button !== 0 || !(event.target instanceof Element)) return;
                   const control = event.target.closest<HTMLElement>(
                     'button, a[href], [role="button"], [role="radio"]',

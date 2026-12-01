@@ -93,7 +93,6 @@ function AccountEdit({ account, profile, action, returnFocus, onClose }: {
       if (removing) await accountsApi.remove({ id: account.id, agent: profile.agent, running: 'finish' });
       else await accountsApi.update({ id: account.id, alias: alias.trim() });
       await completion.finish();
-      // Let the dialog restore focus before removing its trigger from the list.
       void refreshAccounts(true);
     } catch (err) { setError(String(err)); } finally { setBusy(false); }
   }

@@ -3,7 +3,7 @@ import { repositoryGoFiles } from './go-vet.mjs';
 
 const files = repositoryGoFiles();
 let changed = '';
-// Bound argv size on Windows.
+// Why: Chunk gofmt arguments to stay within Windows command-line argv length limits.
 for (let i = 0; i < files.length; i += 100) {
   changed += execFileSync('gofmt', ['-l', ...files.slice(i, i + 100)], { encoding: 'utf8' });
 }

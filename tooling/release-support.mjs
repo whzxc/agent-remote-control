@@ -59,8 +59,7 @@ export function releaseByTag(repo, tag, query = gh) {
   catch (error) {
     if (error.status !== 1 || !/\(HTTP 404\)/.test(String(error.stderr))) throw error;
   }
-  // GitHub's tag endpoint omits drafts. Filter pages before buffering,
-  // then fetch the matching release by ID with its full asset inventory.
+  // Why: GitHub's /releases/tags/{tag} API omits draft releases; scan paginated releases with jq and fetch the match by ID.
   let id;
   for (let page = 1; ; page++) {
     const result = JSON.parse(query(['api', `repos/${repo}/releases?per_page=100&page=${page}`, '--jq',
@@ -73,7 +72,6 @@ export function releaseByTag(repo, tag, query = gh) {
   }
 }
 
-// Filter each page with gh's jq before buffering; never slurp release bodies/assets.
 export function publishedTags(repo, query = gh) {
   const tags = [];
   for (let page = 1; ; page++) {
@@ -189,8 +187,7 @@ export async function parallelPlatforms(operations) {
 
 export function dependencyEnv(env) {
   const result = { ...env };
-  // npm run exports user .npmrc settings as CLI-level environment settings.
-  // npm ci must read the original .npmrc policy rather than reject that export.
+  // Why: npm run exports user .npmrc settings as npm_config_* CLI env vars that npm ci rejects; strip before running npm ci.
   for (const key of Object.keys(result)) if (key.toLowerCase() === 'npm_config_allow_scripts') delete result[key];
   return result;
 }

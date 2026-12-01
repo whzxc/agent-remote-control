@@ -19,7 +19,6 @@ import (
 
 var browserKeyWrite sync.Mutex
 
-// browserAssets is populated by the build's embedded browser bundle.
 var browserAssets fs.FS
 
 func browserKey() (string, bool) {
@@ -44,7 +43,6 @@ func browserAccess(ctx context.Context, s *service, rotate bool) (object, error)
 	}
 	ingresses, err := s.ingressStatuses(ctx)
 	if errors.Is(err, fs.ErrNotExist) || missingPrivateEndpoint(err) {
-		// There is no front-door owner yet. Configured URLs can still be linked.
 		entries, readErr := cachedEntries(filepath.Join(root(), "ingresses"))
 		if readErr != nil {
 			return nil, readErr
@@ -187,8 +185,6 @@ func compareBrowserStatus(value any) any {
 	}
 }
 
-// A split ingress supplies the gateway. A combined ingress supplies its
-// in-process Core endpoint. Assets are the immutable browser build output.
 type browserIngress struct {
 	id, publicURL, localHost string
 	connected                bool

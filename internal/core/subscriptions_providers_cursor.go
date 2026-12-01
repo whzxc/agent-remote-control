@@ -1,7 +1,6 @@
 package core
 
-// Native login and merged-plan usage follow magpie-community's Cursor plugin.
-// See licenses/magpie-community-LICENSE.txt.
+// Native login and merged-plan usage follow magpie-community's Cursor plugin (MIT License; see licenses/magpie-community-LICENSE.txt).
 
 import (
 	"context"
@@ -111,7 +110,7 @@ func cursorSessionCookie(token string) string {
 		return ""
 	}
 	account := subject[strings.LastIndex(subject, "|")+1:]
-	// WHATWG form encoding leaves '*' unescaped and escapes '~'.
+	// Why: Cursor expects WHATWG application/x-www-form-urlencoded cookies, leaving '*' unescaped and escaping '~'.
 	encoded := url.QueryEscape(account + "::" + token)
 	encoded = strings.NewReplacer("%2A", "*", "~", "%7E").Replace(encoded)
 	return "WorkosCursorSessionToken=" + encoded

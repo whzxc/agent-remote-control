@@ -1,6 +1,5 @@
 import { t, type MessageKey } from "../i18n";
 
-// Keep native evidence in the task data; present actionable notices in the panel.
 export function taskErrorText(error: unknown, fallback: MessageKey = "requestFailedPleaseRetry"): string {
   let value: unknown = error instanceof Error ? error.message : error;
   if (typeof value === "string") {

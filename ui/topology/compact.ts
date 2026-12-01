@@ -27,8 +27,6 @@ export function topologyGroups(list: readonly Entity[], hidden: ReadonlySet<stri
     ...(members.length >= 2 ? [{ id: topologyGroupId(parent, side), parent, side, members }] : [])];
 }
 
-// Replace sibling subtrees before solving: a capsule owns exactly one incoming
-// branch, and folded members never enter the node/port layout.
 export function compactTree<T extends Entity>(list: readonly T[], hidden: ReadonlySet<string>, side: Side, expanded: ReadonlySet<string>, group: (plan: TopologyGroupPlan, members: T[]) => T, parent?: string): T[] {
   const members = list.filter(n => hidden.has(n.id));
   if (members.length < 2) return list.map(n => ({ ...n, children: compactTree((n.children ?? []) as T[], hidden, side, expanded, group, n.id) }));
@@ -46,8 +44,6 @@ export function compactLayout(scene: Scene, plan: CompactPlan, expanded: Readonl
     if (groups.some(g => g.side === wing.side && g.id === node.id)) { node.dim = false; node.opacity = 1; }
   }
   if (!result.portrait) {
-    // Landscape budgets reserve the complete visible branch, including labels,
-    // as before. Solver row compression must not erase that clearance.
     for (const wing of result.wings) {
       let y = 0;
       for (const root of wing.nodes.filter(n => !n.parent)) {
@@ -126,7 +122,6 @@ export function compactRoots(left: readonly ActivityEntity[], right: readonly Ac
       before.clear(); hidden.forEach(id => before.add(id));
     }
   }
-  // Descendant plans covered by a folded ancestor are no longer independent groups.
   const clean = (list: readonly Entity[], hidden: Set<string>, covered = false) => {
     for (const n of list) { const folded = hidden.has(n.id); if (covered) hidden.delete(n.id); clean(n.children ?? [], hidden, covered || folded); }
   };
@@ -134,8 +129,6 @@ export function compactRoots(left: readonly ActivityEntity[], right: readonly Ac
   return plan;
 }
 
-// An explicitly opened group keeps its original siblings until dismissal.
-// The fresh plan takes over again when the user closes it.
 export function retainOpenGroup(plan: CompactPlan, left: readonly Entity[], right: readonly Entity[], opened: TopologyGroupPlan | null): CompactPlan {
   if (!opened) return plan;
   const list = opened.side === -1 ? left : right;

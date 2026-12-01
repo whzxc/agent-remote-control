@@ -171,7 +171,7 @@ func readDispatchPolicyLocked() (object, map[string]dispatchPack, error) {
 	path := dispatchPolicyPath()
 	raw, err := load(path)
 	if errors.Is(err, os.ErrNotExist) {
-		// The initial Rust file serializes the policy structs in declaration order.
+		// Why: Preserve legacy Rust declaration-order JSON layout when initializing dispatch-policy.json.
 		const initial = "{\"criteria\":\"\",\"codex\":{\"model\":null,\"effort\":null,\"serviceTier\":null,\"serviceTiers\":{},\"allowModels\":[],\"denyModels\":[],\"allowEfforts\":[],\"denyEfforts\":[],\"criteria\":\"\"}}"
 		var formatted bytes.Buffer
 		_ = json.Indent(&formatted, []byte(initial), "", "  ")

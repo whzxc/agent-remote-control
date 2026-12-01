@@ -345,7 +345,6 @@ func (c *taskHostClient) write(ctx context.Context, value object, checkpoint fun
 		return errors.New("TASK_HOST_WRITE_UNCONFIRMED")
 	}
 	return checkpoint(func(state object) {
-		// The replay consumer clears intent alongside its journal cursor.
 		dispatchSetSection(state, "taskHost")["receivedSequence"] = reply["receivedSequence"]
 	})
 }
@@ -703,7 +702,6 @@ func runTaskHost(ctx context.Context, stdin io.Reader, stdout io.Writer) error {
 		}
 	}
 	_ = listener.Close()
-	// Prevent descendants from indefinitely retaining the output pipe.
 	platform.KillOwnedGroup(pid)
 	if !drained {
 		select {
@@ -731,7 +729,7 @@ func runTaskHost(ctx context.Context, stdin io.Reader, stdout io.Writer) error {
 	return save(filepath.Join(directory, "exit.json"), exit)
 }
 
-// A content-addressed Core copy keeps detached hosts alive across installer updates.
+// Why: Running task-host from a content-addressed copy lets Windows installers replace the app binary while detached hosts stay alive.
 func taskHostExecutable() (string, error) {
 	source, err := runtimeBinary()
 	if err != nil {
@@ -828,7 +826,6 @@ func launchTaskHost(ctx context.Context, command *exec.Cmd, state object, gate *
 		if failure == nil {
 			failure = errors.New("TASK_HOST_START_FAILED: no protocol handshake")
 		}
-		// A fallback needs a fresh journal and index directory.
 		directory = filepath.Join(taskHostInstances(), id())
 		if err := platform.PrivateDir(directory); err != nil {
 			failure = err

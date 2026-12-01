@@ -25,7 +25,7 @@ const (
 	storageReceiptHotDays        = 14
 	storageReceiptHotLimit       = 2000
 	storageCoordinationHotDays   = 14
-	storageCoordinationHighWater = 6144 // 75% of 8192 observer storage limit
+	storageCoordinationHighWater = 6144
 	storageCoordinationCapacity  = 8192
 	storageDispatchHotDays       = 30
 	storageNotificationHotDays   = 30
@@ -295,7 +295,6 @@ func appendGzipArchiveBatch(archivePath string, items []storageFileItem, nowAt t
 		_ = os.Remove(tmpPath)
 	}
 	gzOut := gzip.NewWriter(outFile)
-	// Preserve existing monthly archive records before appending new ones.
 	if existing, err := os.Open(archivePath); err == nil {
 		gzIn, gzErr := gzip.NewReader(existing)
 		if gzErr != nil {

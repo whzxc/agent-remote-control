@@ -9,7 +9,6 @@ function unwrap(node) {
   return node;
 }
 
-// Inspect timing at its consumer. A field named "duration" in a task record is ordinary data.
 export function inspectMotionScripts(base, files) {
   const sources = files.filter(file => /\.[cm]?[jt]sx?$/.test(file) && !file.endsWith('.d.ts'));
   const program = ts.createProgram(sources.map(file => path.join(base, file)), {
@@ -109,7 +108,6 @@ export function inspectMotionScripts(base, files) {
         ts.isCallExpression(call.expression.expression) && call.expression.expression.expression.getText() === 'getComputedStyle' &&
         /^--ease-(enter|exit|running)$/.test(call.arguments[0]?.text);
     }
-    // Web Animations takes milliseconds and a CSS easing string; Motion takes seconds and a tuple.
     function webTiming(node, target, expr) {
       const value = resolve(expr);
       const fields = value && ts.isObjectLiteralExpression(value) ? value.properties : [];
@@ -134,8 +132,6 @@ export function inspectMotionScripts(base, files) {
       record(node, target, 'options', value?.getText() ?? '(implicit)', time && ease ? [] :
         ['Web Animations requires token-derived milliseconds and easing or instant timing']);
     }
-    // A focus callback also runs on the next frame. Only a callback that schedules
-    // itself (directly or through a React ref) owns an animation clock.
     function inspectFrame(node) {
       let callback = node.parent;
       while (callback && !ts.isFunctionLike(callback)) callback = callback.parent;

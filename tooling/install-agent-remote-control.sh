@@ -1,5 +1,4 @@
 #!/bin/sh
-# Install a published macOS App or headless Linux Core.
 set -eu
 platform=$(uname -s)
 case "$platform" in Darwin|Linux) ;; *) echo 'Supported platforms: macOS, Linux' >&2; exit 1 ;; esac
@@ -82,7 +81,7 @@ if [ "$platform" = Darwin ]; then
     if [ -n "$pids" ]; then
       pids=$(app_pids with-core)
       "$cli" cli app quit > "$stage/quit.json"
-      # Core releases its final lease after Desktop exits; wait before replacing it.
+      # Why: Core releases its final lease after Desktop exits; wait before replacing the bundle.
       for pid in $pids; do
         attempts=0
         while kill -0 "$pid" 2>/dev/null; do
@@ -99,7 +98,6 @@ if [ "$platform" = Darwin ]; then
     printf '%s is already installed; skipping download and replacement.\n' "$version" >&2
   fi
   xattr -dr com.apple.quarantine "$app"
-  # Mark a fresh Agent bootstrap without choosing a goal on the user's behalf.
   if [ ! -e "$ARC_STATE_DIR/setup.json" ] && [ ! -e "$ARC_STATE_DIR/ingresses/index.json" ]; then
     (umask 077; printf '{"choices":{}}\n' > "$ARC_STATE_DIR/setup.json")
   fi
@@ -112,7 +110,7 @@ if [ "$platform" = Darwin ]; then
     [ "$attempts" -lt 30 ] || { echo "ARC did not become ready. Check $ARC_STATE_DIR/logs." >&2; exit 1; }
     sleep 1
   done
-  # plutil is shipped with macOS; preserve spaces and JSON escaping in paths.
+  # Why: macOS ships plutil; use it to serialize JSON with safe path escaping.
   plutil -create xml1 "$stage/result.plist"
   plutil -insert version -string "${version#v}" "$stage/result.plist"
   plutil -insert cliPath -string "$cli" "$stage/result.plist"
@@ -139,7 +137,7 @@ tar -xzf "$stage/$asset" -C "$stage" arc skills/arc-setup
 mkdir -p "$destination/skills"
 rm -rf "$destination/skills/arc-setup"
 cp -R "$stage/skills/arc-setup" "$destination/skills/arc-setup"
-# Replace via rename so a running executable is never truncated.
+# Why: Atomic rename avoids ETXTBSY or truncating a running Linux executable.
 staged_binary=$(mktemp "$destination/.agent-remote-control.XXXXXX")
 trap 'rm -rf "$stage"; rm -f "$staged_binary"' EXIT HUP INT TERM
 install -m 755 "$stage/arc" "$staged_binary"

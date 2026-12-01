@@ -19,7 +19,7 @@ func srcWebsiteURL(raw string) *url.URL {
 }
 
 func srcURLPath(u *url.URL) string {
-	// The native URL parser removes dot segments without decoding escaped slashes.
+	// Why: RFC 3986 / WHATWG URL dot-segment removal must run on the escaped path without decoding escaped slashes.
 	parts := strings.Split(u.EscapedPath(), "/")
 	canonical := make([]string, 0, len(parts))
 	for index, part := range parts {

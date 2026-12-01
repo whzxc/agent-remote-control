@@ -12,7 +12,6 @@ function mergeTimeline(current: AgentTimeline | undefined, next: AgentTimeline):
     ...(current.turnStatuses || next.turnStatuses ? { turnStatuses: { ...current.turnStatuses, ...next.turnStatuses } } : {}),
     entries: [...entries.values()].sort((a, b) => (a.position ?? 0) - (b.position ?? 0)) };
 }
-// Full re-reads keep unchanged entry objects so memoized settled turns skip rendering.
 export function reuseTimelineEntries(current: AgentTimeline | undefined, next: AgentTimeline): AgentTimeline {
   if (!current || current.sessionId !== next.sessionId) return next;
   const previous = new Map(current.entries.map(entry => [entry.id, entry]));
@@ -30,8 +29,6 @@ export async function refreshTimeline(current: AgentTimeline | undefined, read: 
 }
 export function followsTimeline(scrollTop: number, clientHeight: number, scrollHeight: number, previousTop = scrollTop) {
   const bottom = Math.max(0, scrollHeight - clientHeight);
-  // Removing the latest button or collapsing content can clamp scrollTop upward.
-  // Compare with the previous position clamped to the same layout, not a stale limit.
   const clamped = previousTop > bottom;
   return scrollTop >= Math.min(previousTop, bottom) - (clamped ? 1 : 0) && bottom - scrollTop <= 24;
 }

@@ -72,12 +72,9 @@ export function inspectTokens(base = root, parts = inspectConsumers(base)) {
       if (seen.has(target)) return;
       seen.add(target);
       for (const token of usages.get(target) ?? []) include(token, owner);
-      // Shared declarations are attributed below, without crossing feature boundaries.
     }
     visit(file);
   }
-  // Global shared CSS is loaded by the app shell. Attribute each selector to the
-  // defining component that emits its class, then use that component's feature consumers.
   const sharedBodies = new Map();
   for (const file of new Set(parts.map(part => part.file))) {
     const ast = ts.createSourceFile(file, readFileSync(path.join(base, file), 'utf8'), ts.ScriptTarget.Latest, true);
@@ -126,7 +123,6 @@ export function checkTokens(base = root, parts) {
   for (const row of tokens) {
     if (!row.paint) continue;
     const key = `${row.file}#${row.token}`;
-    // A numbered series (chart channels, spacing steps) is distinct from a name encoding its literal value.
     const numeric = [...row.token.matchAll(/(?:^|-)(\d+)(?=-|$)/g)].map(match => Number(match[1]));
     const valueNamed = numeric.some(number => row.values.some(value => new RegExp(`^${number}(?:px|rem|em|%|ms|s)?$`).test(value.trim())));
     if (valueNamed) errors.push(`${key}: name encodes its literal value; use a semantic role.`);

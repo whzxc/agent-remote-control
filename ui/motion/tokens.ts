@@ -1,4 +1,3 @@
-/** Read the design-owned motion values for imperative Motion animations. */
 export function motionTransition(token: 'fast' | 'base' | 'panel' = 'base', phase: 'enter' | 'exit' = 'enter') {
   const defaults = { fast: 120, base: 160, panel: 180 };
   const style = typeof document === 'undefined' ? undefined : getComputedStyle(document.documentElement);

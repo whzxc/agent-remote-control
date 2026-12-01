@@ -16,8 +16,6 @@ export async function stageBrowserBundle() {
 }
 
 export async function prepareDesktop() {
-  // Build to a sibling directory before staging, so a failed frontend build
-  // leaves the last usable resources available.
   const staging = path.join(root, 'dist/frontend-stage');
   await build({ configFile: path.join(root, 'vite.config.ts'), build: { outDir: staging } });
   await syncDirectory(staging, path.join(root, 'dist/ui'));

@@ -218,7 +218,7 @@ func openWindowsCodexURL(target string) error {
 		return err
 	}
 	shellExecute := windows.NewLazySystemDLL("shell32.dll").NewProc("ShellExecuteW")
-	// ShellExecute's return value is the launch result. The OS may leave last-error unchanged.
+	// Why: Win32 ShellExecuteW encodes its result in the return value (<=32 on failure) and may leave GetLastError unchanged.
 	result, _, _ := shellExecute.Call(0, 0, uintptr(unsafe.Pointer(encoded)), 0, 0, 1)
 	if result <= 32 {
 		return fmt.Errorf("DESKTOP_OPEN_FAILED:%d", result)

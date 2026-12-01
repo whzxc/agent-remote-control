@@ -204,8 +204,6 @@ func replaceFrontDoor(ctx context.Context, endpoint *inProcess, source, previous
 	if stateErr := save(path, state); stateErr != nil {
 		recordLog("WARN", "Cannot record front-door rollback: "+stateErr.Error(), nil)
 	}
-	// A replacement already stopped the previous owner; complete the rollback
-	// even when the initiating supervision tick is canceled.
 	previousInfo, restore := launchFrontDoor(context.WithoutCancel(ctx), rollback)
 	if restore != nil {
 		state["lastOutcome"] = "rollback_failed"

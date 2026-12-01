@@ -93,7 +93,6 @@ export const ActionsContext = createContext<{
   register: () => () => void;
 } | null>(null);
 
-/** Completion respects Keep open and routes results from closed owners to global feedback. */
 export function useDialogCompletion(onComplete: () => void | Promise<void>) {
   const layerId = useId();
   const isOpen = () => layers.get().some((layer) => layer.id === layerId);
@@ -153,7 +152,6 @@ export function DialogClose({
   );
 }
 
-/** Register draft and work state with the owning workspace or dialog shell. */
 export function usePanelState({
   dirty = false,
   busy = false,
@@ -167,7 +165,6 @@ export function usePanelState({
   useLayoutEffect(() => () => update?.(id), [update, id]);
 }
 
-/** Keep feature-owned headers outside the scrolling body. */
 export function PanelHeader({
   children,
   active = true,
@@ -187,7 +184,6 @@ export function PanelHeader({
     : null;
 }
 
-/** Keep feature-owned actions in the fixed footer and preserve their native form association. */
 export function DialogActions({
   children,
   className = "actions",

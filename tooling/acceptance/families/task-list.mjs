@@ -44,7 +44,6 @@ export const checks = [{ stage: 'verify', order: 19, visual: true, async run({ f
   const todayCard = today.getByRole('article', { name: 'Summarize the queue', exact: true });
   await preview(todayCard).waitFor();
   await history.getByRole('img', { name: /→ Codex/ }).waitFor();
-  // Regression: task cards used the beginning of the workspace path in place of the project name.
   const verifyProject = async (surface, name) => {
     const project = surface.getByRole('img', { name: `${text['project.label']} · ${name} · /workspace/acceptance`, exact: true });
     if ((await project.innerText()).trim() !== name) throw new Error('The project chip shows metadata besides the project name.');
@@ -52,7 +51,6 @@ export const checks = [{ stage: 'verify', order: 19, visual: true, async run({ f
   };
   const historyProject = await verifyProject(history, 'Release operations');
   await verifyProject(todayCard, 'Dispatch service');
-  // Regression: recorded efforts without usable catalog metadata appeared as text inside the execution spec.
   const specs = [
     [history.getByRole('img', { name: /gpt-6\.1[- ]sol .*high/i }), text['dispatchSpec.effort.high']],
     [todayCard.getByRole('img', { name: /future-model .*custom-effort/ }), 'custom-effort'],

@@ -36,7 +36,6 @@ export function updateRange(releases: readonly PublishedRelease[], current: stri
 function localizedReleaseNotes(release: PublishedRelease, locale: Locale) {
   const [en, zh] = release.notes.split(languageMarker, 2);
   const markdown = ((locale === "zh-CN" && zh?.trim()) || en).trim();
-  // The original announcement belongs to 0.9.19. Later legacy releases repeated it.
   return release.version === "0.9.19" ? markdown
     : markdown.replace(/^## MCP Events \/ 事件升级[^\S\r\n]*\r?\n[\s\S]*?(?=^## |$(?![\s\S]))/m, "").trim();
 }

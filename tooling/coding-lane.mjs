@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// The marker contains the refusal message so every entry point names the same checkout.
 export const laneMarker = '.arc-coding-lane';
 export function requireMainCheckout() {
   for (const start of [fileURLToPath(new URL('../', import.meta.url)), process.cwd()]) {

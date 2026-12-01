@@ -32,7 +32,6 @@ html,body{margin:0;background:#111}
 .mac .led{position:absolute;right:34px;bottom:30px;width:12px;height:12px;border-radius:50%;background:#C9C6C0}
 .lbl{position:absolute;text-align:center;font-size:24px;font-weight:600}
 .lbl small{display:block;font-family:GeistMono;font-weight:400;font-size:16px;color:var(--mut);margin-top:6px}
-/* topology */
 .node{position:absolute;width:84px;height:84px;text-align:center}
 .node .c{position:relative;width:76px;height:76px;margin:4px auto 0;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:28px;box-sizing:border-box}
 .node .t{margin-top:10px;font-size:19px;font-weight:500;white-space:nowrap;margin-left:-40px;margin-right:-40px}
@@ -56,7 +55,6 @@ html,body{margin:0;background:#111}
     <g id="measure" style="visibility:hidden"></g>
   </svg>
 
-  <!-- Scene 1 -->
   <div id="s1">
     <div class="abs h1" id="s1a" style="top:96px">Plans happen anywhere.</div>
     <div class="abs h1" id="s1b" style="top:172px;color:var(--mut)">Code runs on your Mac.</div>
@@ -75,7 +73,6 @@ html,body{margin:0;background:#111}
     <div class="abs mono" id="s1relay" style="left:760px;width:400px;top:700px;text-align:center;font-size:21px;color:#8a857d">copy · paste · wait · check</div>
   </div>
 
-  <!-- Mark -->
   <div id="markwrap" class="abs" style="left:0;top:0;width:100px;height:100px">
     <svg viewBox="4 4 92 92" width="100%" height="100%" style="overflow:visible">
       <defs><linearGradient id="mg" gradientUnits="userSpaceOnUse" x1="18" y1="50" x2="92" y2="50"><stop stop-color="#9C8CFF"/><stop offset="1" stop-color="#3F63FF"/></linearGradient></defs>
@@ -86,14 +83,12 @@ html,body{margin:0;background:#111}
     </svg>
   </div>
 
-  <!-- comets above the mark -->
   <svg id="ov2" class="abs" width="1920" height="1080" viewBox="0 0 1920 1080" style="left:0;top:0;overflow:visible">
     <defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter></defs>
     <g id="cometO"><path class="cg" fill="none" stroke="#D97757" stroke-width="16" stroke-linecap="round" filter="url(#glow)"/><path class="cc" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle class="h1g" r="20" fill="#D97757" filter="url(#glow)"/><circle class="h1c" r="8" fill="#fff" stroke="#D97757" stroke-width="3"/></g>
     <g id="cometB"><path class="cg" fill="none" stroke="#5B5FF5" stroke-width="16" stroke-linecap="round" filter="url(#glow)"/><path class="cc" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle class="h1g" r="20" fill="#5B5FF5" filter="url(#glow)"/><circle class="h1c" r="8" fill="#fff" stroke="#5B5FF5" stroke-width="3"/></g>
   </svg>
 
-  <!-- Scene 2 / topology HTML -->
   <div id="s2">
     <div class="abs" id="wm" style="left:0;right:0;top:700px;text-align:center">
       <div style="font-size:88px;font-weight:700;letter-spacing:-0.02em">Agent Remote Control</div>
@@ -117,7 +112,6 @@ html,body{margin:0;background:#111}
     <div class="mono" style="font-size:17px;color:#6E6E73;margin-top:4px">refactor auth + tests · 8 turns · 129 tests passing</div></div>
   </div>
 
-  <!-- Scene 4 -->
   <div id="s4">
     <div class="abs h1" id="s4a" style="top:40px;font-size:56px">Need deeper reasoning first?</div>
     <div class="abs sub" id="s4b" style="top:116px">GPT-6 Astra Pro lives in ChatGPT Chat, not in Codex. ARC connects them.</div>
@@ -127,7 +121,6 @@ html,body{margin:0;background:#111}
     </div>
   </div>
 
-  <!-- Scene 5 -->
   <div id="s5">
     <div class="abs" id="e1" style="left:0;right:0;top:590px;text-align:center;font-size:92px;font-weight:700;letter-spacing:-0.025em">Agent Remote Control</div>
     <div class="abs" id="e2" style="left:0;right:0;top:712px;text-align:center;font-size:34px;font-weight:500;letter-spacing:-0.015em">Plan in Claude. Let local Codex execute.</div>
@@ -158,7 +151,6 @@ const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function typeG(el,text,x){const n=Math.round(text.length*clamp(x));el.innerHTML=esc(text.slice(0,n))+'<span class="ghost">'+esc(text.slice(n))+'</span>';}
 function grow(el,t,a){const x=eo(P(t,a,a+.3));const inner=el.firstElementChild;el.style.height=(inner.offsetHeight*x)+'px';inner.style.opacity=P(t,a+.05,a+.3);}
 
-/* ---------------- geometry ---------------- */
 const MC={x:960,y:540},ER=118,MS=200,SC=MS/92,AR=32*SC;
 const arcPt=(deg,r=ER)=>[MC.x+r*Math.cos(deg*Math.PI/180),MC.y+r*Math.sin(deg*Math.PI/180)];
 function arcD(a0,a1,r=ER){const p0=arcPt(a0,r),p1=arcPt(a1,r);return `M ${p0[0]} ${p0[1]} A ${r} ${r} 0 0 ${a1>a0?1:0} ${p1[0]} ${p1[1]}`;}
@@ -175,7 +167,6 @@ function backPath(i,j){const ny=MC.y+NY[i],p=arcPt(angL[i],RE),q=arcPt(angR[j],R
   const s1=angR[j]<30?`A ${RE} ${RE} 0 0 1 ${qa[0]} ${qa[1]}`:'';const s2=angL[i]>150?`A ${RE} ${RE} 0 0 1 ${p[0]} ${p[1]}`:`L ${p[0]} ${p[1]}`;
   return `M ${NXR-46} ${ry} C ${NXR-190} ${ry}, ${q[0]+150} ${q[1]}, ${q[0]} ${q[1]} ${s1} L ${DN0[0]} ${DN0[1]} A ${AR} ${AR} 0 0 1 ${DN1[0]} ${DN1[1]} L ${pa[0]} ${pa[1]} ${s2} C ${p[0]-150} ${p[1]}, ${NXL+190} ${ny}, ${NXL+46} ${ny}`;}
 
-/* ---------------- build ---------------- */
 let topo=`<path id="emL" d="${arcD(212,148)}" pathLength="1" fill="none" stroke="#D97757" stroke-width="14" stroke-linecap="round"/><path id="emR" d="${arcD(-32,32)}" pathLength="1" fill="none" stroke="#5B5FF5" stroke-width="14" stroke-linecap="round"/>`;
 NY.forEach((dy,i)=>{const p=arcPt(angL[i],RE),ny=MC.y+dy;
   topo+=`<path id="lnL${i}" d="M ${p[0]} ${p[1]} C ${p[0]-150} ${p[1]}, ${NXL+190} ${ny}, ${NXL+46} ${ny}" pathLength="1" fill="none" stroke="#D97757" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>`;
@@ -188,23 +179,20 @@ NY.forEach((dy,i)=>{
   nh+=`<div class="node" id="nR${i}" style="left:${NXR-42}px;top:${MC.y+dy-42}px"><div class="c" id="cR${i}" style="border:3px solid #C9CCFF;color:#3F55D8;font-size:${R[i][1].length>2?20:28}px"><div class="rip" id="rR${i}" style="border:3px solid #5B5FF5"></div><div class="spin" id="sR${i}"></div>${R[i][1]}</div><div class="t">${R[i][0]}</div></div>`;});
 $('nodes').innerHTML=nh;
 $('tags').innerHTML=['Grok','Gemini','Cursor','Notion','Slack','Raycast','GitHub Copilot','Custom MCP','Pi','OpenCode','ACP agents'].map((s,i)=>`<span class="tag" id="tg${i}">${s}</span>`).join('');
-// measuring paths
 const PATHS={};
 function getPath(key,d){if(!PATHS[key]){const el=document.createElementNS('http://www.w3.org/2000/svg','path');el.setAttribute('d',d);$('measure').appendChild(el);PATHS[key]={d,el,len:el.getTotalLength()};}return PATHS[key];}
 
-/* ---------------- loop schedule ---------------- */
 function buildLoop(start,cyc,src,agent,labels){let t=start;const legs=[],works=[];
   cyc.forEach((c,k)=>{legs.push({a:t,b:t+c[0],dir:'O',k,src,agent,label:labels[k]?labels[k][0]:''});t+=c[0];works.push({a:t,b:t+c[1],k,agent});t+=c[1];
     legs.push({a:t,b:t+c[2],dir:'B',k,src,agent,label:labels[k]?labels[k][1]:''});t+=c[2]+c[3];});
   return {legs,works,end:t-cyc[cyc.length-1][3],n:cyc.length};}
 const LOOP=buildLoop(9.3,[[1.0,.6,1.0,.45],[.75,.35,.75,.25],[.52,.18,.52,.12],[.4,.1,.4,.07],[.31,.07,.31,.05],[.25,.05,.25,.04],[.2,.035,.2,.03],[.17,.03,.17,.02]],0,0,
   [['codex_create · refactor auth + tests','completed → wake Claude'],['codex_send · fix token refresh','completed → wake Claude']]);
-const BINGO=LOOP.end; // ~19.4
+const BINGO=LOOP.end;
 const LOOP2=buildLoop(BINGO+3.0,[[.55,.25,.55,.2],[.4,.15,.4,.1]],1,0,[['plan → Codex','done → ChatGPT']]);
 const S4END=LOOP2.end+0.9, S5=S4END, DUR=S5+4.6;
 const ALLLEGS=[...LOOP.legs,...LOOP2.legs];
 
-/* bubbles: [time, text] */
 const BL=[[8.9,'Plan ready. Sending to Codex.'],[LOOP.legs[0].a+.15,'Dispatched. Ending my turn.'],[LOOP.legs[1].b,'Reviewing… expired tokens never refresh.'],[LOOP.legs[2].a+.1,'Follow-up sent.'],[LOOP.legs[3].b,'Reviewing turn 2…']];
 for(let k=2;k<LOOP.n;k++)BL.push([LOOP.legs[2*k+1].b,`Reviewing turn ${k+1}…`]);
 BL.push([BINGO,'✓ Ready to merge.']);
@@ -214,18 +202,15 @@ const BL2=[[BINGO+2.4,'Thinking with GPT-6 Astra Pro…'],[LOOP2.legs[0].a,'Plan
 const BR2=[[LOOP2.works[0].a,'Migrating sync engine…'],[LOOP2.works[0].b,'✓ 3 adapters moved'],[LOOP2.works[1].a,'Running checks…'],[LOOP2.works[1].b,'✓ Suite green']];
 function pick(list,t){let cur=null;for(const e of list)if(t>=e[0])cur=e;return cur;}
 
-/* captions */
 const CAPS=[[7.7,9.2,'Cloud chats on one side. Local agents on the other.'],
  [9.3,LOOP.works[0].b,'Claude plans. ARC carries the job to Codex on your Mac.'],
  [LOOP.works[0].b,16.2,'Codex finishes. ARC wakes Claude. Claude reviews.'],
  [16.2,BINGO-.05,'Again and again. Nobody relaying in between.']];
 $('caps').innerHTML=CAPS.map((c,i)=>`<div class="cap" id="cap${i}">${c[2]}</div>`).join('');
 
-/* confetti (deterministic) */
 let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
 const CONF=[];for(let i=0;i<110;i++){const a=rnd()*Math.PI*2,sp=380+rnd()*900;CONF.push({vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-420,rot:rnd()*6,vr:(rnd()-.5)*14,w:8+rnd()*10,h:4+rnd()*6,c:['#D97757','#E8865E','#9C8CFF','#5B5FF5','#3F63FF','#F2C14E'][i%6],d:rnd()*0.08});}
 
-/* ---------------- sound events (consumed by the renderer) ---------------- */
 const SFX=[];
 (function(){const msg='Refactor the auth module and add tests.';for(let k=0;k<msg.length;k+=2)SFX.push({t:0.5+0.8*k/msg.length,type:'key'});
  SFX.push({t:1.3,type:'send'},{t:1.7,type:'msg'},{t:3.75,type:'whoosh',d:.9},{t:4.45,type:'shimmer'},{t:5.25,type:'logo'},{t:6.9,type:'whoosh',d:.6});
@@ -235,7 +220,6 @@ const SFX=[];
  for(let i=0;i<11;i++)SFX.push({t:LOOP2.end+.15+i*.05,type:'tick',n:i});
  SFX.push({t:S5+.3,type:'end'});})();
 
-/* ---------------- render ---------------- */
 function nodeEl(side,i){return $((side==='L'?'n':'n')+side+i);}
 function lastArrival(side,i,t){let last=-99;ALLLEGS.forEach(l=>{if(l.b<=t){if(l.dir==='O'&&side==='R'&&l.agent===i)last=Math.max(last,l.b);if(l.dir==='B'&&side==='L'&&l.src===i)last=Math.max(last,l.b);}});return last;}
 function setComet(id,lbl,leg,t){const g=$(id),lb=$(lbl);
@@ -248,7 +232,6 @@ function setComet(id,lbl,leg,t){const g=$(id),lb=$(lbl);
   if(leg.label){lb.textContent=leg.label;lb.style.visibility='visible';lb.style.opacity=Math.min(P(t,leg.a,leg.a+.15),1-P(t,leg.b-.12,leg.b));lb.style.left=(pt.x-lb.offsetWidth/2)+'px';lb.style.top=(pt.y-58)+'px';}else lb.style.visibility='hidden';}
 
 function render(t){
-  // ---------- Scene 1 (0–4.3)
   grp($('s1'),1-P(t,3.7,4.3));grp($('s1gap'),(1-P(t,3.7,4.3))*P(t,2.3,2.8));
   enter($('s1a'),t,0.1);enter($('s1b'),t,1.2);
   const phIn=eo(P(t,0,0.45));show($('ph1'),phIn,(1-phIn)*60,1-0.06*eo(P(t,3.7,4.3)));
@@ -260,7 +243,6 @@ function render(t){
   typeG($('p1m2t'),'Plan’s ready — but your code and Codex live on your Mac.',P(t,1.75,2.55));
   enter($('s1relay'),t,2.5,1e9,10);$('gapPath').setAttribute('stroke-dashoffset',-t*24);
 
-  // ---------- Mark
   const size=track(t,[[0,330],[6.8,330],[7.4,MS],[S5-.2,MS],[S5+.6,250]]);
   const cy=track(t,[[0,430],[6.8,430],[7.4,540],[S5-.2,540],[S5+.6,400]]);
   const cx=960;const mw=$('markwrap');mw.style.width=mw.style.height=size+'px';mw.style.left=(cx-size/2)+'px';mw.style.top=(cy-size/2)+'px';mw.style.visibility=t>=3.7?'visible':'hidden';
@@ -269,18 +251,15 @@ function render(t){
   $('mL').setAttribute('transform',`translate(${(srcL[0]-tgtL[0])/sc*(1-fly)},${(srcL[1]-tgtL[1])/sc*(1-fly)})`);$('mL').setAttribute('r',lerp(2.4,10,fly));
   $('mR').setAttribute('transform',`translate(${(srcR[0]-tgtR[0])/sc*(1-fly)},${(srcR[1]-tgtR[1])/sc*(1-fly)})`);$('mR').setAttribute('r',lerp(1.6,10,fly));
   dash($('mUp'),eio(P(t,4.45,5.05)));dash($('mDn'),eio(P(t,4.7,5.3)));
-  // pulses: logo close, every arrival through the mark, bingo
   let pulse=1+0.07*Math.sin(Math.PI*P(t,5.25,5.6));
   ALLLEGS.forEach(l=>{const mid=(l.a+l.b)/2;pulse+=0.035*Math.max(0,1-Math.abs(t-mid)/Math.max(.08,(l.b-l.a)*.25));});
   pulse+=0.22*Math.sin(Math.PI*P(t,BINGO,BINGO+.5));
   mw.style.transform=`scale(${pulse})`;
 
-  // ---------- Scene 2 / topology
   grp($('s2'),t>=3.7&&t<S5+.6?1:0);
   enter($('wm'),t,5.3,6.9,20);
   const topoFade=1-P(t,S5-.3,S5+.2);
   ['emL','emR'].forEach((id,i)=>dash($(id),eio(P(t,7.2+i*.08,7.6+i*.08))));$('topo').style.opacity=topoFade;
-  // dim non-active nodes during loops
   const loopFocus=P(t,8.8,9.2)*(1-P(t,BINGO+.6,BINGO+1.2));
   const chatFocus=P(t,BINGO+2.0,BINGO+2.5)*(1-P(t,LOOP2.end+.1,LOOP2.end+.5));
   for(let i=0;i<4;i++){const a=7.35+i*.12;
@@ -292,29 +271,23 @@ function render(t){
     show($('nL'+i),clamp(P(t,a+.35,a+.55))*topoFade*dimL,0,xl*(1+.12*actL));
     show($('nR'+i),clamp(P(t,a+.45,a+.65))*topoFade*dimR,0,xr*(1+.12*actR));
     $('cL'+i).style.borderColor=actL>.5?'#D97757':'#F0C9B9';$('cR'+i).style.borderColor=actR>.5?'#5B5FF5':'#C9CCFF';
-    // ripples
     ['L','R'].forEach(s=>{const la=lastArrival(s,i,t),x=P(t,la,la+.55);const r=$('r'+s+i);r.style.opacity=t-la<.55?(1-x)*.8:0;r.style.transform=`scale(${1+x*.9})`;});
-    // working spinner
     const sp=$('sR'+i);const w=[...LOOP.works,...LOOP2.works].find(w=>w.agent===i&&t>=w.a-.02&&t<=w.b);sp.style.opacity=w&&i===0?1:0;sp.style.transform=`rotate(${t*720}deg)`;}
   const sideO=Math.min(P(t,7.6,8.0),1-P(t,BINGO+1.6,BINGO+2.0));show($('sideL'),sideO);show($('sideR'),sideO);
   CAPS.forEach((c,i)=>enter($('cap'+i),t,c[0],c[1],12,.35));
 
-  // comets
   const legO=ALLLEGS.find(l=>l.dir==='O'&&t>=l.a-.04&&t<=l.b+.12),legB=ALLLEGS.find(l=>l.dir==='B'&&t>=l.a-.04&&t<=l.b+.12);
   setComet('cometO','lblO',legO,t);setComet('cometB','lblB',legB,t);
-  // heat: loop path warms up with each turn, flashes at bingo
   const hO=getPath('O00',outPath(0,0)),hB=getPath('B00',backPath(0,0));
   $('heatO').setAttribute('d',hO.d);$('heatB').setAttribute('d',hB.d);
   const doneLegs=LOOP.legs.filter(l=>l.b<=t).length;
   let heat=t<BINGO?Math.min(.5,doneLegs*.035):lerp(1,.0,P(t,BINGO+.1,BINGO+1.6));
   $('heatO').setAttribute('opacity',heat*topoFade);$('heatB').setAttribute('opacity',heat*topoFade);
   $('heatO').setAttribute('stroke-width',7+6*Math.sin(Math.PI*P(t,BINGO,BINGO+.6)));$('heatB').setAttribute('stroke-width',7+6*Math.sin(Math.PI*P(t,BINGO,BINGO+.6)));
-  // counter
   const ctr=$('counter');const turns=LOOP.legs.filter(l=>l.dir==='B'&&l.b<=t).length;
   if(t<BINGO){ctr.textContent=turns>0?'×'+turns:'';ctr.style.color='#3a3a3c';}else{ctr.textContent='';}
   const lastB=LOOP.legs.filter(l=>l.dir==='B'&&l.b<=t).pop();const bump=lastB?Math.sin(Math.PI*P(t,lastB.b,lastB.b+.18)):0;
   show(ctr,P(t,LOOP.legs[1].b-.05,LOOP.legs[1].b+.1)*(1-P(t,BINGO-.02,BINGO+.05)),0,1+.3*bump);
-  // bubbles
   const bL=$('bubL'),bR=$('bubR');
   const inS4=t>=BINGO+2.2;const srcI=inS4?1:0;
   bL.style.left=(NXL-60-290)+'px';bL.style.top=(MC.y+NY[srcI]-46)+'px';bR.style.left=(NXR+60)+'px';bR.style.top=(MC.y+NY[0]-46)+'px';
@@ -327,7 +300,6 @@ function render(t){
   show(bL,eL?oL:0,0,kL);show(bR,eR?oR:0,0,kR);
   $('bubRt').style.color=eR&&eR[1][0]==='✓'?'#3340B8':'#1d1d1f';$('bubLt').style.color=eL&&eL[1][0]==='✓'?'#3340B8':'#1d1d1f';
 
-  // bingo fx
   const cv=$('fx'),g=cv.getContext('2d');g.clearRect(0,0,1920,1080);
   const bt=t-BINGO;
   if(bt>=0&&bt<2.4){
@@ -338,12 +310,10 @@ function render(t){
   }
   const dn=$('done');const di=back(P(t,BINGO+.12,BINGO+.55));show(dn,clamp(P(t,BINGO+.12,BINGO+.3))*(1-P(t,BINGO+1.7,BINGO+2.0)),(1-clamp(di))*30,lerp(.85,1,di));
 
-  // ---------- Scene 4
   const s4on=t>=BINGO+1.9&&t<S4END+.1;grp($('s4'),s4on?1:0);
   enter($('s4a'),t,BINGO+2.0,S4END);enter($('s4b'),t,BINGO+2.25,S4END);
   enter($('also'),t,LOOP2.end+.05,S4END,10);for(let i=0;i<11;i++)enter($('tg'+i),t,LOOP2.end+.15+i*.05,S4END,10,.3);
 
-  // ---------- Scene 5
   grp($('s5'),t>=S5?1:0);
   enter($('e1'),t,S5+.45,1e9,20);enter($('e2'),t,S5+.8,1e9,14);enter($('e3'),t,S5+1.05,1e9,14);enter($('e4'),t,S5+1.4,1e9,14);
 }

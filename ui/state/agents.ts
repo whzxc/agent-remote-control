@@ -142,7 +142,6 @@ function persist() {
       ),
     );
   } catch {
-    /* Retain the live discovery even if storage fails. */
   }
 }
 let pending: Promise<void> | undefined,

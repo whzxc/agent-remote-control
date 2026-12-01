@@ -61,8 +61,6 @@ export async function buildDesktop({ target, output, development = false, releas
   const updateKey = resolveMygoUpdatePublicKey(env, development, updateFixture);
   if (updateKey && !/^[A-Za-z0-9+/]{43}=$/.test(updateKey)) throw new Error('ARC_MYGO_UPDATE_PUBLIC_KEY must be a Base64 Ed25519 key.');
   env.ARC_MYGO_UPDATE_PUBLIC_KEY = updateKey;
-  // MyGo owns its native frontend and package flags. Append ARC's matching
-  // runtime identity and Core version via its supported linker flag input.
   env.MYGO_LDFLAGS = [
     `-X ${versionSymbol}=${version}`, `-X main.bundleID=${config.identifier}`,
     `-X 'main.appName=${config.productName}'`, `-X main.linkScheme=${config.scheme}`,

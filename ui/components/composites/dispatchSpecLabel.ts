@@ -1,11 +1,9 @@
 import type { CatalogModel, DispatchCatalog } from '../../state/dispatchCatalog';
 import type { DispatchSummary } from '../../types';
 
-/** Match native identities exactly and retain recorded values when labels are absent. */
 export function modelLabel(model: string, models: CatalogModel[] = []): string {
   const row = models.find(row => row.model === model);
   const label = row?.displayName || row?.name;
-  // Upstream catalog labels may already carry a provider after the separator.
   return label?.split(/\s+·\s+/, 1)[0].trim() || model;
 }
 
@@ -48,7 +46,6 @@ export function effortGaugePosition(levels: string[], value?: string) {
   return levels.length ? effortPosition(levels, value) : effortPosition(effortOrder, value?.toLowerCase());
 }
 
-/** Native catalogs supply names, never replacements for recorded configuration. */
 export function dispatchSpecParts(summary: DispatchSummary | undefined, catalog: DispatchCatalog | undefined, translate: (key: string) => string) {
   const model = summary?.model, effort = summary?.effort?.trim(), tier = summary?.serviceTier?.trim();
   const models = Array.isArray(catalog?.models) ? catalog.models : [];

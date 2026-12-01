@@ -144,8 +144,7 @@ func prepareNativeImage(data []byte, path string, args object) (preparedNativeIm
 	}
 }
 
-// The Rust image decoder projects the first animation frame onto the WebP
-// canvas. Decode the nested still-image chunks with the same Go WebP decoder.
+// Why: x/image/webp decodes only still WebP; reconstruct the first ANMF frame as a still image to match Rust decoder output.
 func decodeNativeWebPFrame(data []byte, size image.Point) (image.Image, error) {
 	invalid := errors.New("invalid WebP animation")
 	end := uint64(binary.LittleEndian.Uint32(data[4:8])) + 8
@@ -179,7 +178,7 @@ func decodeNativeWebPFrame(data []byte, size image.Point) (image.Image, error) {
 			if !frameBounds.In(image.Rectangle{Max: size}) || max(frameSize.X, frameSize.Y) > 16384 {
 				return nil, invalid
 			}
-			// An ALPH chunk requires a VP8X header in the reconstructed still image.
+			// Why: WebP spec requires a VP8X header before an ALPH chunk in a standalone still image.
 			still := []byte("RIFF\x00\x00\x00\x00WEBP")
 			switch string(payload[16:20]) {
 			case "VP8 ", "VP8L":

@@ -23,8 +23,7 @@ func DialIPC(ctx context.Context, path string) (net.Conn, error) {
 	open, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
 	defer cancel()
 	conn, err := winio.DialPipeContext(open, path)
-	// go-winio retries only ERROR_PIPE_BUSY, and returns the context error
-	// when it exhausts the open budget.
+	// Why: go-winio retries only ERROR_PIPE_BUSY and surfaces context.DeadlineExceeded on exhaustion; translate back to ERROR_PIPE_BUSY for callers.
 	if errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {
 		return nil, &os.PathError{Op: "open", Path: path, Err: windows.ERROR_PIPE_BUSY}
 	}

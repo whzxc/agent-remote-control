@@ -11,14 +11,12 @@ import SteppedSlider from "./model/SteppedSlider";
 import ChoiceTrigger from "./ui/ChoiceTrigger";
 import "./ModelEffortPicker.css";
 
-// Choice radio values must be nonempty; it maps to "" (inheritance) on change.
+// Why: Radio group items require non-empty values; map this sentinel to "" (inherit) on change.
 const INHERIT = "inherit";
 
-/** One trigger for a model and effort pair: effort on a stepped slider, model in a nested menu. */
 export default function ModelEffortPicker({ label, models, efforts, model, effort, inheritLabel, withEffort, disabled, onChange }: {
   label: string;
   models: { value: string; label: string }[];
-  /** Efforts the selected model supports, in ascending order. */
   efforts: string[];
   model: string;
   effort: string;
@@ -31,7 +29,6 @@ export default function ModelEffortPicker({ label, models, efforts, model, effor
   const steps = [INHERIT, ...efforts.filter(value => value !== INHERIT)];
   if (effort && !steps.includes(effort)) steps.push(effort);
   const committed = Math.max(0, steps.indexOf(effort || INHERIT));
-  // Follow the thumb while dragging; save only when the drag ends.
   const [preview, setPreview] = useState(committed);
   useEffect(() => setPreview(committed), [committed]);
   const stepLabel = (index: number) => steps[index] === INHERIT ? inheritLabel : effortLabel(steps[index], t);

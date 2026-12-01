@@ -93,7 +93,6 @@ func bulletinFromDispatch(input coordinationEventInput) error {
 	if dispatch == "" {
 		return nil
 	}
-	// A projected creation proves the notice was admitted even if its row was evicted.
 	projected, err := withCoordinationJournal(func(journal *coordinationJournal) (bool, error) {
 		first := bulletinTransitionID(bulletinDispatchNoticeID(dispatch), 1) + "-0"
 		_, unlinked := journal.transitions[first]

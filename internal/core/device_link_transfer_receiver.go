@@ -119,7 +119,7 @@ func lockDeviceFile(ctx context.Context, path string) (func(), error) {
 }
 
 type deviceReceiverStore struct {
-	entries sync.Map // request ID -> *deviceReceiver
+	entries sync.Map
 }
 
 type deviceReceiver struct {

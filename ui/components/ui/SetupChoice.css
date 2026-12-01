@@ -1,4 +1,3 @@
-/* design/components/setup-choice.svg; shared by setup selection and navigation. */
 .choice[data-form^="setup-"] .choice-measure { display:none; }
 .choice[data-form^="setup-"] .choice-radio { width:100%; display:grid; padding:0; background:none; gap:12px; border-radius:0; }
 .choice[data-form^="setup-"] .choice-option, .setup-choice-action {

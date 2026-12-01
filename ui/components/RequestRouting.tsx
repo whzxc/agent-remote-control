@@ -23,7 +23,6 @@ export default function RequestRouting({ routing, source, busy, change, mode = "
   if (mode === "passive" && actionable || mode === "actionable" && !actionable) return null;
   const act = (next: "pause" | "resume" | "handoff") => { setAction(next); void change(next).finally(() => setAction(undefined)); };
   const label = deferred ? t("routing.countdown", { source, seconds }) : t(paused ? "routing.paused" : routing.state === "not-routable" ? "routing.nextCheck" : "routing.routed", { source });
-  // Announce state changes and the final five-second interval, never each tick.
   const announcement = deferred ? t(seconds <= 5 ? "routing.soon" : "routing.handing", { source }) : label;
   const row = <RoutingRow as={mode === "passive" ? "span" : "div"} inline={inline}>
     {deferred && <span className="request-routing-status" data-actionable={actionable || undefined} aria-hidden="true">{label}</span>}<span className={deferred ? "sr-only" : "request-routing-status"} data-actionable={!deferred && actionable || undefined} role="status" aria-live="polite" aria-atomic="true">{announcement}</span>

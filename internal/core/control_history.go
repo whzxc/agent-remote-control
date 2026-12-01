@@ -232,8 +232,6 @@ func recordRolloutLineCost(cost *runtimeCost, size int) {
 	}
 }
 
-// Timings and dispatch settings come from the rollout. Turn state and items
-// still come from the current native owner.
 func persistedCodexTimelineMetadata(ctx context.Context, home string, thread object) (timings, configurations map[string]object) {
 	if text(thread, "path") == "" {
 		return nil, nil

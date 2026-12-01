@@ -47,7 +47,7 @@ async function main() {
   const duration = Number(options.duration), interval = Number(options.interval);
   if (!options.out || !Number.isFinite(duration) || !Number.isFinite(interval) || duration < 2 || duration > 86400 || interval < 1 || interval > 60 || duration < interval) throw new Error('Use --out, duration 2..86400 and interval 1..60 seconds, with duration >= interval.');
   const directory = path.resolve(options.out);
-  await mkdir(directory); // Never overwrite an earlier observation.
+  await mkdir(directory);
   const samples = [];
   const deadline = performance.now() + duration * 1000;
   do {
