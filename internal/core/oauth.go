@@ -257,22 +257,6 @@ func (oauth *ingressOAuth) authenticate(ctx context.Context, header, resource st
 	return nil
 }
 
-func (oauth *ingressOAuth) eventPrincipal(ctx context.Context, header string) string {
-	oauth.mu.Lock()
-	defer oauth.mu.Unlock()
-	token, ok := strings.CutPrefix(header, "Bearer ")
-	if !ok {
-		return ""
-	}
-	digest := hash([]byte(token))
-	for _, grant := range oauth.stored.Grants {
-		if grant.AccessExpires > oauthClock() && secureToken(digest, grant.Access) && oauth.grantActive(ctx, grant.ID) {
-			return grant.ID
-		}
-	}
-	return ""
-}
-
 func (oauth *ingressOAuth) eventGrantActive(ctx context.Context, id, resource string) bool {
 	oauth.mu.Lock()
 	defer oauth.mu.Unlock()

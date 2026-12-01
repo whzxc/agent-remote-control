@@ -221,19 +221,6 @@ func callContextProvider(parent context.Context, name string, args object, timeo
 	return result, err
 }
 
-func contextProviderACPServer() (object, error) {
-	config, err := readContextProviderConfig()
-	if err != nil || config == nil {
-		return nil, err
-	}
-	binary, err := runtimeBinary()
-	if err != nil {
-		return nil, err
-	}
-	return object{"name": "context-provider", "command": binary, "args": []string{"context-provider-stdio"},
-		"env": []object{{"name": "ARC_STATE_DIR", "value": root()}}}, nil
-}
-
 func providerOperation(ctx context.Context, request operationRequest) (any, error) {
 	args := maps.Clone(request.args)
 	if request.name == "context_amend" {

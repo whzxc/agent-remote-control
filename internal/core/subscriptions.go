@@ -665,42 +665,6 @@ func (manager *subscriptionsManager) storeCredential(body object) (object, error
 	return manager.snapshot()
 }
 
-func codexDispatchSubscriptionQuota(value any) object {
-	groups := obj(field(value, "rateLimitsByLimitId"))
-	if groups == nil {
-		if group := obj(field(value, "rateLimits")); group != nil {
-			id, ok := group["limitId"].(string)
-			if !ok {
-				id = "codex"
-			}
-			groups = object{id: group}
-		}
-	}
-	pools := []any{}
-	for _, id := range keys(groups) {
-		group := groups[id]
-		pool := object{"id": id}
-		for _, name := range []string{"rateLimitReachedType", "spendControlReached", "credits"} {
-			if v := field(group, name); v != nil {
-				pool[name] = v
-			}
-		}
-		for _, slot := range []string{"primary", "secondary"} {
-			if window := obj(field(group, slot)); window != nil {
-				projection := object{}
-				for _, key := range []string{"usedPercent", "windowDurationMins", "resetsAt"} {
-					if v := window[key]; v != nil {
-						projection[key] = v
-					}
-				}
-				pool[slot] = projection
-			}
-		}
-		pools = append(pools, pool)
-	}
-	return object{"ordinaryUsageAllowed": field(value, "ordinaryUsageAllowed"), "pools": pools}
-}
-
 func init() {
 	openSubscriptionSnapshots = func(_ context.Context, s *service) (func() any, func() <-chan struct{}, error) {
 		manager, err := getSubscriptions(s)

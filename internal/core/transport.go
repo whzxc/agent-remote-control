@@ -164,10 +164,6 @@ func snapshotKind(path string) string {
 	return ""
 }
 
-func serveSnapshotHTTP(w http.ResponseWriter, r *http.Request, bridge *gatewayBridge, kind string) {
-	serveSnapshotFrames(w, r, bridge, kind)
-}
-
 func serveSnapshotFrames(w http.ResponseWriter, r *http.Request, target snapshotTransport, kind string) {
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-store")

@@ -43,7 +43,3 @@ func capabilitiesForAgent(id string) agentCapabilities {
 		MetadataProjection: true, Timeline: true, CallerAttribution: profile.callerEnv != "", Subagents: profile.subagents,
 		Navigation: profile.navigation, DispatchDefaults: true}
 }
-
-func defaultAgentQuotaProvider(id string) string {
-	return knownAgentProfile(id).quotaProvider
-}
