@@ -251,13 +251,7 @@ func notificationTransitions(b, observed object, nativeTerminal bool) []notifica
 		return nil
 	}
 	deliveries := arr(b["deliveries"])
-	if notificationTerminal(state) {
-		b["waiting"] = []any{}
-		if !nativeTerminal || find(deliveries, "key", "terminal") != nil || notificationEmptyCompletion(b, observed) {
-			return nil
-		}
-		return []notificationTransition{{"terminal", notificationContinuationState(state), state, nil}}
-	}
+	terminal := notificationTerminal(state)
 	if state == "running" {
 		b["waiting"] = []any{}
 		if observed["progressStalled"] == true {
@@ -267,7 +261,7 @@ func notificationTransitions(b, observed object, nativeTerminal bool) []notifica
 			}
 		}
 	}
-	if state != "interaction-required" {
+	if state != "interaction-required" && !terminal {
 		return nil
 	}
 	previous := arr(b["waiting"])
@@ -276,14 +270,14 @@ func notificationTransitions(b, observed object, nativeTerminal bool) []notifica
 	add := func(label string, interaction object) {
 		waiting = append(waiting, label)
 		if id := interaction["id"]; id != nil {
-			events = append(events, notificationTransition{"request:" + wire(id), label, state, interaction})
+			events = append(events, notificationTransition{"request:" + wire(id), label, "interaction-required", interaction})
 		} else if !slices.Contains(previous, any(label)) {
 			events = append(events, notificationTransition{fmt.Sprintf("entry:%d:%s", len(deliveries), label), label, state, nil})
 		}
 	}
 	for _, item := range arr(observed["interaction"]) {
 		r := obj(item)
-		if r == nil || r["resolved"] == true {
+		if r == nil || r["resolved"] == true || terminal && r["method"] != codexAsyncQuestion {
 			continue
 		}
 		method := text(r, "method")
@@ -294,11 +288,14 @@ func notificationTransitions(b, observed object, nativeTerminal bool) []notifica
 		add(label, r)
 	}
 	for _, item := range [][2]string{{"waitingOnApproval", "waiting for approval"}, {"waitingOnUserInput", "waiting for input"}} {
-		if slices.Contains(arr(observed["activeFlags"]), any(item[0])) && !slices.Contains(waiting, any(item[1])) {
+		if !terminal && slices.Contains(arr(observed["activeFlags"]), any(item[0])) && !slices.Contains(waiting, any(item[1])) {
 			add(item[1], nil)
 		}
 	}
 	b["waiting"] = waiting
+	if terminal && nativeTerminal && find(deliveries, "key", "terminal") == nil && !notificationEmptyCompletion(b, observed) {
+		events = append(events, notificationTransition{"terminal", notificationContinuationState(state), state, nil})
+	}
 	slices.SortStableFunc(events, func(a, b notificationTransition) int {
 		return cmp.Or(strings.Compare(a.key, b.key), strings.Compare(a.label, b.label))
 	})
@@ -346,7 +343,9 @@ func notificationEmptyCompletion(bind, observed object) bool {
 		return false
 	}
 	return bind["continuationBound"] == true || slices.ContainsFunc(arr(bind["deliveries"]), func(d any) bool {
-		return field(field(d, "interaction"), "method") == "request_user_input_async"
+		return field(field(d, "interaction"), "method") == codexAsyncQuestion
+	}) || slices.ContainsFunc(arr(observed["interaction"]), func(row any) bool {
+		return field(row, "method") == codexAsyncQuestion
 	})
 }
 

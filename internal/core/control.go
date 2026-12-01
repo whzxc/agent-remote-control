@@ -431,18 +431,23 @@ func configuredTurn(args object, cwd string) (object, error) {
 	return params, nil
 }
 
-var readThreadPending func(context.Context, *service, string) error
+var readThreadPending func(context.Context, *service, string) ([]object, error)
 var authorizeNativeInteraction func(context.Context, object) error
 
 func pendingControlInteractions(ctx context.Context, r operationRequest) (any, error) {
 	thread := text(r.args, "threadId")
+	var pending []object
 	if thread != "" {
-		if err := readThreadPending(ctx, r.service, thread); err != nil {
+		var err error
+		pending, err = readThreadPending(ctx, r.service, thread)
+		if err != nil {
 			return nil, err
 		}
+	} else {
+		pending = r.service.events.pendingInteractions()
 	}
 	requests := []object{}
-	for _, row := range r.service.events.pendingInteractions() {
+	for _, row := range pending {
 		if thread != "" && text(row["params"], "threadId") != thread {
 			continue
 		}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -35,9 +36,18 @@ func respondCodexMutation(ctx context.Context, r operationRequest, row object) (
 	}
 	var identity any
 	if unmarshalJSON([]byte(key), &identity) == nil {
-		row := arr(identity)
-		if len(row) >= 2 && row[0] == "desktop" {
-			thread = str(row[1])
+		parts := arr(identity)
+		if len(parts) >= 2 && parts[0] == "desktop" {
+			thread = str(parts[1])
+			if len(parts) == 5 && parts[3] == codexAsyncQuestion {
+				binding, err := codexDesktopBinding(thread)
+				if err != nil {
+					return nil, err
+				}
+				if binding["transport"] == "local-daemon" {
+					return respondDaemonAsyncQuestion(ctx, r.service, row, args, resolved, session, thread, str(parts[2]), key)
+				}
+			}
 			if d, err := r.service.nativeDesktop(ctx); err == nil {
 				if session != d.session && text(resolved, "owner") != "desktop" {
 					known, err := recoverableNotificationResponse(ctx, key, session)
@@ -129,7 +139,7 @@ func respondDesktopMutation(ctx context.Context, s *service, receipt, args, pend
 		return nil, err
 	}
 	var baseline object
-	if pending["method"] == "request_user_input_async" {
+	if pending["method"] == codexAsyncQuestion {
 		state, err := requestCodexNative(ctx, s, "thread/read", object{"threadId": thread, "includeTurns": false}, 10*time.Second)
 		if err != nil {
 			baseline = object{"unavailable": err.Error()}
@@ -137,6 +147,74 @@ func respondDesktopMutation(ctx context.Context, s *service, receipt, args, pend
 			baseline = captureNativeChangeBaseline(ctx, text(field(state, "thread"), "cwd"))
 		}
 	}
+	return respondOwnedInteraction(ctx, receipt, args, pending, thread, baseline, func() (object, error) {
+		return d.respond(ctx, thread, key, args["result"])
+	})
+}
+
+func respondDaemonAsyncQuestion(ctx context.Context, s *service, receipt, args, resolved object, session, thread, turn, key string) (object, error) {
+	if thread == "" || turn == "" {
+		return nil, codexStaleInteraction(thread)
+	}
+	if asserted, ok := args["threadId"].(string); ok && asserted != thread {
+		return nil, errors.New("RESPOND_TOKEN_SCOPE_MISMATCH")
+	}
+	_, result := args["result"]
+	_, failure := args["error"]
+	if !result || failure {
+		return nil, errors.New("Asynchronous questions require result.answer")
+	}
+	if resolved == nil && session != text(s.metadata, "instance") {
+		known, err := recoverableNotificationResponse(ctx, key, session)
+		if err != nil {
+			return nil, err
+		}
+		if !known {
+			return nil, codexStaleInteraction(thread)
+		}
+	}
+	unlock := lockReceipt("codex-thread:" + thread)
+	defer unlock()
+	observation, err := readCodexObservation(ctx, s, thread, &turn, false, false)
+	if err != nil {
+		return nil, err
+	}
+	requests, _ := observation["pending"].([]object)
+	i := slices.IndexFunc(requests, func(row object) bool { return row["responseId"] == key })
+	if i < 0 {
+		return nil, codexStaleInteraction(thread)
+	}
+	pending := requests[i]
+	baseline := captureNativeChangeBaseline(ctx, text(observation["thread"], "cwd"))
+	return respondOwnedInteraction(ctx, receipt, args, pending, thread, baseline, func() (object, error) {
+		turns := arr(field(observation["thread"], "turns"))
+		next, err := sendCodexAsyncAnswer(ctx, thread, turns, pending, args["result"], func(ctx context.Context, method string, params object) (any, error) {
+			return requestCodexNative(ctx, s, method, params, 10*time.Second)
+		})
+		if err != nil {
+			return nil, err
+		}
+		check, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		for {
+			current, err := readCodexObservation(check, s, thread, &turn, false, false)
+			if err != nil {
+				return nil, fmt.Errorf("SUBMISSION_UNCONFIRMED: %w", err)
+			}
+			if codexAsyncAnswers(arr(field(current["thread"], "turns")))[text(pending, "nativeId")] {
+				return object{"responseSent": true, "resolved": true, "threadId": thread, "id": key, "backendSession": pending["backendSession"],
+					"nextTurnId": next, "answeredTurnId": turn}, nil
+			}
+			select {
+			case <-check.Done():
+				return nil, errors.New("SUBMISSION_UNCONFIRMED: the native answer is not visible; read before retrying")
+			case <-time.After(100 * time.Millisecond):
+			}
+		}
+	})
+}
+
+func respondOwnedInteraction(ctx context.Context, receipt, args, pending object, thread string, baseline object, respond func() (object, error)) (object, error) {
 	receipt["threadId"], receipt["turnId"] = thread, field(pending["params"], "turnId")
 	if err := codexMutationCheckpoint(ctx, receipt, "responding"); err != nil {
 		return nil, err
@@ -144,7 +222,7 @@ func respondDesktopMutation(ctx context.Context, s *service, receipt, args, pend
 	if err := noteExternalResponse(thread, pending, nil); err != nil {
 		return nil, err
 	}
-	value, err := d.respond(ctx, thread, key, args["result"])
+	value, err := respond()
 	if err != nil {
 		if persistErr := noteExternalResponse(thread, pending, err); persistErr != nil {
 			return nil, persistErr
@@ -187,9 +265,18 @@ func init() {
 			}
 		}
 	})
-	readThreadPending = func(ctx context.Context, s *service, thread string) error {
-		_, err := readCodexMetadata(ctx, s, thread)
-		return err
+	readThreadPending = func(ctx context.Context, s *service, thread string) ([]object, error) {
+		binding, err := codexDesktopBinding(thread)
+		if err != nil {
+			return nil, err
+		}
+		if binding["transport"] == "local-daemon" {
+			observation, err := readCodexObservation(ctx, s, thread, nil, false, false)
+			pending, _ := observation["pending"].([]object)
+			return pending, err
+		}
+		_, err = readCodexMetadata(ctx, s, thread)
+		return s.events.pendingInteractions(), err
 	}
 	authorizeNativeInteraction = func(ctx context.Context, request object) error {
 		if err := notificationRoutingObserve("codex", text(request["params"], "threadId"), request); err != nil {

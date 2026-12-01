@@ -72,7 +72,11 @@ func readCodexControl(ctx context.Context, r operationRequest) (any, error) {
 			reconcileNativeInterruption(thread, selected, history)
 		}
 	}
-	pending := s.events.pendingInteractions()
+	activeTurns := slices.DeleteFunc(slices.Clone(turns), func(turn any) bool { return field(turn, "status") != "inProgress" })
+	pending, err := codexObservationPending(s, id, activeTurns)
+	if err != nil {
+		return nil, err
+	}
 	status, lifecycle := classifyCodexObservation(object{"thread": thread, "pending": pending}, &selected)
 	applyCodexProgress(ctx, &s.events, status, thread)
 	if nativeTurnConflict(lifecycle) != nil {

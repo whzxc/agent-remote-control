@@ -53,6 +53,10 @@ func notificationAdmits(binding, delivery object) bool {
 	}
 	switch {
 	case notificationTerminal(state):
+		if taskState == "interaction-required" {
+			request := obj(delivery["interaction"])
+			return request["method"] == codexAsyncQuestion && request["resolved"] != true
+		}
 		return delivery["key"] == "terminal" && taskState == state
 	case state == "interaction-required":
 		return taskState == "interaction-required"

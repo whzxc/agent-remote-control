@@ -138,9 +138,9 @@ func (e *nativeEvents) pendingInteractions() []object {
 			}
 		}
 		row["stale"] = settled(text(row, "turnStatus"))
-		if row["stale"] == true && row["method"] == "request_user_input_async" {
+		if row["stale"] == true && row["method"] == codexAsyncQuestion {
 			if next := obj(row["next"]); next != nil {
-				next["hint"] = "The originating turn has ended. Supply result: {answer: <chosen option or free text>} only to deliver a late answer to the active turn or start a new turn."
+				next["hint"] = codexLateAsyncAnswerHint
 			}
 		}
 		requests = append(requests, row)

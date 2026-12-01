@@ -209,14 +209,16 @@ func hydrateCodexObservation(ctx context.Context, s *service, native object, thr
 		}
 	}
 	s.events.Unlock()
-	pending := s.events.pendingInteractions()
-	pending = slices.DeleteFunc(pending, func(row object) bool { return field(row["params"], "threadId") != thread })
+	pending, err := codexObservationPending(s, thread, turns)
+	if err != nil {
+		return nil, err
+	}
 	for _, row := range pending {
 		if err := notificationRoutingObserve("codex", thread, row); err != nil {
 			return nil, err
 		}
 		if issueTokens {
-			if err := issueRespondToken(text(currentOrigin(ctx), "ingressId"), row); err != nil {
+			if err := issueRespondToken(text(currentOrigin(ctx), "sourceId"), row); err != nil {
 				return nil, err
 			}
 		}
@@ -229,6 +231,27 @@ func hydrateCodexObservation(ctx context.Context, s *service, native object, thr
 		return nil, err
 	}
 	return object{"thread": native, "pending": pending, "externalUserInputs": inputs, "rollout": history}, nil
+}
+
+func codexObservationPending(s *service, thread string, turns []any) ([]object, error) {
+	pending := slices.DeleteFunc(s.events.pendingInteractions(), func(row object) bool {
+		return field(row["params"], "threadId") != thread
+	})
+	binding, err := codexDesktopBinding(thread)
+	if err != nil || binding["transport"] != "local-daemon" {
+		return pending, err
+	}
+	// The app server exposes async questions on turn items rather than as RPC callbacks.
+	pending = slices.DeleteFunc(pending, func(row object) bool { return row["method"] == codexAsyncQuestion })
+	for _, row := range codexAsyncQuestions(thread, turns) {
+		desktopInteractionHandle(row, text(s.metadata, "instance"))
+		if notificationTerminal(text(row, "turnStatus")) {
+			row["stale"] = true
+			obj(row["next"])["hint"] = codexLateAsyncAnswerHint
+		}
+		pending = append(pending, row)
+	}
+	return pending, nil
 }
 
 func projectCodexObservation(observation object, selected **string) (object, turnTransition) {

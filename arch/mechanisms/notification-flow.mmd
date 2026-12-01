@@ -7,6 +7,8 @@ flowchart TB
   poll --> association["Device/task association<br/>originating source · namespaced binding"]
   association --> lifecycle
   observe --> lifecycle["turn_lifecycle"]
+  observe --> questions["Unanswered Codex questions<br/>Desktop IPC or App Server turn items"]
+  questions -->|"needs-input even after the originating turn ends"| delivery
   observe --> progress["Native progress diagnostic<br/>3 min without native activity<br/>excludes in-progress tools"]
   progress -->|"stalled"| delivery
   lifecycle -->|"terminal or needs-input"| delivery["Delivery: pending"]
