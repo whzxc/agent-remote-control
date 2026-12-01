@@ -878,7 +878,11 @@ func init() {
 		return ok
 	}
 	dispatchAgentFacts = nativeAgentPolicyFacts
-	subscriptionAgentInventory = func(ctx context.Context, s *service, optionsOnly bool) (any, error) {
-		return nativeAgentInventory(ctx, s, optionsOnly)
+	subscriptionAgentInventory = func(ctx context.Context, s *service, optionsOnly bool) ([]object, error) {
+		inventory, err := nativeAgentInventory(ctx, s, optionsOnly)
+		if err != nil {
+			return nil, err
+		}
+		return inventory["agents"].([]object), nil
 	}
 }

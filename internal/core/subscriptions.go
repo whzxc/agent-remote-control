@@ -46,7 +46,7 @@ type subscriptionsManager struct {
 }
 
 var subscriptionsManagers sync.Map
-var subscriptionAgentInventory func(context.Context, *service, bool) (any, error)
+var subscriptionAgentInventory func(context.Context, *service, bool) ([]object, error)
 
 func subscriptionProvider(id string) *subscriptionRegistration {
 	index := slices.IndexFunc(subscriptionProviders, func(r subscriptionRegistration) bool { return r.id == id })
@@ -271,18 +271,19 @@ func (manager *subscriptionsManager) notify() {
 	}
 }
 
-func (manager *subscriptionsManager) inventory(value any) {
+func (manager *subscriptionsManager) inventory(agents []object, installed map[string]bool) {
 	manager.mu.Lock()
 	defer manager.mu.Unlock()
 	for _, slot := range manager.slots {
 		agentFound, eligible := false, false
 		standalone := standaloneSubscriptionAvailable(slot.view.ProviderID)
-		for _, agent := range arr(field(value, "agents")) {
-			if !slices.Contains(slot.view.AgentIDs, text(agent, "agent")) {
+		for _, agent := range agents {
+			id := text(agent, "agent")
+			if !slices.Contains(slot.view.AgentIDs, id) {
 				continue
 			}
 			agentFound = true
-			eligible = eligible || field(agent, "enabled") == true && (field(agent, "installed") == true || standalone)
+			eligible = eligible || agent["enabled"] == true && (installed[id] || standalone)
 		}
 		if !agentFound {
 			eligible = standalone
@@ -322,12 +323,22 @@ func (manager *subscriptionsManager) updateStandaloneEligibility() {
 
 func (manager *subscriptionsManager) run(s *service) {
 	var inventoryDue time.Time
+	var installed map[string]bool
 	for manager.context.Err() == nil {
 		now := time.Now()
 		if subscriptionAgentInventory != nil {
 			full := !now.Before(inventoryDue)
-			if inventory, err := subscriptionAgentInventory(manager.context, s, full); err == nil && inventory != nil {
-				manager.inventory(inventory)
+			if agents, err := subscriptionAgentInventory(manager.context, s, !full); err == nil {
+				// Options-only reads omit executable discovery. Reuse the last complete inventory.
+				if full {
+					installed = make(map[string]bool, len(agents))
+					for _, agent := range agents {
+						installed[text(agent, "agent")] = agent["installed"] == true
+					}
+				}
+				if installed != nil {
+					manager.inventory(agents, installed)
+				}
 			}
 			if full {
 				inventoryDue = time.Now().Add(180 * time.Second)

@@ -23,8 +23,8 @@ export function ReviewUnavailable({ children, action }: { children: ReactNode; a
 
 export function OwnershipTag(props: ComponentProps<"span">) { return <span {...props} className="ownership-tag" />; }
 
-export function RoutingRow({ children, inline = true }: { children: ReactNode; inline?: boolean }) {
-  return <div className="request-routing-inline" data-inline={inline || undefined}>{children}</div>;
+export function RoutingRow({ as: Element = "div", children, inline = true }: { as?: "div" | "span"; children: ReactNode; inline?: boolean }) {
+  return <Element className="request-routing-inline" data-inline={inline || undefined}>{children}</Element>;
 }
 
 export function TaskBackButton(props: ComponentProps<typeof Button>) { return <Button {...props} variant="ghost" className="task-back-button" />; }
