@@ -117,11 +117,6 @@ func authorizeIngressNotification(ctx context.Context, _ *service, source reques
 	return source, notificationEventConnected
 }
 
-func init() {
-	notificationEventAuthorize = authorizeIngressNotification
-	gatewayOAuthIngress = currentGatewayOAuth
-	ingressOAuthHTTP = serveIngressOAuth
-	ingressOAuthAuthenticate = func(i *networkIngress, header, resource string) object {
-		return i.oauth.transportPrincipal(header, resource)
-	}
+func ingressOAuthAuthenticate(i *networkIngress, header, resource string) object {
+	return i.oauth.transportPrincipal(header, resource)
 }

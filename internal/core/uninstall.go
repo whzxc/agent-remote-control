@@ -16,9 +16,6 @@ import (
 	"github.com/whzxc/agent-remote-control/internal/platform"
 )
 
-var uninstallStopCodexHosts func(context.Context) error
-var uninstallStopTaskHosts func(context.Context) error
-
 func uninstallExists(path string) bool {
 	_, err := os.Lstat(path)
 	return err == nil
@@ -252,7 +249,7 @@ func runUninstall(ctx context.Context, purge bool) (object, error) {
 	if guard != nil {
 		defer guard.Close()
 	}
-	for _, stop := range []func(context.Context) error{uninstallStopCodexHosts, uninstallStopTaskHosts} {
+	for _, stop := range []func(context.Context) error{stopAllCodexHosts, stopAllTaskHosts} {
 		if stop != nil {
 			if err := stop(ctx); err != nil {
 				return nil, err

@@ -42,25 +42,11 @@
         "additionalProperties": false,
         "required": []
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {}
     },
@@ -73,25 +59,11 @@
         "required": [],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {}
     },
@@ -113,25 +85,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "code": "00000000-0000-0000-0000-000000000000"
@@ -161,25 +119,11 @@
         "additionalProperties": false,
         "required": []
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {}
     },
@@ -218,25 +162,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "project": "/workspace/project"
@@ -306,25 +236,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {}
     },
@@ -399,25 +315,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "project": "/workspace/project",
@@ -509,25 +411,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "path": "/workspace/project/README.md"
@@ -800,25 +688,11 @@
           }
         ]
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "project": "/workspace/project",
@@ -920,25 +794,11 @@
           }
         ]
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "project": "/workspace/project",
@@ -1007,25 +867,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "action": "writeFile",
@@ -1167,25 +1013,11 @@
           }
         ]
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "cmd": "pwd",
@@ -1258,25 +1090,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "action": "spawn",
@@ -1346,25 +1164,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "action": "list"
@@ -1491,25 +1295,11 @@
           }
         ]
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "action": "name/set",
@@ -1580,25 +1370,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "action": "read"
@@ -1636,25 +1412,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "query": "README",
@@ -1718,25 +1480,11 @@
         "additionalProperties": false,
         "required": []
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {},
       "guideParameters": [
@@ -1825,25 +1573,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "threadId": "<threadId>"
@@ -1914,25 +1648,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "threadId": "<threadId>",
@@ -2095,25 +1815,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "project": "/workspace/project",
@@ -2300,25 +2006,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "threadId": "<threadId>",
@@ -2460,25 +2152,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "threadId": "<threadId>",
@@ -2545,25 +2223,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "threadId": "<threadId>",
@@ -2610,25 +2274,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "threadId": "<thread-id>",
@@ -2688,25 +2338,11 @@
         "additionalProperties": false,
         "required": []
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "claude"
@@ -2748,25 +2384,11 @@
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "scope": "codex",
@@ -2875,25 +2497,11 @@
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "name": "example-pack",
@@ -2927,25 +2535,11 @@
         "additionalProperties": false,
         "required": []
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {}
     },
@@ -2998,25 +2592,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "requestId": "00000000-0000-0000-0000-000000000000"
@@ -3111,25 +2691,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "threadId": "<threadId>"
@@ -3192,25 +2758,11 @@
         "additionalProperties": false,
         "required": []
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {}
     },
@@ -3273,25 +2825,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "method": "model/list",
@@ -3362,25 +2900,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "method": "thread/name/set",
@@ -3410,25 +2934,11 @@
         "additionalProperties": false,
         "required": []
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {}
     },
@@ -3520,25 +3030,11 @@
           }
         ]
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "respondToken": "abcdefghijklmnopqrstuv",
@@ -3584,25 +3080,11 @@
         "additionalProperties": false,
         "required": []
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {}
     },
@@ -3636,25 +3118,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "outputId": "00000000-0000-0000-0000-000000000000"
@@ -3676,25 +3144,11 @@
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {}
     },
@@ -3728,25 +3182,11 @@
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "claude"
@@ -3800,25 +3240,11 @@
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "claude"
@@ -3957,25 +3383,11 @@
           }
         ]
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "claude",
@@ -4036,25 +3448,11 @@
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "claude",
@@ -4110,25 +3508,11 @@
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "claude",
@@ -4199,25 +3583,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "claude",
@@ -4345,25 +3715,11 @@
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "claude",
@@ -4510,25 +3866,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "claude",
@@ -4592,25 +3934,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "pi",
@@ -4667,25 +3995,11 @@
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "claude",
@@ -4735,25 +4049,11 @@
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "claude",
@@ -4791,25 +4091,11 @@
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "claude",
@@ -4880,25 +4166,11 @@
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "claude",
@@ -4973,17 +4245,6 @@
         "idempotentHint": false,
         "openWorldHint": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "example": {
         "path": "/workspace/project/README.md",
         "edits": [
@@ -5037,17 +4298,6 @@
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
-      },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
       },
       "example": {
         "path": "/workspace/project/example.txt",
@@ -5105,17 +4355,6 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
       },
       "example": {
         "threadId": "<threadId>",
@@ -5208,17 +4447,6 @@
         "idempotentHint": true,
         "openWorldHint": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "example": {},
       "guideParameters": [
         "since",
@@ -5296,17 +4524,6 @@
         "idempotentHint": true,
         "openWorldHint": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "example": {}
     },
     {
@@ -5369,25 +4586,11 @@
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "timeoutMs": 540000
@@ -5501,24 +4704,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "all": true
@@ -5560,24 +4750,11 @@
         "required": [],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {},
       "guideParameters": [
@@ -6000,24 +5177,11 @@
           }
         ]
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "action": "bind",
@@ -6057,24 +5221,11 @@
         },
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {},
       "guideParameters": [
@@ -6116,24 +5267,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "threadId": "<threadId>",
@@ -6169,17 +5307,6 @@
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -6212,17 +5339,6 @@
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -6249,17 +5365,6 @@
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
@@ -6283,17 +5388,6 @@
         "required": [],
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
       },
       "annotations": {
         "readOnlyHint": true,
@@ -6332,17 +5426,6 @@
         ],
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
-      },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
       },
       "annotations": {
         "readOnlyHint": false,
@@ -6385,24 +5468,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "codex",
@@ -6430,24 +5500,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "id": "<threadId>"
@@ -6482,24 +5539,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "id": "<threadId>",
@@ -6533,24 +5577,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "codex",
@@ -6582,24 +5613,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "codex",
@@ -6640,24 +5658,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "codex",
@@ -6716,24 +5721,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "codex",
@@ -6769,24 +5761,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "codex",
@@ -6831,24 +5810,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "agent": "codex",
@@ -6894,25 +5860,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "threadId": "<thread-id>"
@@ -6957,25 +5909,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "threadId": "<thread-id>"
@@ -7003,25 +5941,11 @@
           "threadId"
         ]
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {}
     },
@@ -7059,25 +5983,11 @@
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "threadId": "<thread-id>"
@@ -7115,25 +6025,11 @@
           "mode"
         ]
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "threadId": "<self-test-thread-id>",
@@ -7149,24 +6045,11 @@
         "required": [],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {}
     },
@@ -7201,24 +6084,11 @@
         "required": [],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {}
     },
@@ -7243,24 +6113,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "id": "<account-id>",
@@ -7307,24 +6164,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "into": "<target-account-id>",
@@ -7356,24 +6200,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "kind": "claude"
@@ -7407,24 +6238,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "loginId": "<login-id>",
@@ -7452,24 +6270,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "id": "<account-id>",
@@ -7500,24 +6305,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "id": "<account-id>",
@@ -7533,24 +6325,11 @@
         "required": [],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {}
     },
@@ -7588,24 +6367,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "id": "<account-id>",
@@ -7649,24 +6415,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "taskId": "<thread-or-task-id>",
@@ -7760,24 +6513,11 @@
         },
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "action": "set",
@@ -7841,17 +6581,6 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
       },
       "example": {
         "friction": "A task stalled while waiting for its receipt"
@@ -7977,17 +6706,6 @@
         "idempotentHint": true,
         "openWorldHint": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "example": {
         "symptom": "Receipt progress stalled",
         "expected": "Receipt reflects execution progress",
@@ -8100,17 +6818,6 @@
         "idempotentHint": true,
         "openWorldHint": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "example": {},
       "guideParameters": [
         "id",
@@ -8171,17 +6878,6 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
       },
       "example": {
         "id": "ax-example",
@@ -8288,17 +6984,6 @@
         "idempotentHint": true,
         "openWorldHint": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "example": {
         "id": "ax-example",
         "expectedRevision": 1,
@@ -8386,17 +7071,6 @@
         "idempotentHint": true,
         "openWorldHint": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "example": {},
       "guideParameters": [
         "resource",
@@ -8464,17 +7138,6 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
       },
       "example": {
         "action": "register"
@@ -8550,17 +7213,6 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
       },
       "example": {
         "intent": "Coordinate shared repository work",
@@ -8646,17 +7298,6 @@
         "idempotentHint": true,
         "openWorldHint": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "example": {
         "id": "example-notice",
         "expectedRevision": 1,
@@ -8707,17 +7348,6 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
       },
       "example": {
         "id": "example-notice"
@@ -8793,17 +7423,6 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
       },
       "example": {
         "resources": [
@@ -8912,17 +7531,6 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
       },
       "example": {
         "id": "example-blocker",
@@ -9069,17 +7677,6 @@
         "idempotentHint": true,
         "openWorldHint": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "example": {
         "toSourceId": "source-peer",
         "type": "request",
@@ -9167,17 +7764,6 @@
         "idempotentHint": true,
         "openWorldHint": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "example": {},
       "guideParameters": [
         "direction",
@@ -9222,17 +7808,6 @@
         "idempotentHint": true,
         "openWorldHint": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "example": {
         "sessionId": "logical-session",
         "target": null
@@ -9268,24 +7843,11 @@
         "required": [],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {}
     },
@@ -9298,24 +7860,11 @@
         "required": [],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {}
     },
@@ -9349,24 +7898,11 @@
           ]
         }
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "accountId": "source-account"
@@ -9396,24 +7932,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "accountId": "source-account",
@@ -9450,24 +7973,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "accountId": "source-account",
@@ -9491,24 +8001,11 @@
         ],
         "additionalProperties": false
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "accountId": "source-account"
@@ -9557,25 +8054,11 @@
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {},
       "guideParameters": [
@@ -9622,25 +8105,11 @@
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "server": "<server>",
@@ -9788,25 +8257,11 @@
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": true
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {
         "action": "import",
@@ -9829,19 +8284,6 @@
       ]
     },
     {
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
-      },
       "name": "devices",
       "description": "List online paired Device link members. Use all:true to include offline members with last-seen, LAN or HTTPS tunnel path, latency and capability summary. Experimental; enable device-link locally.",
       "inputSchema": {
@@ -9863,19 +8305,6 @@
       "example": {}
     },
     {
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
-      },
       "name": "device",
       "description": "Forward a member read through query device or a member write through act device using {device,op,args}. Select a device ID or unique name from devices. Member results retain their payload; returned action addresses are qualified with the member device. Use op:guide to discover member contracts. Honor the inner op tool, including act for receipt reads. LAN is preferred; existing public HTTPS ingress is fallback. HTTPS uses 1 MiB request and 4 MiB response caps, 25-second deadlines and wait segments of at most 15000 ms. A sent request never changes path. A sent write is never resent. On uncertain outcome retain requestId and use the forwarded receipt read in next. Address Agent ops with args.agent for non-Codex Agents; codex_* ops select Codex. Pass the optional account in inner args. Unknown/unpaired devices and unexposed Agents return recovery guidance. Task lists, details and receipts exclude other controllers and member-local sources. Raw native task enumeration is unavailable to peers; use codex_tasks, agent_tasks and task_activity. Pairing rejects cycles.",
       "tools": [
@@ -10037,19 +8466,6 @@
         "idempotentHint": false,
         "openWorldHint": true
       },
-      "execution": {
-        "taskSupport": "forbidden"
-      },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "additionalProperties": false
-      },
       "example": {
         "from": {
           "path": "/workspace/input.bin"
@@ -10076,25 +8492,11 @@
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
       },
-      "outputSchema": {
-        "type": "object",
-        "properties": {
-          "result": {}
-        },
-        "required": [
-          "result"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "additionalProperties": false
-      },
       "annotations": {
         "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
-      },
-      "execution": {
-        "taskSupport": "forbidden"
       },
       "example": {}
     }

@@ -91,22 +91,24 @@ func prepareNativeScreenImage(capture, args object) (object, error) {
 	return image.content, nil
 }
 
+func permissionScreenStatus(ctx context.Context) (object, error) {
+	return callNativeScreen(ctx, object{"action": "status"})
+}
+
+func permissionClaudeStatus(ctx context.Context) (bool, *bool) {
+	if discoverAgentExecutable("claude") == "" {
+		return false, nil
+	}
+	identity, err := readClaudeIdentity(ctx, "")
+	loggedIn, known := identity["loggedIn"].(bool)
+	if err != nil || !known {
+		return true, nil
+	}
+	return true, &loggedIn
+}
+
 func init() {
 	registerOperation("screen", func(ctx context.Context, r operationRequest) (any, error) {
 		return callNativeScreen(ctx, r.args)
 	}, nil)
-	permissionScreenStatus = func(ctx context.Context) (object, error) {
-		return callNativeScreen(ctx, object{"action": "status"})
-	}
-	permissionClaudeStatus = func(ctx context.Context) (bool, *bool) {
-		if discoverAgentExecutable("claude") == "" {
-			return false, nil
-		}
-		identity, err := readClaudeIdentity(ctx, "")
-		loggedIn, known := identity["loggedIn"].(bool)
-		if err != nil || !known {
-			return true, nil
-		}
-		return true, &loggedIn
-	}
 }

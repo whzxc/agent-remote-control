@@ -296,9 +296,7 @@ func coordinationOwnerInputs(owner string, row object, resources []string) ([]co
 			}
 			event.EvidenceRefs = []coordinationEvidenceRef{}
 			event.OccurredAt = axOptional(field(row["terminal"], "endedAt"))
-			if coordinationGitTerminal != nil {
-				coordinationGitTerminal(thread, turn)
-			}
+			endCoordinationBaseline(thread, turn)
 		}
 	case "receipt":
 		state := readReceiptState(text(row, "state"), true)
@@ -326,9 +324,7 @@ func coordinationOwnerInputs(owner string, row object, resources []string) ([]co
 				return nil, err
 			}
 			event.EvidenceRefs = []coordinationEvidenceRef{}
-			if coordinationGitTerminal != nil {
-				coordinationGitTerminal(thread, turn)
-			}
+			endCoordinationBaseline(thread, turn)
 		}
 	}
 	return events, nil
@@ -607,13 +603,6 @@ func (observer *coordinationReceiptObserver) report() {
 	coordinationCoverage.rows["receipts"] = object{"state": state, "observedAt": now(), "skippedInvalidRecords": len(observer.invalid), "invalidCountCapped": observer.invalidCapped}
 }
 
-var coordinationGitTerminal func(string, string)
-var coordinationGitPoll func(context.Context) error
-var coordinationGitActive func() bool
-var coordinationAgentSession func(*service) string
-var coordinationNativeDesktopTurns func(any) []object
-var coordinationCaptureTerminalChanges func(context.Context, string, string)
-
 func coordinationObserveNativeTerminal(method string, params any) {
 	thread := text(params, "threadId")
 	if thread == "" {
@@ -626,7 +615,7 @@ func coordinationObserveNativeTerminal(method string, params any) {
 	switch {
 	case method == "turn/completed":
 		turns = []object{obj(field(params, "turn"))}
-	case method == "desktop/thread-stream-state-changed" && field(field(params, "change"), "type") == "snapshot" && coordinationNativeDesktopTurns != nil:
+	case method == "desktop/thread-stream-state-changed" && field(field(params, "change"), "type") == "snapshot":
 		turns = coordinationNativeDesktopTurns(field(field(params, "change"), "conversationState"))
 	default:
 		return
@@ -687,12 +676,8 @@ func coordinationObserveNativeTerminal(method string, params any) {
 			continue
 		}
 		if terminal != "" {
-			if coordinationGitTerminal != nil {
-				coordinationGitTerminal(thread, turnID)
-			}
-			if coordinationCaptureTerminalChanges != nil {
-				coordinationCaptureTerminalChanges(context.Background(), thread, turnID)
-			}
+			endCoordinationBaseline(thread, turnID)
+			captureTerminalNativeChanges(context.Background(), thread, turnID)
 		}
 		if changed {
 			markCoordinationOwner(path)
@@ -822,8 +807,8 @@ func runCoordinationObservers(ctx context.Context, service *service) {
 			dir := filepath.Dir(path)
 			if (dir == receiptPath || dir == agentPath) && isReceiptPath(path) || field(row, "requestId") != nil && field(row, "operation") != nil {
 				session := text(service.metadata, "instance")
-				if dir == agentPath && coordinationAgentSession != nil {
-					session = coordinationAgentSession(service)
+				if dir == agentPath {
+					session = text(service.metadata, "instance")
 				}
 				if host != "" && !observer.observe(path, obj(row), session, host, time.Now().UnixMilli()) {
 					continue
@@ -848,11 +833,11 @@ func runCoordinationObservers(ctx context.Context, service *service) {
 		}
 		observer.report()
 		gitDelay := 30 * time.Second
-		if coordinationGitActive != nil && coordinationGitActive() {
+		if coordinationBaselineActive() {
 			gitDelay = 5 * time.Second
 		}
-		if coordinationGitPoll != nil && time.Since(gitAt) >= gitDelay {
-			_ = coordinationGitPoll(withRuntimeCost(pass, "coordinationGit", "timer"))
+		if time.Since(gitAt) >= gitDelay {
+			_ = pollCoordinationGit(withRuntimeCost(pass, "coordinationGit", "timer"))
 			gitAt = time.Now()
 		}
 		wait := 5 * time.Second
@@ -871,12 +856,15 @@ func runCoordinationObservers(ctx context.Context, service *service) {
 	}
 }
 
+func dispatchSaveOwner(path string, row object) error {
+	return saveCoordinationOwner(path, row, "dispatch")
+}
+
+func dispatchFixCorrelation(rows []object, path string) object {
+	return coordinationFixSummary(context.Background(), rows, path)
+}
+
 func init() {
-	dispatchSaveOwner = func(path string, row object) error { return saveCoordinationOwner(path, row, "dispatch") }
-	dispatchFixCorrelation = func(rows []object, path string) object {
-		return coordinationFixSummary(context.Background(), rows, path)
-	}
-	coordinationObserverCoverage = coordinationCoverageSnapshot
 	onReceiptSaved = append(onReceiptSaved, func(path string) {
 		if coordinationOwnsReceiptPath(path) {
 			markCoordinationOwner(path)

@@ -13,11 +13,8 @@ import (
 )
 
 var taskRecordNavigation func(agent, task string) object
-var peerCanReadTask func(context.Context, string, string) bool
 var taskListRetryStatus func(thread, turn string) object
-var taskListQueueCounts func(context.Context, *service) (map[string]object, error)
 var taskListOrigin func(thread string) any
-var taskListSourceReference func(agent, thread string) any
 
 func listTaskRecords(codex, agents []object) []object {
 	rows := make([]object, 0, len(codex)+len(agents))
@@ -222,13 +219,9 @@ func listCodexTasks(ctx context.Context, request operationRequest) (any, error) 
 		}
 		return object{"tasks": tasks, "nextCursor": field(page, "nextCursor"), "enriched": false, "metadataSource": metadata, "observedAt": now()}, nil
 	}
-	queues := map[string]object{}
-	if taskListQueueCounts != nil {
-		counts, err := taskListQueueCounts(ctx, service)
-		if err != nil {
-			return nil, err
-		}
-		queues = counts
+	queues, err := nativeDispatchQueueCounts(ctx, service)
+	if err != nil {
+		return nil, err
 	}
 	observe, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
@@ -358,9 +351,7 @@ func compactCodexListEntry(row, metadata, turn any, pending bool, retry, queue o
 	if taskListOrigin != nil {
 		out["origin"] = taskListOrigin(thread)
 	}
-	if taskListSourceReference != nil {
-		out["srcConversation"] = taskListSourceReference("codex", thread)
-	}
+	out["srcConversation"] = taskListSourceReference("codex", thread)
 	updated, supplied := obj(metadata)["updatedAt"]
 	if !supplied {
 		updated = field(row, "updatedAt")
@@ -421,7 +412,7 @@ func init() {
 			sources = append(sources, selectFields(row, "id", "label", "platform"))
 		}
 		accounts, _ := readAccounts()
-		desktop := fixtureNativeCodexInputs == nil && findDesktopCodexBinary != nil && findDesktopCodexBinary() != ""
+		desktop := fixtureNativeCodexInputs == nil && desktopCodexBinary() != ""
 		s.taskRecords.mu.Lock()
 		defer s.taskRecords.mu.Unlock()
 		return s.taskRecords.feed.read(ctx, codex, agents, sources, accounts, desktop, text(body, "revision")), nil

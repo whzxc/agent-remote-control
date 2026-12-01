@@ -211,9 +211,6 @@ func ingressValidateProxy(mode, address string) error {
 }
 
 func init() {
-	ingressConfigDefaults = ingressDefaults
-	ingressConfigSecrets = ingressSecretFields
-	validateIngressConfig = ingressValidateConfig
 	validateNetworkPreferences = ingressValidateProxy
 	registerIngressManagementDescriptor(ingressDescriptor)
 }

@@ -496,7 +496,7 @@ func queryDispatchPolicy(ctx context.Context, r operationRequest) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	agents, err := policyAgentFacts(ctx, r.service, r.args)
+	agents, err := nativeAgentPolicyFacts(ctx, r.service, r.args)
 	if err != nil {
 		return nil, err
 	}
@@ -540,7 +540,7 @@ func queryDispatchPolicy(ctx context.Context, r operationRequest) (any, error) {
 				row["models"] = object{"unavailable": err.Error()}
 			}
 			if quota == nil {
-				if native, err := policyNativeRequest(ctx, r.service, "account/rateLimits/read", object{}, 15*time.Second); err == nil {
+				if native, err := requestCodexNative(ctx, r.service, "account/rateLimits/read", object{}, 15*time.Second); err == nil {
 					quota = dispatchCodexQuota(native)
 				} else {
 					quota = object{"unavailable": err.Error()}

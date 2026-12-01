@@ -18,11 +18,6 @@ import (
 var ingressIdentifier = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 var connectionIntentMu sync.Mutex
 
-// E owns provider defaults, validation and the transport lifecycle. The gateway
-// owns its independent process, admissions and ingress record storage.
-var ingressConfigDefaults func() object
-var ingressConfigSecrets func() []string
-var validateIngressConfig func(object) error
 var gatewayStartup []func(context.Context, *gatewayOwner) error
 
 type gatewayManagement func(context.Context, *gatewayOwner, object, []string) (any, error)
@@ -193,7 +188,7 @@ func saveIngressEntry(entry object) error {
 	delete(config, "connectionMode")
 	secret := object{"bearerToken": public["bearerToken"]}
 	delete(public, "bearerToken")
-	for _, key := range ingressConfigSecrets() {
+	for _, key := range ingressSecretFields() {
 		secret[key] = config[key]
 		delete(config, key)
 	}
@@ -225,7 +220,7 @@ func loadIngressEntry(id string) (object, error) {
 	if config == nil {
 		return nil, errors.New("config must be an object")
 	}
-	for _, key := range ingressConfigSecrets() {
+	for _, key := range ingressSecretFields() {
 		if secret, exists := obj(value)[key]; exists {
 			config[key] = secret
 		} else {
@@ -291,7 +286,7 @@ func normalizeIngressEntry(ctx context.Context, gateway *gatewayBridge, entry ob
 	if raw == nil {
 		return nil, errors.New("config must be an object")
 	}
-	config := ingressConfigDefaults()
+	config := ingressDefaults()
 	if value, err := load(filepath.Join(root(), "app/preferences.json")); err == nil {
 		for _, key := range []string{"proxyMode", "proxyUrl"} {
 			if v, ok := obj(value)[key]; ok {
@@ -307,7 +302,7 @@ func normalizeIngressEntry(ctx context.Context, gateway *gatewayBridge, entry ob
 	if transport == "openai-tunnel" {
 		config["connectionMode"] = "tunnel"
 	}
-	if err := validateIngressConfig(config); err != nil {
+	if err := ingressValidateConfig(config); err != nil {
 		return nil, err
 	}
 	if auth == "bearer" {

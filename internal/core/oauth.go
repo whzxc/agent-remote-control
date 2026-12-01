@@ -1242,11 +1242,8 @@ func (oauth *ingressOAuth) httpReadRoute(ctx context.Context, path string, q map
 	}
 }
 
-// Segment E supplies the live ingress owner and its operation exclusion.
-var gatewayOAuthIngress func(context.Context, *gatewayOwner, string) (*ingressOAuth, string, func(), error)
-
 func gatewayOAuthManagement(ctx context.Context, owner *gatewayOwner, id, action, method string, body object) (any, error) {
-	oauth, resource, release, err := gatewayOAuthIngress(ctx, owner, id)
+	oauth, resource, release, err := currentGatewayOAuth(ctx, owner, id)
 	if err != nil {
 		return nil, err
 	}
@@ -1310,16 +1307,17 @@ func gatewayOAuthManagement(ctx context.Context, owner *gatewayOwner, id, action
 	return nil, errors.New("UNKNOWN_ROUTE")
 }
 
-func init() {
-	manageSourceOAuth = func(ctx context.Context, owner *gatewayOwner, id, action string, body object) (any, error) {
-		switch action {
-		case "revoke":
-			return gatewayOAuthManagement(ctx, owner, id, "revoke", "POST", object{"id": body["grantId"]})
-		case "decision":
-			return gatewayOAuthManagement(ctx, owner, id, "decision", "POST", object{"id": body["requestId"], "allow": body["approved"], "sourceId": body["sourceId"]})
-		}
-		return nil, errors.New("UNKNOWN_ROUTE")
+func manageSourceOAuth(ctx context.Context, owner *gatewayOwner, id, action string, body object) (any, error) {
+	switch action {
+	case "revoke":
+		return gatewayOAuthManagement(ctx, owner, id, "revoke", "POST", object{"id": body["grantId"]})
+	case "decision":
+		return gatewayOAuthManagement(ctx, owner, id, "decision", "POST", object{"id": body["requestId"], "allow": body["approved"], "sourceId": body["sourceId"]})
 	}
+	return nil, errors.New("UNKNOWN_ROUTE")
+}
+
+func init() {
 	for _, route := range []struct{ method, pattern string }{
 		{"GET", "ingress/([^/]+)/oauth"},
 		{"GET", "ingress/([^/]+)/oauth/(request/[^/]+)"},

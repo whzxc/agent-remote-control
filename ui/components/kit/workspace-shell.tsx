@@ -1,6 +1,5 @@
 import { Maximize2, Minimize2, X } from "lucide-react";
 import {
-  useEffect,
   type ComponentProps,
   type ReactElement,
   type ReactNode,
@@ -8,24 +7,6 @@ import {
 import { useI18n } from "../../i18n/react";
 import { IconButton } from "./button";
 import { cn } from "./utils";
-
-const higherOverlaySelector = [
-  '[role="dialog"]',
-  '[role="alertdialog"]',
-  '[role="listbox"]',
-  '[role="menu"]',
-  '[data-slot="popover-popup"]',
-  '[data-slot="select-popup"]',
-  '[data-slot="menu-popup"]',
-].join(", ");
-
-function hasOpenOverlay(): boolean {
-  for (const node of document.querySelectorAll(higherOverlaySelector)) {
-    if (node.closest("[hidden]") || node.hasAttribute("data-closed")) continue;
-    return true;
-  }
-  return false;
-}
 
 export type WorkspaceSize = "m" | "xl";
 
@@ -154,49 +135,6 @@ export function WorkspaceShellSurface({
   );
 }
 
-export interface WorkspaceShellProps extends WorkspaceShellSurfaceProps {
-  open: boolean;
-  onDismiss?: () => void;
-}
-
-/** Interactive pure-CSS centered workspace shell with Escape dismissal. */
-export function WorkspaceShell({
-  open,
-  onDismiss,
-  onClose,
-  ...props
-}: WorkspaceShellProps): ReactElement | null {
-  useEffect(() => {
-    if (!open || typeof document === "undefined") return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      if (hasOpenOverlay()) return;
-      event.preventDefault();
-      (onDismiss ?? onClose)?.();
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [open, onDismiss, onClose]);
-
-  if (!open) return null;
-
-  return (
-    <div
-      data-slot="workspace-host"
-      className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center py-12 max-[720px]:p-2"
-    >
-      <WorkspaceShellSurface
-        {...props}
-        onClose={onClose}
-        className={cn(
-          "pointer-events-auto max-h-[calc(100dvh-96px)] max-w-[calc(100vw-32px)] max-[720px]:w-[calc(100vw-16px)] max-[720px]:max-h-[calc(100dvh-16px)]",
-          props.className,
-        )}
-      />
-    </div>
-  );
-}
-
 export interface InspectorSheetSurfaceProps
   extends Omit<ComponentProps<"aside">, "title"> {
   title?: ReactNode;
@@ -284,59 +222,5 @@ export function InspectorSheetSurface({
         </footer>
       )}
     </aside>
-  );
-}
-
-export interface InspectorSheetProps extends InspectorSheetSurfaceProps {
-  open: boolean;
-  onDismiss?: () => void;
-  desktop?: boolean;
-  placement?: "right" | "center";
-}
-
-/** Interactive pure-CSS docked inspector sheet over Homepage (no dim scrim). */
-export function InspectorSheet({
-  open,
-  onDismiss,
-  onClose,
-  desktop = false,
-  placement = "right",
-  ...props
-}: InspectorSheetProps): ReactElement | null {
-  useEffect(() => {
-    if (!open || typeof document === "undefined") return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      if (hasOpenOverlay()) return;
-      event.preventDefault();
-      (onDismiss ?? onClose)?.();
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [open, onDismiss, onClose]);
-
-  if (!open) return null;
-
-  return (
-    <div
-      data-slot="inspector-host"
-      data-placement={placement}
-      className={cn(
-        "pointer-events-none fixed inset-0 z-40 flex px-4 pb-4 max-[720px]:items-center max-[720px]:justify-center max-[720px]:p-2",
-        desktop ? "pt-[44px]" : "pt-4",
-        placement === "right"
-          ? "items-stretch justify-end"
-          : "items-center justify-center",
-      )}
-    >
-      <InspectorSheetSurface
-        {...props}
-        onClose={onClose}
-        className={cn(
-          "pointer-events-auto max-h-[calc(100dvh-60px)] max-w-[calc(100vw-32px)] max-[720px]:w-[calc(100vw-16px)] max-[720px]:max-h-[calc(100dvh-32px)]",
-          props.className,
-        )}
-      />
-    </div>
   );
 }

@@ -410,9 +410,10 @@ func (m *deviceManager) receiveTransferUpload(ctx context.Context, id string, r 
 	return clone(receiver.meta), nil
 }
 
+func deviceTunnelTransfer(ctx context.Context, m *deviceManager, id string, body object) (any, error) {
+	return m.transferControl(ctx, id, body)
+}
+
 func init() {
 	serveDeviceTransfer = (*deviceManager).transferHTTP
-	deviceTunnelTransfer = func(ctx context.Context, m *deviceManager, id string, body object) (any, error) {
-		return m.transferControl(ctx, id, body)
-	}
 }

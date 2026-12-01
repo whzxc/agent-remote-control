@@ -42,9 +42,6 @@ type rpcHost struct {
 	stop                            func(context.Context) error
 }
 
-var rpcDetachedHost func(context.Context, string, *launches) (*rpcHost, error)
-var rpcDetachedRunning func() bool
-var rpcDesktopAttached func(context.Context) bool
 var rpcDesktopPeer func(string) (int, error)
 var rpcFixtureArgs func() ([]string, error)
 
@@ -177,12 +174,12 @@ func attachRPC(ctx context.Context, binary, home, session string, launches *laun
 	if err := check(); err != nil {
 		return nil, err
 	}
-	if rpcFixtureArgs == nil && rpcDetachedHost != nil {
+	if rpcFixtureArgs == nil {
 		connection, err := rpcConnectHost(ctx, binary, home, session, launches, rpcConnector, observer)
 		switch {
 		case err == nil:
 			return connection, nil
-		case rpcDetachedRunning != nil && rpcDetachedRunning():
+		case codexHostRunning(primaryCodexProfile):
 			return nil, err
 		default:
 			if err := check(); err != nil {
@@ -196,7 +193,7 @@ func attachRPC(ctx context.Context, binary, home, session string, launches *laun
 
 func rpcConnectHost(ctx context.Context, binary, home, session string, launches *launches, role rpcRole, observer rpcObserver) (*rpcConnection, error) {
 	for {
-		host, err := rpcDetachedHost(ctx, binary, launches)
+		host, err := attachCodexHost(ctx, binary, launches)
 		if err != nil {
 			return nil, err
 		}
@@ -227,7 +224,7 @@ func rpcConnectHost(ctx context.Context, binary, home, session string, launches 
 		if !host.adopted {
 			return connection, nil
 		}
-		if host.outdated && rpcDesktopAttached != nil && !connection.active(ctx) && !rpcDesktopAttached(ctx) {
+		if host.outdated && !connection.active(ctx) && !rpcDesktopAttached(ctx) {
 			connection.stop(ctx)
 			continue
 		}

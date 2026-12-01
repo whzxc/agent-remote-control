@@ -227,13 +227,14 @@ func trackedCodexConversation(ctx context.Context, s *service, thread string, af
 	return result, nil
 }
 
-func init() {
-	resolveTrackedConversation = func(ctx context.Context, s *service, args object) (object, error) {
-		if args["agent"] != "codex" {
-			return nativeAgentTimeline(ctx, s, args)
-		}
-		return nativeCodexConversationTimeline(ctx, s, args)
+func resolveTrackedConversation(ctx context.Context, s *service, args object) (object, error) {
+	if args["agent"] != "codex" {
+		return nativeAgentTimeline(ctx, s, args)
 	}
+	return nativeCodexConversationTimeline(ctx, s, args)
+}
+
+func init() {
 	registerRoute(http.MethodPost, "agents/conversations/timeline", func(ctx context.Context, s *service, body object, _ []string) (any, error) {
 		return resolveTrackedConversation(ctx, s, body)
 	})

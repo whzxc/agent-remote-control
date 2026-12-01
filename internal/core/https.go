@@ -119,12 +119,6 @@ func httpsIngressError(w http.ResponseWriter, status int, message string) {
 	httpsIngressReply(w, status, object{"error": message})
 }
 
-// Browser reads belong to A. OAuth routing and grant validation belong to D.
-var ingressBrowserHTTP func(http.ResponseWriter, *http.Request, *networkIngress, string)
-var ingressOAuthHTTP func(http.ResponseWriter, *http.Request, *networkIngress, string, *ingressObservation)
-var ingressOAuthAuthenticate func(*networkIngress, string, string) object
-var ingressPeerTunnelHTTP func(http.ResponseWriter, *http.Request, *networkIngress)
-
 func ingressAllowsHeader(entry object, header string) bool {
 	switch entry["auth"] {
 	case "none":
@@ -150,23 +144,12 @@ func serveHTTPSIngress(w http.ResponseWriter, r *http.Request, i *networkIngress
 			}})
 			return
 		}
-		if ingressPeerTunnelHTTP == nil {
-			httpsIngressReply(w, http.StatusOK, object{"ok": false, "error": object{
-				"code": "OP_UNAVAILABLE", "message": "OP_UNAVAILABLE: Enable the device-link preference locally; read cli guide for Device link commands.",
-				"next": object{"via": "query", "op": "guide", "args": object{"op": "device"}},
-			}})
-			return
-		}
-		ingressPeerTunnelHTTP(w, r, i)
+		serveDeviceTunnelIngress(w, r, i)
 		return
 	}
 	discovery := strings.HasPrefix(path, "/.well-known/") || strings.HasPrefix(path, "/oauth/")
 	if path != "/mcp" && !discovery {
-		if ingressBrowserHTTP != nil {
-			ingressBrowserHTTP(w, r, i, local)
-		} else {
-			httpsIngressReply(w, http.StatusNotFound, nil)
-		}
+		ingressBrowserHTTP(w, r, i, local)
 		return
 	}
 	u, err := url.Parse(resource)
@@ -185,7 +168,7 @@ func serveHTTPSIngress(w http.ResponseWriter, r *http.Request, i *networkIngress
 		if !running {
 			httpsIngressError(w, http.StatusServiceUnavailable, "connector stopped")
 		} else {
-			ingressOAuthHTTP(w, r, i, resource, trace)
+			serveIngressOAuth(w, r, i, resource, trace)
 		}
 		return
 	}
@@ -205,7 +188,7 @@ func serveHTTPSIngress(w http.ResponseWriter, r *http.Request, i *networkIngress
 	var principal object
 	if !retired && ingressAllowsHeader(entry, header) {
 		principal = object{"type": "ingress", "ingressId": i.id}
-	} else if !retired && oauth && ingressOAuthAuthenticate != nil {
+	} else if !retired && oauth {
 		principal = ingressOAuthAuthenticate(i, header, resource)
 	}
 	if principal == nil {

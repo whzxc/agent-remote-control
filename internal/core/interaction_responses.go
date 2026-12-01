@@ -76,10 +76,11 @@ func projectInteractionAnswers(ctx context.Context, thread string, apply func(re
 	return nil
 }
 
+func readTaskTrackingAnswers(ctx context.Context, _ *service, thread string) ([]object, error) {
+	return readInteractionAnswers(ctx, interactionAnswersDirectory(thread))
+}
+
 func init() {
-	readTaskTrackingAnswers = func(ctx context.Context, _ *service, thread string) ([]object, error) {
-		return readInteractionAnswers(ctx, interactionAnswersDirectory(thread))
-	}
 	decorateControlResult = append(decorateControlResult, func(_ context.Context, request operationRequest, result object) {
 		if request.name != "task_timeline" {
 			return

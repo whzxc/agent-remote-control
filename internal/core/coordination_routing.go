@@ -18,11 +18,6 @@ type coordinationRouteOutcome struct {
 	state string
 }
 
-// Notification governance verifies private destinations and owns transport.
-var coordinationVerifiedTarget func(context.Context, string, string) (coordinationRouteOutcome, error)
-var coordinationEffectiveRoute func(context.Context, string, *coordinationRoute) (coordinationRouteOutcome, error)
-var coordinationImportRoutes func() error
-
 func selectCoordinationRoute(sessions []bulletinSession, session string) coordinationRouteOutcome {
 	if session != "" {
 		for _, current := range sessions {
@@ -77,10 +72,8 @@ func coordinationSessionRoutes(source string) ([]bulletinSession, error) {
 }
 
 func resolveCoordinationRoute(ctx context.Context, source, session string) (coordinationRouteOutcome, error) {
-	if coordinationImportRoutes != nil {
-		if err := coordinationImportRoutes(); err != nil {
-			return coordinationRouteOutcome{}, err
-		}
+	if err := coordinationImportRoutes(); err != nil {
+		return coordinationRouteOutcome{}, err
 	}
 	sessions, err := coordinationSessionRoutes(source)
 	if err != nil {
@@ -88,13 +81,7 @@ func resolveCoordinationRoute(ctx context.Context, source, session string) (coor
 	}
 	selected := selectCoordinationRoute(sessions, session)
 	if selected.state == "fallback" || selected.route != nil {
-		if coordinationEffectiveRoute != nil {
-			return coordinationEffectiveRoute(ctx, source, selected.route)
-		}
-		if selected.route != nil {
-			return coordinationRouteOutcome{state: "route-target-unverified"}, nil
-		}
-		return coordinationRouteOutcome{state: "no-verified-target"}, nil
+		return effectiveCoordinationTarget(ctx, source, selected.route)
 	}
 	return selected, nil
 }
@@ -169,19 +156,13 @@ func coordinationRoutingStatus(ctx context.Context, source string) (object, erro
 	return result, nil
 }
 
-func init() {
-	notificationSourceAuthority = func(_ context.Context, source string) (object, error) { return readSourceAuthority(source) }
-	coordinationVerifiedTarget = verifiedCoordinationTarget
-	coordinationEffectiveRoute = effectiveCoordinationTarget
-	coordinationValidateTarget = func(target string) error {
-		_, err := notificationSessionID(target)
-		return err
-	}
-	deliverCoordinationBatch = sendCoordinationBatch
-	accountNotificationSessions = func(context.Context) ([]any, error) { return notificationAccountSessions() }
-	accountCoordinationDelivery = func(source string) (any, error) {
-		return coordinationRoutingStatus(context.Background(), source)
-	}
+func coordinationValidateTarget(target string) error {
+	_, err := notificationSessionID(target)
+	return err
+}
+
+func accountCoordinationDelivery(source string) (any, error) {
+	return coordinationRoutingStatus(context.Background(), source)
 }
 
 // Routing keeps the Bulletin binding ID while notification governance verifies

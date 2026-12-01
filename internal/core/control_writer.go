@@ -8,8 +8,6 @@ import (
 	"time"
 )
 
-var endCodexOwnershipScope func(context.Context, string, string) error
-
 func nativeThreadHasInteraction(service *service, thread string) bool {
 	return slices.ContainsFunc(service.events.pendingInteractions(), func(row object) bool {
 		return field(row["params"], "threadId") == thread
@@ -147,7 +145,7 @@ func archiveCodexThread(ctx context.Context, s *service, args, receipt object) (
 			"message":    "Native archival requires the owning session to release or archive this exact thread.",
 			"nativeCode": rpc["code"], "ownership": owner, "retryable": false, "next": writerReleaseStep(thread, owner)}))
 	}
-	if err := endCodexOwnershipScope(ctx, thread, "thread-archived"); err != nil {
+	if err := endNotificationScope(thread, "thread-archived"); err != nil {
 		return nil, err
 	}
 	return object{"threadId": thread, "archived": true, "nativeMethod": "thread/archive"}, nil

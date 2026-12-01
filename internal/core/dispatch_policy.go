@@ -34,21 +34,11 @@ type dispatchPack struct {
 var dispatchPolicyMu sync.Mutex
 var dispatchPackName = regexp.MustCompile(`^[a-z0-9-]{1,40}$`)
 
-// Agent discovery belongs to the Agent host.
-var dispatchRegisteredAgent func(*service, string) bool
-var dispatchAgentFacts func(context.Context, *service, object) ([]object, error)
-
 func policyAgentRegistered(s *service, agent string) (bool, error) {
 	if agent == "codex" {
 		return true, nil
 	}
 	return dispatchRegisteredAgent(s, agent), nil
-}
-func policyAgentFacts(ctx context.Context, s *service, args object) ([]object, error) {
-	return dispatchAgentFacts(ctx, s, args)
-}
-func policyNativeRequest(ctx context.Context, s *service, method string, args any, timeout time.Duration) (any, error) {
-	return nativeControlRequest(ctx, s, method, args, timeout)
 }
 
 func dispatchPolicyPath() string { return filepath.Join(root(), "dispatch-policy.json") }
@@ -710,7 +700,7 @@ func dispatchCodexModels(ctx context.Context, s *service) ([]any, error) {
 	models := []any{}
 	var cursor any
 	for {
-		page, err := policyNativeRequest(ctx, s, "model/list", object{"cursor": cursor}, 15*time.Second)
+		page, err := requestCodexNative(ctx, s, "model/list", object{"cursor": cursor}, 15*time.Second)
 		if err != nil {
 			return nil, err
 		}
@@ -788,7 +778,7 @@ func init() {
 			return object{"source": "codex-model-list", "authoritative": true, "models": models}, err
 		}
 		body["all"] = true
-		rows, err := policyAgentFacts(ctx, s, body)
+		rows, err := nativeAgentPolicyFacts(ctx, s, body)
 		if len(rows) != 0 {
 			return rows[0]["capabilities"], err
 		}

@@ -48,7 +48,3 @@ func cliDispatchRequest(op string, args object) object {
 	}
 	return body
 }
-
-func init() {
-	validateDispatchCaller = validatedDispatchCaller
-}

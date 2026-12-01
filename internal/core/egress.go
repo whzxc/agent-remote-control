@@ -674,8 +674,6 @@ func compactOutcomeError(value object) {
 	value["error"] = failure
 }
 
-var controlRevisitMinutes func(object) any
-
 func nextControl(value object, name string, args object, push bool) {
 	requestID, receipt := value["requestId"].(string)
 	state := text(value, "state")
@@ -754,11 +752,9 @@ func nextControl(value object, name string, args object, push bool) {
 			next = object{"hint": "You may end this turn and wait for an [ARC] notification; use guide for the review workflow."}
 		} else {
 			next = object{"via": "query", "op": waitName, "args": waitArgs, "hint": "No verified push or duration estimate; schedule a revisit. Use brief waits only; do not redispatch."}
-			if controlRevisitMinutes != nil {
-				if minutes := controlRevisitMinutes(value); minutes != nil {
-					next["revisitAfterMinutes"] = minutes
-					next["hint"] = "No verified push; schedule a revisit using revisitAfterMinutes. Use brief waits only; do not redispatch."
-				}
+			if minutes := dispatchRevisitMinutes(value); minutes != nil {
+				next["revisitAfterMinutes"] = minutes
+				next["hint"] = "No verified push; schedule a revisit using revisitAfterMinutes. Use brief waits only; do not redispatch."
 			}
 		}
 	case obj(field(value["error"], "next")) != nil:
@@ -919,14 +915,10 @@ func stripNotificationInternal(value object) {
 	}
 }
 
-var validateDispatchCaller func(any) any
-
 func dispatchSummary(value object) object {
 	summary := object{}
-	if validateDispatchCaller != nil {
-		if caller := validateDispatchCaller(value["caller"]); caller != nil {
-			summary["caller"] = caller
-		}
+	if caller := validatedDispatchCaller(value["caller"]); caller != nil {
+		summary["caller"] = caller
 	}
 	for _, key := range []string{"trigger", "agentAccountId"} {
 		if name, ok := value[key].(string); ok {
@@ -1023,11 +1015,9 @@ func interactionPreview(request object) object {
 		"responseId": response, "turnId": field(params, "turnId"), "backendSession": request["backendSession"], "routing": request["routing"]}
 }
 
-var readRecordedInteractions func(context.Context, *service, string) ([]any, error)
-
 func controlInteractionHistory(ctx context.Context, request operationRequest) (any, error) {
 	thread := text(request.args, "threadId")
-	entries, err := readRecordedInteractions(ctx, request.service, thread)
+	entries, err := projectTrackedInteractions(ctx, request.service, thread)
 	if err != nil {
 		return nil, err
 	}

@@ -119,8 +119,6 @@ func decideCodexReceipt(ctx context.Context, r operationRequest, localDecision b
 	})
 }
 
-func init() {
-	decideControlReceipt = func(ctx context.Context, r operationRequest) (any, error) {
-		return decideCodexReceipt(ctx, r, false)
-	}
+func decideControlReceipt(ctx context.Context, r operationRequest) (any, error) {
+	return decideCodexReceipt(ctx, r, false)
 }

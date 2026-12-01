@@ -20,9 +20,6 @@ import (
 	"github.com/whzxc/agent-remote-control/internal/platform"
 )
 
-var onRegisteredProjects func([]any)
-var prepareProjectImage func([]byte, string, object) (object, []any, error)
-
 type projectCatalogCache struct {
 	mu     sync.Mutex
 	readAt time.Time
@@ -35,7 +32,7 @@ type projectProvider func(context.Context, string, any, time.Duration) (any, err
 
 func projectClient(s *service) projectProvider {
 	return func(ctx context.Context, method string, args any, timeout time.Duration) (any, error) {
-		return nativeControlRequest(ctx, s, method, args, timeout)
+		return requestCodexNative(ctx, s, method, args, timeout)
 	}
 }
 
@@ -55,9 +52,7 @@ func listNativeProjects(ctx context.Context, call projectProvider) ([]any, error
 		rows = append(rows, items...)
 		cursor = field(reply, "nextCursor")
 		if cursor == nil {
-			if onRegisteredProjects != nil {
-				onRegisteredProjects(rows)
-			}
+			onRegisteredProjects(rows)
 			return rows, nil
 		}
 		key := wire(cursor)
@@ -1477,13 +1472,15 @@ func queryProject(ctx context.Context, s *service, action string, args object) (
 	return result, nil
 }
 
+func resolveContextProject(ctx context.Context, s *service, reference string) (object, error) {
+	return resolveProjectRoot(ctx, s, reference, nil, false, nil)
+}
+
+func readContextWorkspace(ctx context.Context, s *service, args object) (object, error) {
+	return queryProject(ctx, s, "git", args)
+}
+
 func init() {
-	resolveContextProject = func(ctx context.Context, s *service, reference string) (object, error) {
-		return resolveProjectRoot(ctx, s, reference, nil, false, nil)
-	}
-	readContextWorkspace = func(ctx context.Context, s *service, args object) (object, error) {
-		return queryProject(ctx, s, "git", args)
-	}
 	registerServiceStartup(func(_ context.Context, s *service) error {
 		s.cleanup = append(s.cleanup, func() { projectCatalogs.Delete(s) })
 		return nil

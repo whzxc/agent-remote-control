@@ -70,22 +70,6 @@ export function Input({
   );
 }
 
-export function Textarea({
-  className,
-  ...props
-}: React.ComponentProps<"textarea">): React.ReactElement {
-  return (
-    <textarea
-      data-slot="textarea"
-      className={cn(
-        "min-h-20 w-full min-w-0 rounded-kit-field border border-border bg-surface px-3 py-2 text-body text-foreground placeholder:text-text-tertiary outline-none ring-ring/24 transition-[border-color,box-shadow] duration-(--motion-fast) ease-(--ease-enter) motion-reduce:transition-none hover:not-disabled:not-focus-visible:not-aria-invalid:border-border-strong focus-visible:border-ring focus-visible:ring-2 aria-invalid:border-destructive aria-invalid:bg-destructive/8 aria-invalid:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
 export interface SearchInputProps
   extends Omit<React.ComponentProps<"input">, "size" | "type"> {
   placeholder: string;

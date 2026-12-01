@@ -897,7 +897,6 @@
   "source.title": "Connection management",
   "source.label": "Label",
   "source.product": "Product",
-  "source.moreProducts": "More",
   "source.state.connected": "Connected",
   "source.state.disconnected": "Disconnected",
   "source.state.revoked": "Revoked",

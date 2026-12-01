@@ -1039,7 +1039,7 @@ func validateCLIIngress(body object, patch bool) error {
 			if err := expectCLIType(key, value, "object"); err != nil {
 				return err
 			}
-			defaults := ingressConfigDefaults()
+			defaults := ingressDefaults()
 			if err := knownCLIFields(obj(value), keys(defaults), "config."); err != nil {
 				return err
 			}

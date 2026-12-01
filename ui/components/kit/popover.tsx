@@ -22,12 +22,6 @@ export function Popover({
     />
   );
 }
-export const PopoverTrigger: typeof PopoverPrimitive.Trigger =
-  PopoverPrimitive.Trigger;
-export const PopoverClose: typeof PopoverPrimitive.Close =
-  PopoverPrimitive.Close;
-export const PopoverPortal: typeof PopoverPrimitive.Portal =
-  PopoverPrimitive.Portal;
 
 export function PopoverPopup({
   className,

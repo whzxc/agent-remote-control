@@ -10,9 +10,6 @@ import (
 	"github.com/whzxc/agent-remote-control/internal/platform"
 )
 
-// D resolves the original pinned profile for legacy verified targets.
-var notificationLegacyVerifiedAccount func(string) (string, error)
-
 func migrateNotificationState(ctx context.Context, _ *service) error {
 	notificationEventOperation.Lock()
 	defer notificationEventOperation.Unlock()
@@ -192,8 +189,8 @@ func migrateNotificationState(ctx context.Context, _ *service) error {
 		if profile := legacyRoutes[name]; profile != "" {
 			t["accountId"] = profile
 		}
-		if t["accountId"] == nil && field(t["reachability"], "state") == "verified" && notificationLegacyVerifiedAccount != nil {
-			if profile, err := notificationLegacyVerifiedAccount(name); err == nil && profile != "" {
+		if t["accountId"] == nil && field(t["reachability"], "state") == "verified" {
+			if profile, err := legacyClaudeNotificationAccount(name); err == nil && profile != "" {
 				t["accountId"] = profile
 			}
 		}

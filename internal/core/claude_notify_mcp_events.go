@@ -34,7 +34,6 @@ const (
 	notificationEventConnected
 )
 
-var notificationEventAuthorize func(context.Context, *service, requestSource, string) (requestSource, notificationEventAccess)
 var notificationEventCatalog = sync.OnceValue(func() object { return resource("notification-events.json") })
 var notificationEventList = sync.OnceValue(func() object { return object{"events": notificationEventCatalog()["events"]} })
 var notificationEventName = text(arr(notificationEventList()["events"])[0], "name")
@@ -245,7 +244,7 @@ func notificationEventsRequest(ctx context.Context, s *service, source requestSo
 	if principal == "" || sourceID == "" {
 		return nil, notificationRPCError(-32001, "authenticated_principal_required")
 	}
-	current, access := notificationEventAuthorize(ctx, s, source, principal)
+	current, access := authorizeIngressNotification(ctx, s, source, principal)
 	if access == notificationEventSourceUnavailable || access == notificationEventPrincipalRevoked {
 		return nil, notificationRPCError(-32001, "access_revoked")
 	}
@@ -350,7 +349,7 @@ func notificationEventsRequest(ctx context.Context, s *service, source requestSo
 		verifiedUntil = uint64(nowAt.Unix() + 300)
 	}
 	webhook["verifiedUntil"] = verifiedUntil
-	if _, access := notificationEventAuthorize(ctx, s, source, principal); access == notificationEventSourceUnavailable || access == notificationEventPrincipalRevoked {
+	if _, access := authorizeIngressNotification(ctx, s, source, principal); access == notificationEventSourceUnavailable || access == notificationEventPrincipalRevoked {
 		return nil, notificationRPCError(-32001, "access_revoked")
 	}
 	expires := time.UnixMilli(time.Now().UnixMilli() + int64(ttl)).UTC()

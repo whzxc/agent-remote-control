@@ -472,55 +472,42 @@ func nativeCodexWait(ctx context.Context, r operationRequest) (any, error) {
 	return result, nil
 }
 
-func init() {
-	compactControlWaitResponse = compactNativeWaitResponse
-	mergeNotificationLifecycle = nativeNotificationLifecycle
-	mergeDispatchLifecycle = nativeDispatchLifecycle
-	dispatchLifecycleOutcome = func(row object) string {
-		return dispatchRecordTransition(row).push()
+func dispatchLifecycleOutcome(row object) string {
+	return dispatchRecordTransition(row).push()
+}
+
+func dispatchNativeTurnOutcome(thread string, turns []any, selected string) (string, any) {
+	transition := codexTurnSnapshots(thread, turns, selected)
+	state, _ := transition.wait()
+	return string(state), transition.checkpoint()
+}
+
+func notificationRoutingEnvironment(systemPresent bool, real int64) (bool, int64, string, error) {
+	appEnvLock.Lock()
+	defer appEnvLock.Unlock()
+	env, err := loadAppEnvironment(root(), real)
+	return env.presence(systemPresent), env.clockNow(real), env.clockID(), err
+}
+
+func readCoordinationCodexHead(ctx context.Context, s *service, thread string) (object, error) {
+	observation, err := readCodexObservation(ctx, s, thread, nil, true, false)
+	if err != nil {
+		return nil, err
 	}
-	dispatchNativeTurnMetadata = nativePersistedTurnMetadata
-	dispatchNativeTurnOutcome = func(thread string, turns []any, selected string) (string, any) {
-		transition := codexTurnSnapshots(thread, turns, selected)
-		state, _ := transition.wait()
-		return string(state), transition.checkpoint()
-	}
-	observeNotificationTurn = nativeNotificationObserve
-	notificationObservationEvidence = nativeNotificationWatch
-	notificationIssueResponseToken = issueRespondToken
-	dispatchTrackConversation = recordSRCReference
-	endCodexOwnershipScope = func(_ context.Context, thread, reason string) error {
-		return endNotificationScope(thread, reason)
-	}
-	observeNativeCodexOwnership = func(_ context.Context, thread string, owner object) (object, error) {
-		return observeNotificationOwnership(thread, owner)
-	}
-	notificationRoutingEnvironment = func(systemPresent bool, real int64) (bool, int64, string, error) {
-		appEnvLock.Lock()
-		defer appEnvLock.Unlock()
-		env, err := loadAppEnvironment(root(), real)
-		return env.presence(systemPresent), env.clockNow(real), env.clockID(), err
-	}
-	readCoordinationCodexHead = func(ctx context.Context, s *service, thread string) (object, error) {
-		observation, err := readCodexObservation(ctx, s, thread, nil, true, false)
-		if err != nil {
-			return nil, err
-		}
-		var selected *string
-		value, transition := projectCodexObservation(observation, &selected)
-		return object{"id": value["turnId"], "status": value["state"], "_turnLifecycle": transition.checkpoint()}, nil
-	}
-	registerOperation("codex_wait", nativeCodexWait, nil)
+	var selected *string
+	value, transition := projectCodexObservation(observation, &selected)
+	return object{"id": value["turnId"], "status": value["state"], "_turnLifecycle": transition.checkpoint()}, nil
 }
 
 func init() {
-	notificationNotifyConversation = func(account, target, confirmedAt string, tasks [][2]string) error {
-		return publishSRCVerifiedTarget(account, target, optionalProjectString(dispatchFirstString(confirmedAt)), tasks)
-	}
-	srcVerifiedTarget = verifiedNotificationConversationTarget
-	srcVerifiedTargets = verifiedNotificationConversationTargets
-	srcInheritedTarget = func(source, task string) (string, error) {
-		target, err := notificationConversationTargetForSend(source, task)
-		return str(target), err
-	}
+	registerOperation("codex_wait", nativeCodexWait, nil)
+}
+
+func notificationNotifyConversation(account, target, confirmedAt string, tasks [][2]string) error {
+	return publishSRCVerifiedTarget(account, target, optionalProjectString(dispatchFirstString(confirmedAt)), tasks)
+}
+
+func srcInheritedTarget(source, task string) (string, error) {
+	target, err := notificationConversationTargetForSend(source, task)
+	return str(target), err
 }

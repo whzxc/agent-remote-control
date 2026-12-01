@@ -72,7 +72,7 @@ func (manager *accountManager) loginOperation(ctx context.Context, name string, 
 		return accountLoginProgress(result), nil
 	case "detect":
 		failures := []string{}
-		if findAccountAgent("claude") != "" {
+		if discoverAgentExecutable("claude") != "" {
 			if _, err := manager.claude.request(ctx, "profiles/import-system", "POST", object{}); err != nil {
 				failures = append(failures, err.Error())
 			}

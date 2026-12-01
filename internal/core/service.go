@@ -56,12 +56,8 @@ func (s *service) close() {
 	}
 }
 
-var managementSourceProjection func(object)
 var validateTaskPanelArgs func(string, object) error
-var panelControlSource func(context.Context) (requestSource, error)
-var applyPriorDispatchPurpose func(string, object) error
 var validateNetworkPreferences func(string, string) error
-var applyIngressNetworkPreferences func(context.Context, *service, object) error
 
 func (s *service) management(ctx context.Context, route, method string, body object) (any, error) {
 	audit := method != "GET" && !slices.Contains([]string{"cli/control", "runtime/lease", "src-conversations/observe",
@@ -80,7 +76,7 @@ func (s *service) management(ctx context.Context, route, method string, body obj
 		}
 	}
 	value, err := s.managementRequest(ctx, route, method, body)
-	if err == nil && managementSourceProjection != nil {
+	if err == nil {
 		managementSourceProjection(obj(value))
 	}
 	if audit || route == "runtime/lease" && err != nil {
@@ -215,10 +211,8 @@ func init() {
 		if err := save(filepath.Join(root(), "app/preferences.json"), body); err != nil {
 			return nil, err
 		}
-		if applyIngressNetworkPreferences != nil {
-			if err := applyIngressNetworkPreferences(ctx, s, body); err != nil {
-				return nil, err
-			}
+		if err := applyIngressNetworkPreferences(ctx, s, body); err != nil {
+			return nil, err
 		}
 		return object{"ok": true}, nil
 	})
@@ -247,16 +241,12 @@ func toolExposureCatalog() object {
 
 // Providers can contribute their ordinary status fields during the parallel port.
 var statusContributions []func(context.Context, *service, object) error
-var readStatusTaskRecords func(context.Context, *service) ([]object, error)
 
 func registerStatusContribution(contribute func(context.Context, *service, object) error) {
 	statusContributions = append(statusContributions, contribute)
 }
 
 func (s *service) ingressStatuses(ctx context.Context) ([]object, error) {
-	if readIngressStatuses == nil {
-		return []object{}, nil
-	}
 	items, err := readIngressStatuses(ctx, s)
 	if items == nil && err == nil {
 		items = []object{}
@@ -296,14 +286,10 @@ func (s *service) status(ctx context.Context) (object, error) {
 	}
 	core["transport"], core["registered"] = object{"state": state}, running > 0
 	config := object{"configured": false}
-	if ingressConfigDefaults != nil {
-		config = ingressConfigDefaults()
-		config["configured"] = false
-		if ingressConfigSecrets != nil {
-			for _, key := range ingressConfigSecrets() {
-				delete(config, key)
-			}
-		}
+	config = ingressDefaults()
+	config["configured"] = false
+	for _, key := range ingressSecretFields() {
+		delete(config, key)
 	}
 	result := object{"config": config, "version": buildVersion, "platform": platformName(), "cliPath": cliExecutable(),
 		"connection": object{"running": false, "mcpUrl": ""}, "tunnel": object{"state": "stopped", "error": ""},

@@ -765,5 +765,3 @@ func startManagedHTTPSIngress(ctx context.Context, i *networkIngress, settings o
 	recordLog("INFO", "Local MCP listener started; verify public inbound access from the control source", &i.id)
 	return nil
 }
-
-func init() { startManagedIngress = startManagedHTTPSIngress }

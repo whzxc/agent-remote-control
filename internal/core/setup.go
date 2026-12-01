@@ -15,16 +15,6 @@ import (
 var setupApplyMu, setupDispatchMu sync.Mutex
 
 var setupIngressProviders func() object
-var setupCloudflareStatus func(context.Context) object
-var setupCloudflareLogin func(context.Context, object) error
-var setupCloudflareProvision func(context.Context, object) (object, error)
-var setupCloudflareStop func()
-var setupOpenClaudeLogin func(context.Context, *service) error
-var setupTaskRecords func(context.Context, *service) ([]any, error)
-var setupObserveCodex func(context.Context, *service, object) (any, error)
-var setupReadNotification func(string, string) (any, error)
-var setupCreateCodex func(context.Context, *service, object) (any, error)
-var setupCodexNavigation func(string) any
 
 func setupStatePath() string { return filepath.Join(root(), "setup.json") }
 
@@ -451,8 +441,8 @@ func nextSetup(ctx context.Context, s *service, goal, language any) (object, err
 	if err != nil {
 		return nil, err
 	}
-	if field(state["choices"], "choose-provider") == "cloudflare" && setupCloudflareStatus != nil {
-		data["cloudflare"] = setupCloudflareStatus(ctx)
+	if field(state["choices"], "choose-provider") == "cloudflare" {
+		data["cloudflare"] = cloudflareStatus()
 	}
 	if i := setupSelectedIngress(state, data["ingresses"]); i != nil {
 		if i["auth"] == "oauth" && text(i, "url") != "" {
@@ -562,7 +552,7 @@ func applySetup(ctx context.Context, s *service, body object) (object, error) {
 		if err != nil {
 			return nil, err
 		}
-		if !setupGranted(field(ready, "items"), "claude-code") && findAccountAgent("claude") != "" {
+		if !setupGranted(field(ready, "items"), "claude-code") && discoverAgentExecutable("claude") != "" {
 			if err := setupOpenClaudeLogin(ctx, s); err != nil {
 				return nil, err
 			}
@@ -601,11 +591,11 @@ func applySetup(ctx context.Context, s *service, body object) (object, error) {
 			return nil, err
 		}
 		if step == "cloudflare-login" {
-			if err := setupCloudflareLogin(ctx, obj(i["config"])); err != nil {
+			if err := cloudflareLogin(ctx, obj(i["config"])); err != nil {
 				return nil, err
 			}
 		} else {
-			config, err := setupCloudflareProvision(ctx, obj(i["config"]))
+			config, err := cloudflareProvision(ctx, obj(i["config"]))
 			if err != nil {
 				return nil, err
 			}
@@ -780,9 +770,7 @@ func dispatchSetup(ctx context.Context, s *service, body object) (object, error)
 		return nil, fmt.Errorf("setup dispatch: %s (%s) %s", text(receipt, "state"), text(receipt, "requestId"), wire(field(field(receipt, "result"), "error")))
 	}
 	var open any
-	if setupCodexNavigation != nil {
-		open = setupCodexNavigation(thread)
-	}
+	open = nativeAgentNavigation("codex", thread)
 	result := object{"requestId": field(receipt, "requestId"), "threadId": thread, "open": open}
 	setupApplyMu.Lock()
 	defer setupApplyMu.Unlock()
@@ -844,9 +832,7 @@ func init() {
 	registerRoute("DELETE", "setup/reset", func(ctx context.Context, s *service, _ object, _ []string) (any, error) {
 		setupApplyMu.Lock()
 		defer setupApplyMu.Unlock()
-		if setupCloudflareStop != nil {
-			setupCloudflareStop()
-		}
+		stopCloudflareLogin()
 		if err := os.Remove(setupStatePath()); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return nil, err
 		}

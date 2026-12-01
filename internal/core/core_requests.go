@@ -32,11 +32,6 @@ func (s requestSource) enabledOps() []object {
 	return ops
 }
 
-var localSourceOrigin func(context.Context) (requestSource, error)
-var remoteDeviceControl func(context.Context, *service, requestSource, string, object, any) (object, error)
-var authorizeReviewDefects func(string, object) error
-var decorateControlSource func(context.Context, object)
-var controlPushAvailable func(any) bool
 var decorateControlResult []func(context.Context, operationRequest, object)
 var onAuthenticatedControl []func(context.Context, requestSource)
 
@@ -47,10 +42,6 @@ var localControlCallerKey localControlCallerContextKey
 var peerControlKey peerControlContextKey
 var mcpIngressKey struct{}
 
-var controlSummaryRequested func(string, object) bool
-var projectControlSummary func(string, object, object) object
-var compactControlWaitResponse func(object, object)
-var takeControlImages func(string, object) []any
 var projectControlInbox func(context.Context, operationRequest, object) object
 
 func withMCPIngress(ctx context.Context, ingress string) context.Context {
@@ -167,8 +158,8 @@ func callToolInner(ctx context.Context, service *service, source requestSource, 
 	if invalid := normalizeArgs(name, args); invalid != nil {
 		return egressFailure(name, invalid)
 	}
-	if authorizeReviewDefects != nil && (name == "codex_review" || name == "agent_review") {
-		if err := authorizeReviewDefects(name, args); err != nil {
+	if name == "codex_review" || name == "agent_review" {
+		if err := validateDispatchDefectClasses(name, args); err != nil {
 			return egressFailure(name, controlFailure(err))
 		}
 	}
@@ -213,12 +204,12 @@ func callToolInner(ctx context.Context, service *service, source requestSource, 
 	}
 	request := operationRequest{name, args, source, service, rpcID}
 	result, err := executeOperation(ctx, request)
-	summary := controlSummaryRequested != nil && controlSummaryRequested(name, args)
+	summary := wantsTaskSummary(name, args)
 	if err != nil {
 		value := object{"error": controlFailure(err)}
 		nextControl(value, name, args, false)
-		if summary && projectControlSummary != nil {
-			value = projectControlSummary(name, args, value)
+		if summary {
+			value = summarizeTaskResult(name, args, value)
 		}
 		return egressTool(value, true)
 	}
@@ -234,13 +225,10 @@ func callToolInner(ctx context.Context, service *service, source requestSource, 
 	if waitLimit != nil {
 		value["waitLimit"] = waitLimit
 	}
-	if compactControlWaitResponse != nil && (name == "codex_wait" || name == "agent_wait") {
-		compactControlWaitResponse(value, args)
+	if name == "codex_wait" || name == "agent_wait" {
+		compactNativeWaitResponse(value, args)
 	}
-	var images []any
-	if takeControlImages != nil {
-		images = takeControlImages(name, value)
-	}
+	images := takeControlImages(name, value)
 	value = publicReceipt(value)
 	if args["includeOrigin"] != true {
 		stripControlSource(name, value)
@@ -271,19 +259,17 @@ func callToolInner(ctx context.Context, service *service, source requestSource, 
 		}
 		value = obj(projected)
 	}
-	if decorateControlSource != nil {
-		decorateControlSource(ctx, value)
-	}
+	decorateControlSource(ctx, value)
 	if !failed {
 		for _, decorate := range decorateControlResult {
 			decorate(ctx, request, value)
 		}
 	}
-	push := !failed && controlPushAvailable != nil && controlPushAvailable(value["notification"])
+	push := !failed && notificationPushAvailable(value["notification"])
 	nextControl(value, name, args, push)
 	compactOutcomeError(value)
-	if summary && projectControlSummary != nil {
-		value = projectControlSummary(name, args, value)
+	if summary {
+		value = summarizeTaskResult(name, args, value)
 	}
 	if !failed && !summary && value["view"] != "digest" && name != "inbox_wait" &&
 		(name != "codex_read" || args["view"] != "review") &&
@@ -349,10 +335,8 @@ func localControl(ctx context.Context, service *service, source requestSource, b
 			envelope["requestId"] = deviceRequestID
 		}
 	}
-	if validateDispatchCaller != nil {
-		if caller := validateDispatchCaller(body["caller"]); caller != nil {
-			ctx = context.WithValue(ctx, &localControlCallerKey, caller)
-		}
+	if caller := validatedDispatchCaller(body["caller"]); caller != nil {
+		ctx = context.WithValue(ctx, &localControlCallerKey, caller)
 	}
 	return callTool(ctx, service, source, tool, envelope, nil)
 }
@@ -475,16 +459,12 @@ func cancelledControlWait(payload any, elapsed time.Duration) object {
 
 func init() {
 	registerRoute("POST", "cli/control", func(ctx context.Context, s *service, body object, _ []string) (any, error) {
-		source := requestSource{local: true, origin: object{"controlTransport": "cli", "sourceId": "local-cli"}, policy: "all"}
-		if localSourceOrigin != nil {
-			loaded, err := localSourceOrigin(ctx)
-			if err != nil {
-				return nil, err
-			}
-			source = loaded
-			source.origin = maps.Clone(source.origin)
-			source.origin["controlTransport"] = "cli"
+		source, err := localSourceOrigin(ctx)
+		if err != nil {
+			return nil, err
 		}
+		source.origin = maps.Clone(source.origin)
+		source.origin["controlTransport"] = "cli"
 		return localControl(ctx, s, source, body), nil
 	})
 }

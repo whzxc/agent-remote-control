@@ -346,6 +346,33 @@ func codexLoginStatus(ctx context.Context, binary string) (object, error) {
 	return object{"state": "authenticated"}, nil
 }
 
+func runtimeDesktopDiagnostics(s *service) object {
+	s.codex.desktopMu.Lock()
+	d := s.codex.desktop
+	s.codex.desktopMu.Unlock()
+	if d == nil {
+		return object{"connected": false, "pendingRequests": 0, "owners": 0, "snapshots": nil}
+	}
+	return d.diagnostics()
+}
+
+func desktopWriterOwner(ctx context.Context, s *service, thread string) (string, error) {
+	d, err := s.nativeDesktop(ctx)
+	if err != nil {
+		return "", err
+	}
+	return d.owner(ctx, thread)
+}
+
+func coordinationNativeDesktopTurns(snapshot any) []object {
+	rows, _ := nativeDesktopTurns(obj(snapshot))
+	result := make([]object, len(rows))
+	for i, row := range rows {
+		result[i] = obj(row)
+	}
+	return result
+}
+
 func init() {
 	registerRoute(http.MethodGet, "codex/login", func(ctx context.Context, _ *service, _ object, _ []string) (any, error) {
 		return codexLoginStatus(ctx, installedCodexCLI())
@@ -363,31 +390,4 @@ func init() {
 		}
 		return object{"state": "unauthenticated", "message": "Complete login in Codex Desktop"}, nil
 	})
-	runtimeDesktopDiagnostics = func(s *service) object {
-		s.codex.desktopMu.Lock()
-		d := s.codex.desktop
-		s.codex.desktopMu.Unlock()
-		if d == nil {
-			return object{"connected": false, "pendingRequests": 0, "owners": 0, "snapshots": nil}
-		}
-		return d.diagnostics()
-	}
-	findDesktopCodexBinary = desktopCodexBinary
-	controlDesktopTurns = nativeDesktopTurns
-	desktopNativeRequest = requestDesktopCodex
-	desktopWriterOwner = func(ctx context.Context, s *service, thread string) (string, error) {
-		d, err := s.nativeDesktop(ctx)
-		if err != nil {
-			return "", err
-		}
-		return d.owner(ctx, thread)
-	}
-	coordinationNativeDesktopTurns = func(snapshot any) []object {
-		rows, _ := nativeDesktopTurns(obj(snapshot))
-		result := make([]object, len(rows))
-		for i, row := range rows {
-			result[i] = obj(row)
-		}
-		return result
-	}
 }

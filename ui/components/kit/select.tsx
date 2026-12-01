@@ -1,6 +1,4 @@
-import { mergeProps } from "@base-ui/react/merge-props";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
-import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
 import {
   Check,
@@ -10,7 +8,7 @@ import {
 } from "lucide-react";
 import type * as React from "react";
 import { consumeOutsidePointerGesture } from "./outside-pointer";
-import { cn, stateClass } from "./utils";
+import { stateClass } from "./utils";
 
 export function Select<Value, Multiple extends boolean | undefined = false>({
   onOpenChange,
@@ -44,42 +42,6 @@ export const selectTriggerVariants = cva(
     },
   },
 );
-
-export interface SelectButtonProps extends useRender.ComponentProps<"button"> {
-  size?: VariantProps<typeof selectTriggerVariants>["size"];
-}
-
-export function SelectButton({
-  className,
-  size,
-  render,
-  children,
-  ...props
-}: SelectButtonProps): React.ReactElement {
-  const defaultProps = {
-    children: (
-      <>
-        <span className="flex-1 truncate">{children}</span>
-        <ChevronsUpDown
-          size={14}
-          strokeWidth={1.75}
-          absoluteStrokeWidth
-          aria-hidden="true"
-          className="shrink-0 text-text-secondary"
-        />
-      </>
-    ),
-    className: cn(selectTriggerVariants({ size }), className),
-    "data-slot": "select-button",
-    type: render ? undefined : ("button" as const),
-  };
-
-  return useRender({
-    defaultTagName: "button",
-    props: mergeProps<"button">(defaultProps, props),
-    render,
-  });
-}
 
 export function SelectTrigger({
   className,
@@ -220,41 +182,6 @@ export function SelectItem({
         <Check size={14} strokeWidth={2} aria-hidden="true" />
       </SelectPrimitive.ItemIndicator>
     </SelectPrimitive.Item>
-  );
-}
-
-export function SelectSeparator({
-  className,
-  ...props
-}: SelectPrimitive.Separator.Props): React.ReactElement {
-  return (
-    <SelectPrimitive.Separator
-      data-slot="select-separator"
-      className={stateClass("mx-2 my-1 h-px bg-border", className)}
-      {...props}
-    />
-  );
-}
-
-export function SelectGroup(
-  props: SelectPrimitive.Group.Props,
-): React.ReactElement {
-  return <SelectPrimitive.Group data-slot="select-group" {...props} />;
-}
-
-export function SelectGroupLabel({
-  className,
-  ...props
-}: SelectPrimitive.GroupLabel.Props): React.ReactElement {
-  return (
-    <SelectPrimitive.GroupLabel
-      data-slot="select-group-label"
-      className={stateClass(
-        "px-2.5 py-1.5 text-caption font-medium text-text-tertiary",
-        className,
-      )}
-      {...props}
-    />
   );
 }
 

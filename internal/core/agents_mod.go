@@ -840,6 +840,19 @@ var nativeAgentMutationHandlers = map[string]func(context.Context, operationRequ
 	"agent_respond": respondNativeAgentTask, "agent_archive": archiveNativeAgentTask, "agent_review": reviewNativeAgentTask,
 }
 
+func dispatchRegisteredAgent(_ *service, agent string) bool {
+	_, ok := nativeAgentDriverByID(agent)
+	return ok
+}
+
+func subscriptionAgentInventory(ctx context.Context, s *service, optionsOnly bool) ([]object, error) {
+	inventory, err := nativeAgentInventory(ctx, s, optionsOnly)
+	if err != nil {
+		return nil, err
+	}
+	return inventory["agents"].([]object), nil
+}
+
 func init() {
 	registerServiceStartup(func(_ context.Context, s *service) error {
 		if _, err := agentRegistry(); err != nil {
@@ -873,16 +886,4 @@ func init() {
 	registerRoute(http.MethodPut, "agents", func(ctx context.Context, s *service, body object, _ []string) (any, error) {
 		return s.agents.setEnabled(ctx, body)
 	})
-	dispatchRegisteredAgent = func(_ *service, agent string) bool {
-		_, ok := nativeAgentDriverByID(agent)
-		return ok
-	}
-	dispatchAgentFacts = nativeAgentPolicyFacts
-	subscriptionAgentInventory = func(ctx context.Context, s *service, optionsOnly bool) ([]object, error) {
-		inventory, err := nativeAgentInventory(ctx, s, optionsOnly)
-		if err != nil {
-			return nil, err
-		}
-		return inventory["agents"].([]object), nil
-	}
 }

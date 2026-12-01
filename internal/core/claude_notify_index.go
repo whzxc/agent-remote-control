@@ -579,13 +579,8 @@ func startNotificationWorkers(ctx context.Context, s *service) error {
 			recordLog("WARN", "Notification startup delivery: "+err.Error(), nil)
 			return
 		}
-		if notificationSourceAuthority != nil {
-			invalidateNotificationScheduling()
-			index.workers.Go(func() { runNotificationScheduler(ctx, s) })
-		}
-		if observeNotificationTurn == nil || mergeNotificationLifecycle == nil {
-			return
-		}
+		invalidateNotificationScheduling()
+		index.workers.Go(func() { runNotificationScheduler(ctx, s) })
 		tick := time.NewTicker(time.Second)
 		defer tick.Stop()
 		retention := time.NewTicker(time.Hour)

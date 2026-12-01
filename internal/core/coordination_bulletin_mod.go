@@ -18,13 +18,6 @@ var bulletinResident struct {
 	store *bulletinStore
 }
 
-var coordinationRevokedSources func() ([]string, error)
-var coordinationNotificationAttention func(context.Context) (object, error)
-var readCoordinationCodexHead func(context.Context, *service, string) (object, error)
-var coordinationLocalGit func(context.Context, string, ...string) (string, error)
-var coordinationDispatchAdmission func(thread, request string) (bool, error)
-var coordinationGitCommon func(string) (string, error)
-
 func withBulletinStore[T any](work func(*bulletinStore) (T, error)) (T, error) {
 	var zero T
 	bulletinResident.Lock()
@@ -184,15 +177,11 @@ func reconcileBulletin() error {
 func maintainBulletin(ctx context.Context) error {
 	ctx = withRuntimeCost(ctx, "bulletinMaintenance", "poll")
 	cost := currentRuntimeCost(ctx)
-	var revoked []string
-	if coordinationRevokedSources != nil {
-		var err error
-		revoked, err = coordinationRevokedSources()
-		if err != nil {
-			return err
-		}
+	revoked, err := revokedCoordinationSources()
+	if err != nil {
+		return err
 	}
-	_, err := withBulletinStore(func(s *bulletinStore) (struct{}, error) {
+	_, err = withBulletinStore(func(s *bulletinStore) (struct{}, error) {
 		clock := currentBulletinClock()
 		if err := s.cleanupDispatchAdmissions(clock, coordinationDispatchAdmission, cost); err != nil {
 			return struct{}{}, err
@@ -258,7 +247,7 @@ func bulletinVerifyFix(ctx context.Context, args object) error {
 	}
 	for _, root := range roots[:min(8, len(roots))] {
 		bounded, cancel := context.WithTimeout(ctx, 2*time.Second)
-		value, err := coordinationLocalGit(bounded, text(root, "path"), "cat-file", "-t", oid)
+		value, err := projectGit(bounded, text(root, "path"), "cat-file", "-t", oid)
 		cancel()
 		if err == nil && strings.TrimSpace(value) == "commit" {
 			return nil
@@ -292,10 +281,8 @@ func executeBulletin(ctx context.Context, request operationRequest) (object, err
 		return nil, err
 	}
 	projectionErr := reconcileBulletin()
-	if coordinationImportRoutes != nil {
-		if err := coordinationImportRoutes(); err != nil {
-			return nil, err
-		}
+	if err := coordinationImportRoutes(); err != nil {
+		return nil, err
 	}
 	if op == "board" {
 		return bulletinBoard(ctx, args, reader, projectionErr)
@@ -318,7 +305,7 @@ func executeBulletin(ctx context.Context, request operationRequest) (object, err
 		if source == "" {
 			return nil, errors.New("SOURCE_REQUIRED: a notification target requires a control source")
 		}
-		resolved, err := coordinationVerifiedTarget(ctx, source, target)
+		resolved, err := verifiedCoordinationTarget(ctx, source, target)
 		if err != nil {
 			return nil, err
 		}
@@ -476,11 +463,9 @@ func bulletinAttention(ctx context.Context, reader coordinationReader) object {
 	} else {
 		coverage["ax"] = "unavailable"
 	}
-	if coordinationNotificationAttention != nil {
-		if value, err := coordinationNotificationAttention(ctx); err == nil {
-			coverage["notifications"] = value["coverage"]
-			items = append(items, bulletinNotificationItems(value, reader)...)
-		}
+	if value, err := notificationCoordinationAttention(); err == nil {
+		coverage["notifications"] = value["coverage"]
+		items = append(items, bulletinNotificationItems(value, reader)...)
 	}
 	for _, item := range items {
 		actor := "user"
@@ -561,9 +546,7 @@ func coordinationRepositoryResources(repository string) ([]string, error) {
 		return nil, err
 	}
 	var common string
-	if coordinationGitCommon != nil {
-		common, _ = coordinationGitCommon(requested)
-	}
+	common, _ = coordinationGitCommon(requested)
 	matches := []string{}
 	projects := arr(field(registry, "projects"))
 	for _, project := range projects[:min(32, len(projects))] {
@@ -572,7 +555,7 @@ func coordinationRepositoryResources(repository string) ([]string, error) {
 			path := text(root, "path")
 			resolved, err := filepath.EvalSymlinks(path)
 			same := false
-			if common != "" && coordinationGitCommon != nil {
+			if common != "" {
 				candidate, _ := coordinationGitCommon(path)
 				same = common == candidate
 			}
@@ -600,10 +583,8 @@ func bulletinDesktopCall(ctx context.Context, request operationRequest) (any, er
 		return value, err
 	}
 	problems := object{"problems": []object{}, "coverage": "unavailable"}
-	if coordinationNotificationAttention != nil {
-		if result, err := coordinationNotificationAttention(ctx); err == nil {
-			problems = result
-		}
+	if result, err := notificationCoordinationAttention(); err == nil {
+		problems = result
 	}
 	board["notificationProblems"], board["notificationCoverage"] = problems["problems"], problems["coverage"]
 	resources := []string{}
@@ -637,11 +618,11 @@ func bulletinDesktopCall(ctx context.Context, request operationRequest) (any, er
 	return board, nil
 }
 
+func coordinationDispatchAdmission(thread, request string) (bool, error) {
+	return dispatchCoordinationAdmission(root(), thread, request)
+}
+
 func init() {
-	coordinationNotificationAttention = func(context.Context) (object, error) { return notificationCoordinationAttention() }
-	coordinationDispatchAdmission = func(thread, request string) (bool, error) {
-		return dispatchCoordinationAdmission(root(), thread, request)
-	}
 	for _, op := range []string{"board", "notice_post", "notice_update", "notice_close", "blocker_open", "blocker_clear", "coordination_session"} {
 		registerOperation(op, bulletinCall, nil)
 		if op != "coordination_session" {
@@ -676,7 +657,7 @@ func linkedCoordinationThreads(ctx context.Context, service *service, args objec
 	clock := currentBulletinClock()
 	result := make([]bulletinLink, 0, len(threads))
 	for _, thread := range threads {
-		records, err := taskTrackingDispatchRecords(thread)
+		records, err := dispatchRecords(thread)
 		if err != nil {
 			return nil, err
 		}
@@ -724,7 +705,7 @@ func linkedCoordinationThreads(ctx context.Context, service *service, args objec
 					break
 				}
 			}
-			if link.ObservedAt == nil && text(record, "agent") == "codex" && readCoordinationCodexHead != nil {
+			if link.ObservedAt == nil && text(record, "agent") == "codex" {
 				bounded, cancel := context.WithTimeout(ctx, 2*time.Second)
 				head, err := readCoordinationCodexHead(bounded, service, thread)
 				cancel()

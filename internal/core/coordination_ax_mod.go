@@ -23,8 +23,6 @@ var axResident struct {
 	store *axStore
 }
 
-var coordinationTaskOrigin func(thread string) object
-
 func withAXStore[T any](work func(*axStore) (T, error)) (T, error) {
 	var zero T
 	axResident.Lock()
@@ -202,10 +200,8 @@ func axEvidence(args, actor object) []object {
 			fact := object{"kind": "receipt", "id": reference, "availability": "unavailable", "observedAt": now()}
 			if key == "threadIds" {
 				fact["kind"] = "thread"
-				if coordinationTaskOrigin != nil {
-					if origin := coordinationTaskOrigin(reference); origin != nil && (local || origin["sourceId"] == actor["sourceId"]) {
-						fact["availability"] = "available"
-					}
+				if origin := coordinationTaskOrigin(reference); origin != nil && (local || origin["sourceId"] == actor["sourceId"]) {
+					fact["availability"] = "available"
 				}
 			} else if path, err := coreReceiptStore().path(reference); err == nil {
 				if info, err := os.Stat(path); err == nil && info.Size() <= 1024*1024 {

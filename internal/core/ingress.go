@@ -213,8 +213,6 @@ func (i *networkIngress) summary(ctx context.Context) (object, error) {
 	return result, nil
 }
 
-// Provider implementations are owned by their transport module.
-var startManagedIngress func(context.Context, *networkIngress, object) error
 var errFixtureProviderUnavailable = errors.New("External provider setup is disabled in the contract fixture.")
 
 func (i *networkIngress) start(ctx context.Context) (err error) {
@@ -261,7 +259,7 @@ func (i *networkIngress) start(ctx context.Context) (err error) {
 		i.markRunning(text(config, "httpsUrl"))
 		recordLog("INFO", "Local MCP listener started; verify public inbound access from the control source", &i.id)
 	default:
-		return startManagedIngress(ctx, i, config)
+		return startManagedHTTPSIngress(ctx, i, config)
 	}
 	return nil
 }

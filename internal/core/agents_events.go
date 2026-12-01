@@ -120,8 +120,6 @@ func init() {
 	}, nil)
 	registerOperation("agent_capabilities", nativeAgentCapabilities, nil)
 	registerOperation("agent_events", nativeAgentEvents, nil)
-	coordinationAgentSession = func(s *service) string { return text(s.metadata, "instance") }
-	taskTrackingAgentTurns = liveNativeAgentTurns
 	registerServiceStartup(func(_ context.Context, s *service) error {
 		activeNativeAgentHost.Store(&s.agents)
 		s.cleanup = append(s.cleanup, func() { activeNativeAgentHost.CompareAndSwap(&s.agents, nil) })

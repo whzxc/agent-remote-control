@@ -12,17 +12,6 @@ import (
 	"time"
 )
 
-// A reads the exact turn and supplies native checkpoint, interaction and
-// reconciliation evidence without starting or resuming a writer.
-var observeNotificationTurn func(context.Context, *service, object) (object, error)
-var notificationObservePeer func(string, object)
-var notificationCompletionChanges func(context.Context, *service, string, string) any
-var notificationIssueResponseToken func(string, object) error
-
-// A locates the canonical read-only native history and reports the writer
-// observation without acquiring it.
-var notificationObservationEvidence func(context.Context, *service, object) (historyPath, writer string)
-
 func notificationObservationReusable(b object) bool {
 	observed := obj(b["observation"])
 	final := notificationTerminal(text(observed, "state")) && observed["reconciliation"] == "reconciled"
@@ -39,9 +28,6 @@ func notificationObservationReusable(b object) bool {
 }
 
 func handleNotificationObservation(ctx context.Context, s *service, thread, turn string, observation object) error {
-	if mergeNotificationLifecycle == nil {
-		return nil
-	}
 	notificationEventOperation.Lock()
 	b, err := loadNotificationBindingInContext(ctx, notificationBindingPath(thread, turn))
 	if err != nil || b == nil || !notificationObservationMatches(b, observation) {
@@ -52,8 +38,8 @@ func handleNotificationObservation(ctx context.Context, s *service, thread, turn
 	if incoming == nil {
 		incoming = object{}
 	}
-	_, nativeState, _, _ := mergeNotificationLifecycle(notificationAgent(b), thread, turn, nil, incoming)
-	checkpoint, state, reason, conflict := mergeNotificationLifecycle(notificationAgent(b), thread, turn, b["lifecycle"], incoming)
+	_, nativeState, _, _ := nativeNotificationLifecycle(notificationAgent(b), thread, turn, nil, incoming)
+	checkpoint, state, reason, conflict := nativeNotificationLifecycle(notificationAgent(b), thread, turn, b["lifecycle"], incoming)
 	observation = clone(incoming)
 	observation["state"], observation["reason"], observation["conflict"] = state, reason, conflict
 	if checkpoint != nil {
@@ -68,11 +54,11 @@ func handleNotificationObservation(ctx context.Context, s *service, thread, turn
 		}
 	}
 	if s != nil && notificationAgent(b) == "codex" && nativeState == "completed" && !notificationTerminal(text(b["observation"], "state")) &&
-		!notificationEmptyCompletion(b, observation) && notificationCompletionChanges != nil {
-		incoming["changes"] = notificationCompletionChanges(ctx, s, thread, turn)
+		!notificationEmptyCompletion(b, observation) {
+		incoming["changes"] = nativeNotificationChanges(ctx, s, thread, turn)
 	}
 	if s != nil && notificationAgent(b) == "codex" && notificationTerminal(nativeState) && b["device"] == nil &&
-		!notificationTerminal(text(b["observation"], "state")) && mergeDispatchLifecycle != nil {
+		!notificationTerminal(text(b["observation"], "state")) {
 		at := text(b["observation"], "observedAt")
 		reconciled := text(b["observation"], "reconciliation") == "pending-after-restart" || text(b["observation"], "reconciliation") == "unavailable-after-restart"
 		if rows, err := completeDispatch(ctx, s, thread, turn, checkpoint, at, reconciled); err == nil && len(rows) != 0 {
@@ -85,7 +71,7 @@ func handleNotificationObservation(ctx context.Context, s *service, thread, turn
 	if err != nil || b == nil {
 		return err
 	}
-	checkpoint, state, reason, conflict = mergeNotificationLifecycle(notificationAgent(b), thread, turn, b["lifecycle"], incoming)
+	checkpoint, state, reason, conflict = nativeNotificationLifecycle(notificationAgent(b), thread, turn, b["lifecycle"], incoming)
 	observation = clone(incoming)
 	observation["state"], observation["reason"], observation["conflict"] = state, reason, conflict
 	if checkpoint != nil {
@@ -213,13 +199,11 @@ func projectNotificationObservation(b, observed object, nativeTerminal bool) err
 		if err := persistNotificationBinding(b); err != nil {
 			return err
 		}
-		if notificationObservePeer != nil {
-			for _, item := range deliveries[start:] {
-				d := obj(item)
-				event := notificationEvent(b, d)
-				event["state"] = d["state"]
-				notificationObservePeer(controller, event)
-			}
+		for _, item := range deliveries[start:] {
+			d := obj(item)
+			event := notificationEvent(b, d)
+			event["state"] = d["state"]
+			notificationObservePeer(controller, event)
 		}
 		return nil
 	}
@@ -350,9 +334,6 @@ func notificationEmptyCompletion(bind, observed object) bool {
 }
 
 func recoverNotificationObservations(ctx context.Context, s *service, retain bool) error {
-	if observeNotificationTurn == nil || mergeNotificationLifecycle == nil {
-		return nil
-	}
 	defer beginRuntimeWork("notificationObserve")()
 	ctx = withRuntimeCost(ctx, "notificationObserver", "poll")
 	pass := beginRuntimeObservation()
@@ -400,7 +381,7 @@ func recoverNotificationObservations(ctx context.Context, s *service, retain boo
 			observing, cancel := context.WithTimeout(ctx, 10*time.Second)
 			watch := captureNotificationEvidence(observing, s, b)
 			pass.add("historyReads", 1)
-			observation, err := observeNotificationTurn(observing, s, b)
+			observation, err := nativeNotificationObserve(observing, s, b)
 			cancel()
 			finishHistory()
 			if ctx.Err() != nil {
@@ -416,13 +397,11 @@ func recoverNotificationObservations(ctx context.Context, s *service, retain boo
 					recordError(err)
 				}
 			} else {
-				if notificationIssueResponseToken != nil {
-					for _, item := range arr(observation["interaction"]) {
-						if req := obj(item); req != nil {
-							if err := notificationIssueResponseToken(text(b, "sourceId"), req); err != nil {
-								recordError(err)
-								return
-							}
+				for _, item := range arr(observation["interaction"]) {
+					if req := obj(item); req != nil {
+						if err := issueRespondToken(text(b, "sourceId"), req); err != nil {
+							recordError(err)
+							return
 						}
 					}
 				}
@@ -472,7 +451,7 @@ func recordUnavailableNotification(previous, observation object) error {
 	if notificationObservationChanged(obj(previous["observation"]), obj(b["observation"])) {
 		return nil
 	}
-	checkpoint, state, reason, conflict := mergeNotificationLifecycle(notificationAgent(b), text(b, "threadId"), text(b, "turnId"), b["lifecycle"], observation)
+	checkpoint, state, reason, conflict := nativeNotificationLifecycle(notificationAgent(b), text(b, "threadId"), text(b, "turnId"), b["lifecycle"], observation)
 	if checkpoint != nil {
 		b["lifecycle"] = checkpoint
 	}
@@ -487,9 +466,6 @@ func recordUnavailableNotification(previous, observation object) error {
 }
 
 func prepareNotificationRestart() error {
-	if mergeNotificationLifecycle == nil {
-		return nil
-	}
 	notificationEventOperation.Lock()
 	defer notificationEventOperation.Unlock()
 	rows, err := notificationIndexedBindings("restart", nil)
@@ -502,7 +478,7 @@ func prepareNotificationRestart() error {
 			continue
 		}
 		thread, turn := text(b, "threadId"), text(b, "turnId")
-		checkpoint, state, reason, conflict := mergeNotificationLifecycle(notificationAgent(b), thread, turn, b["lifecycle"], object{"state": "unconfirmed"})
+		checkpoint, state, reason, conflict := nativeNotificationLifecycle(notificationAgent(b), thread, turn, b["lifecycle"], object{"state": "unconfirmed"})
 		if checkpoint != nil {
 			b["lifecycle"] = checkpoint
 		}
@@ -536,11 +512,11 @@ func captureNotificationEvidence(ctx context.Context, s *service, b object) noti
 	if notificationAgent(b) == "codex" && routeID.MatchString(thread) && thread != "." && thread != ".." {
 		add(filepath.Join(root(), "execution", thread+".json"))
 	}
-	if notificationObservationEvidence != nil && notificationAgent(b) == "codex" {
+	if notificationAgent(b) == "codex" {
 		pass, _ := ctx.Value(runtimeObservationKey{}).(*runtimeObservationPass)
 		finish := pass.timePhase("ownerDiscovery")
 		pass.add("ownershipDiscoveries", 1)
-		path, writer := notificationObservationEvidence(ctx, s, b)
+		path, writer := nativeNotificationWatch(ctx, s, b)
 		watch.writer = writer
 		finish()
 		if path != "" {
@@ -588,8 +564,8 @@ func finishNotificationEvidence(ctx context.Context, s *service, b object, watch
 			wakeNotificationEvidence(path)
 		}
 	}
-	if notificationObservationEvidence != nil && watch.writer != "" && ctx.Err() == nil {
-		_, writer := notificationObservationEvidence(ctx, s, current)
+	if watch.writer != "" && ctx.Err() == nil {
+		_, writer := nativeNotificationWatch(ctx, s, current)
 		if writer != watch.writer {
 			wakeNotificationThread(thread)
 		}

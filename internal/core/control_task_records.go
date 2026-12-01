@@ -333,10 +333,11 @@ func observeCodexTaskRuntime(ctx context.Context, s *service, thread string) (an
 	return snapshot, nil
 }
 
+func readStatusTaskRecords(ctx context.Context, service *service) ([]object, error) {
+	return service.readCodexTaskRecords(ctx)
+}
+
 func init() {
-	readStatusTaskRecords = func(ctx context.Context, service *service) ([]object, error) {
-		return service.readCodexTaskRecords(ctx)
-	}
 	registerRoutePattern(http.MethodGet, "tasks/runtime/([A-Za-z0-9-]+)", func(ctx context.Context, s *service, _ object, params []string) (any, error) {
 		return observeCodexTaskRuntime(ctx, s, params[0])
 	})

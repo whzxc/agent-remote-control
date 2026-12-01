@@ -9,9 +9,6 @@ import (
 
 const notificationRetryPrompt = "ARC automatic recovery: the previous turn ended because model capacity was temporarily unavailable. Continue from the interruption in the same task history. Check existing results, files, commits, and external operations first. Skip completed steps. Do not repeat side effects that succeeded or have uncertain outcomes. Do not redo the original task. If a step's completion is uncertain, report the uncertainty first."
 
-// A submits through the ordinary Codex mutation receipt path.
-var submitNotificationRetry func(context.Context, *service, object) (object, error)
-
 func safeNotificationRetry(turn object) bool {
 	items, ok := turn["items"].([]any)
 	return turn["status"] == "failed" && field(turn["error"], "codexErrorInfo") == "serverOverloaded" && ok &&
@@ -90,7 +87,7 @@ func handleNotificationRetry(ctx context.Context, s *service, b, observed object
 			retry["status"], retry["reason"] = "skipped", "model-not-confirmed"
 			return false, updateNotificationRetry(b, retry, false)
 		}
-		page, err := nativeControlRequest(ctx, s, "thread/turns/list", object{"threadId": b["threadId"], "limit": 1, "sortDirection": "desc", "itemsView": "full"}, 10*time.Second)
+		page, err := requestCodexNative(ctx, s, "thread/turns/list", object{"threadId": b["threadId"], "limit": 1, "sortDirection": "desc", "itemsView": "full"}, 10*time.Second)
 		if err != nil {
 			return false, err
 		}

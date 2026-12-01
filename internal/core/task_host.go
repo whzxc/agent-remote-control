@@ -731,11 +731,6 @@ func runTaskHost(ctx context.Context, stdin io.Reader, stdout io.Writer) error {
 	return save(filepath.Join(directory, "exit.json"), exit)
 }
 
-func init() {
-	uninstallStopCodexHosts = stopAllCodexHosts
-	uninstallStopTaskHosts = stopAllTaskHosts
-}
-
 // A content-addressed Core copy keeps detached hosts alive across installer updates.
 func taskHostExecutable() (string, error) {
 	source, err := runtimeBinary()

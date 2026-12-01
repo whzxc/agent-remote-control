@@ -463,17 +463,16 @@ func attachCodexItemImages(ctx context.Context, r operationRequest, result objec
 	return nil
 }
 
-func init() {
-	takeControlImages = func(_ string, value object) []any {
-		blocks := arr(value[nativeImageAttachments])
-		delete(value, nativeImageAttachments)
-		return blocks
+func takeControlImages(_ string, value object) []any {
+	blocks := arr(value[nativeImageAttachments])
+	delete(value, nativeImageAttachments)
+	return blocks
+}
+
+func prepareProjectImage(data []byte, file string, args object) (object, []any, error) {
+	result, err := prepareNativeImage(data, file, args)
+	if err != nil {
+		return nil, nil, err
 	}
-	prepareProjectImage = func(data []byte, file string, args object) (object, []any, error) {
-		result, err := prepareNativeImage(data, file, args)
-		if err != nil {
-			return nil, nil, err
-		}
-		return result.metadata, result.blocks(file), nil
-	}
+	return result.metadata, result.blocks(file), nil
 }

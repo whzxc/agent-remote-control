@@ -322,10 +322,8 @@ func (c *deviceController) pollPeerEvents(ctx context.Context, member *deviceMem
 	}
 }
 
-func init() {
-	notificationObservePeer = func(source string, event object) { peerEvents.publish(source, event) }
-	deviceNotificationBinding = deviceBindingArguments
-	deviceAcknowledgeRead = func(_ context.Context, device, source, op string, args object, value any) error {
-		return acknowledgeNotificationDeviceRead(device, source, op, args, obj(value))
-	}
+func notificationObservePeer(source string, event object) { peerEvents.publish(source, event) }
+
+func deviceAcknowledgeRead(_ context.Context, device, source, op string, args object, value any) error {
+	return acknowledgeNotificationDeviceRead(device, source, op, args, obj(value))
 }

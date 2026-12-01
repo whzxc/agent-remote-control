@@ -67,7 +67,6 @@ type coordinationLifecycleReport struct {
 	ToolingOrigin *string `json:"toolingOrigin"`
 }
 
-var coordinationProjectCatalog func(context.Context, *service) ([]object, error)
 var coordinationLifecycleAdmission = make(chan struct{}, 1)
 var coordinationLifecycleWriter sync.Mutex
 var coordinationLifecycleProjector sync.Mutex
@@ -219,7 +218,7 @@ func verifyCoordinationLifecycle(ctx context.Context, service *service, report c
 		}
 		resources = append(resources, lane)
 		branch := "refs/heads/wt/" + *report.Lane
-		worktrees, err := coordinationLocalGit(ctx, report.Repository, "worktree", "list", "--porcelain")
+		worktrees, err := projectGit(ctx, report.Repository, "worktree", "list", "--porcelain")
 		if err != nil {
 			return nil, err
 		}
@@ -236,7 +235,7 @@ func verifyCoordinationLifecycle(ctx context.Context, service *service, report c
 			if refs["refs/heads/main"] == "" {
 				return nil, errors.New("COVERAGE_GAP: main ref missing")
 			}
-			if _, err := coordinationLocalGit(ctx, report.Repository, "merge-base", "--is-ancestor", refs[branch], refs["refs/heads/main"]); err != nil {
+			if _, err := projectGit(ctx, report.Repository, "merge-base", "--is-ancestor", refs[branch], refs["refs/heads/main"]); err != nil {
 				return nil, errors.New("COVERAGE_GAP: land ancestry unavailable")
 			}
 		}

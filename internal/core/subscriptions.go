@@ -46,7 +46,6 @@ type subscriptionsManager struct {
 }
 
 var subscriptionsManagers sync.Map
-var subscriptionAgentInventory func(context.Context, *service, bool) ([]object, error)
 
 func subscriptionProvider(id string) *subscriptionRegistration {
 	index := slices.IndexFunc(subscriptionProviders, func(r subscriptionRegistration) bool { return r.id == id })
@@ -326,26 +325,20 @@ func (manager *subscriptionsManager) run(s *service) {
 	var installed map[string]bool
 	for manager.context.Err() == nil {
 		now := time.Now()
-		if subscriptionAgentInventory != nil {
-			full := !now.Before(inventoryDue)
-			if agents, err := subscriptionAgentInventory(manager.context, s, !full); err == nil {
-				// Options-only reads omit executable discovery. Reuse the last complete inventory.
-				if full {
-					installed = make(map[string]bool, len(agents))
-					for _, agent := range agents {
-						installed[text(agent, "agent")] = agent["installed"] == true
-					}
-				}
-				if installed != nil {
-					manager.inventory(agents, installed)
-				}
-			}
+		full := !now.Before(inventoryDue)
+		if agents, err := subscriptionAgentInventory(manager.context, s, !full); err == nil {
+			// Options-only reads omit executable discovery. Reuse the last complete inventory.
 			if full {
-				inventoryDue = time.Now().Add(180 * time.Second)
+				installed = make(map[string]bool, len(agents))
+				for _, agent := range agents {
+					installed[text(agent, "agent")] = agent["installed"] == true
+				}
 			}
-		} else if !now.Before(inventoryDue) {
-			// Standalone providers do not depend on the Agent inventory.
-			manager.updateStandaloneEligibility()
+			if installed != nil {
+				manager.inventory(agents, installed)
+			}
+		}
+		if full {
 			inventoryDue = time.Now().Add(180 * time.Second)
 		}
 		manager.mu.Lock()
@@ -676,23 +669,49 @@ func (manager *subscriptionsManager) storeCredential(body object) (object, error
 	return manager.snapshot()
 }
 
-func init() {
-	openSubscriptionSnapshots = func(_ context.Context, s *service) (func() any, func() <-chan struct{}, error) {
-		manager, err := getSubscriptions(s)
-		if err != nil {
-			return nil, nil, err
-		}
-		read := func() any {
-			snapshot, _ := manager.snapshot()
-			return snapshot
-		}
-		changes := func() <-chan struct{} {
-			manager.mu.Lock()
-			defer manager.mu.Unlock()
-			return manager.changes
-		}
-		return read, changes, nil
+func openSubscriptionSnapshots(_ context.Context, s *service) (func() any, func() <-chan struct{}, error) {
+	manager, err := getSubscriptions(s)
+	if err != nil {
+		return nil, nil, err
 	}
+	read := func() any {
+		snapshot, _ := manager.snapshot()
+		return snapshot
+	}
+	changes := func() <-chan struct{} {
+		manager.mu.Lock()
+		defer manager.mu.Unlock()
+		return manager.changes
+	}
+	return read, changes, nil
+}
+
+func accountSubscriptionSnapshot(s *service) (any, error) {
+	manager, err := getSubscriptions(s)
+	if err != nil {
+		return nil, err
+	}
+	return manager.snapshot()
+}
+
+func refreshAccountSubscription(_ context.Context, s *service, id string) error {
+	manager, err := getSubscriptions(s)
+	if err != nil {
+		return err
+	}
+	_, err = manager.refreshProvider(object{"providerId": id})
+	return err
+}
+
+func refreshAccountClaudeQuota(ctx context.Context, s *service, profile string, force bool) error {
+	manager, err := getSubscriptions(s)
+	if err != nil {
+		return err
+	}
+	return manager.refreshClaudeProfile(ctx, profile, force)
+}
+
+func init() {
 	registerServiceStartup(func(ctx context.Context, s *service) error {
 		manager, err := newSubscriptions(ctx)
 		if err != nil {
@@ -716,26 +735,4 @@ func init() {
 	registerRoute("PUT", "subscriptions/settings", httpRoute((*subscriptionsManager).changeSettings))
 	registerRoute("POST", "subscriptions/refresh", httpRoute((*subscriptionsManager).refreshProvider))
 	registerRoute("PUT", "subscriptions/credentials", httpRoute((*subscriptionsManager).storeCredential))
-	accountSubscriptionSnapshot = func(s *service) (any, error) {
-		manager, err := getSubscriptions(s)
-		if err != nil {
-			return nil, err
-		}
-		return manager.snapshot()
-	}
-	refreshAccountSubscription = func(_ context.Context, s *service, id string) error {
-		manager, err := getSubscriptions(s)
-		if err != nil {
-			return err
-		}
-		_, err = manager.refreshProvider(object{"providerId": id})
-		return err
-	}
-	refreshAccountClaudeQuota = func(ctx context.Context, s *service, profile string, force bool) error {
-		manager, err := getSubscriptions(s)
-		if err != nil {
-			return err
-		}
-		return manager.refreshClaudeProfile(ctx, profile, force)
-	}
 }

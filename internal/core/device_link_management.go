@@ -100,5 +100,3 @@ func validateVerificationIngress(id string) (string, error) {
 	}
 	return id, validateIngressID(id)
 }
-
-var deviceControllerTasks func(context.Context, *service, object) (any, error)

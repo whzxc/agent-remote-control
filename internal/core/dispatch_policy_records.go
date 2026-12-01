@@ -19,24 +19,6 @@ import (
 
 var dispatchRecordsMu sync.Mutex
 
-// A supplies native lifecycle and conversation facts. B owns the transactional
-// coordination projection written beside each dispatch and later-fix correlation.
-var dispatchLifecycleOutcome func(object) string
-var dispatchTrackConversation func(object) error
-var dispatchSaveOwner func(string, object) error
-var dispatchFixCorrelation func([]object, string) object
-
-func dispatchOutcome(row object) string {
-	if dispatchLifecycleOutcome != nil {
-		return dispatchLifecycleOutcome(row)
-	}
-	if state := text(row["terminal"], "state"); state == "cancelled" {
-		return "interrupted"
-	} else {
-		return state
-	}
-}
-
 func dispatchSendTrigger(args object) any {
 	if v, ok := args["trigger"].(string); ok {
 		return v
@@ -130,10 +112,8 @@ func saveDispatchRecord(path string, row object) error {
 }
 
 func recordDispatch(receipt object) error {
-	if dispatchTrackConversation != nil {
-		if err := dispatchTrackConversation(receipt); err != nil {
-			return fmt.Errorf("SUBMISSION_UNCONFIRMED: dispatch accepted; conversation record failed: %w", err)
-		}
+	if err := recordSRCReference(receipt); err != nil {
+		return fmt.Errorf("SUBMISSION_UNCONFIRMED: dispatch accepted; conversation record failed: %w", err)
 	}
 	dispatchRecordsMu.Lock()
 	defer dispatchRecordsMu.Unlock()
@@ -169,10 +149,8 @@ func recordDispatchLocked(receipt object) error {
 	row["acceptedAt"] = dispatchFirstString(row["submittedAt"], now())
 	row["title"] = dispatchTitle(obj(receipt["task"]))
 	row["agent"] = dispatchRowAgent(receipt)
-	if validateDispatchCaller != nil {
-		if caller := validateDispatchCaller(receipt["caller"]); caller != nil {
-			row["caller"] = caller
-		}
+	if caller := validatedDispatchCaller(receipt["caller"]); caller != nil {
+		row["caller"] = caller
 	}
 	row["taskId"] = thread
 	if taskID, exists := receipt["taskId"]; exists {
@@ -343,7 +321,7 @@ func (g *dispatchGroup) observe(row object, external bool) {
 	case "rework":
 		g.rework++
 	}
-	switch dispatchOutcome(row) {
+	switch dispatchLifecycleOutcome(row) {
 	case "failed":
 		g.failed++
 	case "interrupted":
@@ -486,15 +464,13 @@ func summarizeDispatchHistory(rows []object, agent string, compact bool, cutoff 
 		result = append(result, row)
 	}
 	quality := dispatchQualityHistory(rows, agent, cutoff)
-	if dispatchFixCorrelation != nil {
-		selected := []object{}
-		for _, r := range rows[:min(len(rows), dispatchHistoryLimit)] {
-			if at, err := time.Parse(time.RFC3339Nano, text(r, "submittedAt")); dispatchRowAgent(r) == agent && err == nil && !at.Before(cutoff) {
-				selected = append(selected, r)
-			}
+	selected := []object{}
+	for _, r := range rows[:min(len(rows), dispatchHistoryLimit)] {
+		if at, err := time.Parse(time.RFC3339Nano, text(r, "submittedAt")); dispatchRowAgent(r) == agent && err == nil && !at.Before(cutoff) {
+			selected = append(selected, r)
 		}
-		quality["laterFixCorrelation"] = dispatchFixCorrelation(selected, filepath.Join(root(), "coordination/ref-watch/quality-correlations.json"))
 	}
+	quality["laterFixCorrelation"] = dispatchFixCorrelation(selected, filepath.Join(root(), "coordination/ref-watch/quality-correlations.json"))
 	return object{"windowDays": 30, "excludedPurpose": "self-test", "groups": result, "quality": quality, "coverage": quality["coverage"]}
 }
 
@@ -572,15 +548,12 @@ func dispatchRevisitMinutes(receipt object) any {
 	return nil
 }
 
-func init() {
-	applyPriorDispatchPurpose = func(thread string, args object) error {
-		rows, err := dispatchRecords(thread)
-		if err == nil && len(rows) != 0 && rows[len(rows)-1]["purpose"] == "self-test" {
-			args["purpose"] = "self-test"
-		}
-		return err
+func applyPriorDispatchPurpose(thread string, args object) error {
+	rows, err := dispatchRecords(thread)
+	if err == nil && len(rows) != 0 && rows[len(rows)-1]["purpose"] == "self-test" {
+		args["purpose"] = "self-test"
 	}
-	controlRevisitMinutes = dispatchRevisitMinutes
+	return err
 }
 
 func recordDispatchNativeRetry(thread, previous string, retry object) (bool, error) {
@@ -643,7 +616,7 @@ func recordAgentDispatchSubmission(task object) error {
 func recordAgentDispatchObservation(ctx context.Context, task object, submission string) error {
 	agent, taskID, turn := text(task, "agent"), text(task, "taskId"), text(task, "turnId")
 	var usage object
-	if session := str(dispatchFirstString(task["sessionId"], task["threadId"])); session != "" && notificationTerminal(dispatchOutcome(task)) {
+	if session := str(dispatchFirstString(task["sessionId"], task["threadId"])); session != "" && notificationTerminal(dispatchLifecycleOutcome(task)) {
 		usage = fetchGatewayTurnUsage(ctx, agent, session, text(task["dispatch"], "submittedAt"), now())
 	}
 	_, err := updateDispatchTurnRows(taskID, turn, agent, func(row object) {

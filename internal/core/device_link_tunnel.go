@@ -152,8 +152,6 @@ func deviceValidateTunnelWait(body object) error {
 	return nil
 }
 
-var deviceTunnelTransfer func(context.Context, *deviceManager, string, object) (any, error)
-
 func (m *deviceManager) serveTunnel(w http.ResponseWriter, r *http.Request) (any, error) {
 	started := time.Now()
 	if _, err := m.currentIdentity(); err != nil {
@@ -412,5 +410,3 @@ func (m *deviceManager) discoverPublicPeerURL(g *gatewayOwner) *string {
 	}
 	return nil
 }
-
-func init() { ingressPeerTunnelHTTP = serveDeviceTunnelIngress }

@@ -1093,27 +1093,19 @@ func (t *taskTimeline) evidence(turn *string) []any {
 	return rows
 }
 
-var taskTrackingDispatchRecords func(string) ([]object, error)
-var taskTrackingDecorateSource func(object)
-
 func taskTrackingSummaries(session string, native map[string]object) map[string]object {
 	summaries := maps.Clone(native)
 	if summaries == nil {
 		summaries = map[string]object{}
 	}
-	if taskTrackingDispatchRecords == nil {
-		return summaries
-	}
-	rows, _ := taskTrackingDispatchRecords(session)
+	rows, _ := dispatchRecords(session)
 	for _, record := range rows {
 		turn := text(record, "turnId")
 		if turn == "" {
 			continue
 		}
 		row := clone(record)
-		if taskTrackingDecorateSource != nil {
-			taskTrackingDecorateSource(obj(row["origin"]))
-		}
+		taskTrackingDecorateSource(obj(row["origin"]))
 		delete(summaries, turn)
 		if summary := dispatchSummary(row); summary != nil {
 			summaries[turn] = summary
@@ -1173,9 +1165,7 @@ func (t *taskTimeline) response(session string, after uint64) object {
 		value["turnTimings"] = t.TurnTimings
 	}
 	value["snapshotHash"] = hash([]byte(wire(object{"entries": t.Entries, "status": t.Status, "turnLifecycles": t.TurnLifecycles, "turnTimings": t.TurnTimings, "coverage": coverage})))
-	if taskTrackingDecorateSource != nil {
-		taskTrackingDecorateSource(value)
-	}
+	taskTrackingDecorateSource(value)
 	return value
 }
 
@@ -1267,7 +1257,6 @@ func (t *taskTimeline) session(id string, info object, source string, pending ob
 }
 
 var taskTrackingNavigation func(string) any
-var resolveTrackedConversation func(context.Context, *service, object) (object, error)
 
 func readTaskTrackingTimeline(ctx context.Context, request operationRequest) (any, error) {
 	result, err := resolveTrackedConversation(ctx, request.service, request.args)
@@ -1721,10 +1710,6 @@ func trackedNativeEvents(e *nativeEvents, session, method string, params any, at
 		if field(change, "type") != "snapshot" {
 			return
 		}
-		if coordinationNativeDesktopTurns == nil {
-			timeline.Partial = true
-			return
-		}
 		timeline.ObservedEvents++
 		for _, turn := range coordinationNativeDesktopTurns(field(change, "conversationState")) {
 			timeline.Turn = text(turn, "id")
@@ -1784,30 +1769,32 @@ func taskTimelineLiveTurns(_ context.Context, service *service, threads []string
 		}
 	}
 	events.Unlock()
-	if taskTrackingAgentTurns != nil {
-		live = append(live, taskTrackingAgentTurns(threads)...)
-	}
+	live = append(live, liveNativeAgentTurns(threads)...)
 	return live
 }
 
-var taskTrackingAgentTurns func([]string) []coordinationLiveTurn
+func sourceDispatchRecords(thread string) ([]any, error) {
+	rows, err := dispatchRecords(thread)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]any, len(rows))
+	for i, row := range rows {
+		result[i] = row
+	}
+	return result, nil
+}
+
+func runtimeTimelineDiagnostics(events *nativeEvents) (int, int) {
+	n := 0
+	for _, timeline := range events.taskTimelines {
+		n += len(timeline.Entries)
+	}
+	return len(events.taskTimelines), n
+}
 
 func init() {
-	taskTrackingDispatchRecords = dispatchRecords
-	sourceDispatchRecords = func(thread string) ([]any, error) {
-		rows, err := dispatchRecords(thread)
-		if err != nil {
-			return nil, err
-		}
-		result := make([]any, len(rows))
-		for i, row := range rows {
-			result[i] = row
-		}
-		return result, nil
-	}
 	registerOperation("task_timeline", readTaskTrackingTimeline, nil)
-	contextTrackingProjection = projectTaskContextTracking
-	readRecordedInteractions = projectTrackedInteractions
 	nativeEventObserved = append(nativeEventObserved, trackedNativeEvents)
 	nativeEventEvicted = append(nativeEventEvicted, func(events *nativeEvents, session string, row object) {
 		id := session
@@ -1819,14 +1806,6 @@ func init() {
 			timeline.Partial = true
 		}
 	})
-	runtimeTimelineDiagnostics = func(events *nativeEvents) (int, int) {
-		n := 0
-		for _, timeline := range events.taskTimelines {
-			n += len(timeline.Entries)
-		}
-		return len(events.taskTimelines), n
-	}
-	coordinationLiveTurns = taskTimelineLiveTurns
 }
 
 func projectTaskContextTracking(facts contextTaskEvidence) contextTaskEvidence {
@@ -1856,9 +1835,6 @@ func projectTaskContextTracking(facts contextTaskEvidence) contextTaskEvidence {
 	}
 	return facts
 }
-
-// A owns the native answer records. B projects their scoped identities and history.
-var readTaskTrackingAnswers func(context.Context, *service, string) ([]object, error)
 
 func projectTrackedInteractions(ctx context.Context, s *service, thread string) ([]any, error) {
 	answers, err := readTaskTrackingAnswers(ctx, s, thread)

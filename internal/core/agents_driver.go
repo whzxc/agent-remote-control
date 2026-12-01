@@ -116,15 +116,10 @@ func applyNativeAgentProxy(ctx context.Context, cmd *exec.Cmd) error {
 	return err
 }
 
-func init() {
-	accountAgentSearchPaths = nativeAgentSearchPaths
-	accountAgentBinary = discoverAgentExecutable
-	applyAccountCommandProxy = applyNativeAgentProxy
-	launchSubscriptionAgent = func(ctx context.Context, binary string, args []string) (*exec.Cmd, error) {
-		cmd := nativeCommand(ctx, binary, args...)
-		cmd.Env = append(cmd.Environ(), "PATH="+strings.Join(nativeAgentSearchPaths(), string(os.PathListSeparator)))
-		return cmd, nil
-	}
+func launchSubscriptionAgent(ctx context.Context, binary string, args []string) (*exec.Cmd, error) {
+	cmd := nativeCommand(ctx, binary, args...)
+	cmd.Env = append(cmd.Environ(), "PATH="+strings.Join(nativeAgentSearchPaths(), string(os.PathListSeparator)))
+	return cmd, nil
 }
 
 type nativeAgentDriver struct {

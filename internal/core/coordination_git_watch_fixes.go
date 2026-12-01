@@ -100,7 +100,7 @@ func coordinationFixOverlap(rows []object, commit object, common, branch string,
 var coordinationFixWrite sync.Mutex
 
 func observeCoordinationFixes(ctx context.Context, root, common, branch, before, after string, continuous bool, rows []object, path string) error {
-	log, err := coordinationLocalGit(ctx, root, "log", "-65", "--format=%H", before+".."+after)
+	log, err := projectGit(ctx, root, "log", "-65", "--format=%H", before+".."+after)
 	if err != nil {
 		return err
 	}
@@ -111,7 +111,7 @@ func observeCoordinationFixes(ctx context.Context, root, common, branch, before,
 		if !coordinationOIDPattern.MatchString(oid) {
 			return errors.New("invalid-object-id")
 		}
-		raw, err := coordinationLocalGit(ctx, root, "show", "--format=%cI%x00%B%x00", "--name-status", "-z", "--find-renames", oid, "--")
+		raw, err := projectGit(ctx, root, "show", "--format=%cI%x00%B%x00", "--name-status", "-z", "--find-renames", oid, "--")
 		if err != nil {
 			return err
 		}

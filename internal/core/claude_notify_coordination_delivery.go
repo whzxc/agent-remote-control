@@ -31,7 +31,7 @@ func notificationCoordinationRouteID(channel, source, target string) string {
 }
 
 func notificationCoordinationAuthority(ctx context.Context, source string) (object, error) {
-	a, err := notificationSourceAuthority(ctx, source)
+	a, err := readSourceAuthority(source)
 	if err != nil {
 		return nil, err
 	}
@@ -209,7 +209,7 @@ func deliverNotificationCoordination(ctx context.Context, route notificationCoor
 		labels[i] = "✉ mail"
 	}
 	status := "delivered"
-	if err := notificationSessionSend(ctx, channel, profile, target, notificationDoorbell(labels)); err != nil {
+	if err := deliverNotificationSession(ctx, channel, profile, target, notificationDoorbell(labels)); err != nil {
 		status = "unconfirmed"
 	}
 	notificationEventOperation.Lock()

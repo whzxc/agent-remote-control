@@ -25,9 +25,6 @@ export function TooltipProvider({
 }
 
 export const Tooltip: typeof TooltipPrimitive.Root = TooltipPrimitive.Root;
-export const TooltipTrigger: typeof TooltipPrimitive.Trigger =
-  TooltipPrimitive.Trigger;
-
 export function TooltipPopup({
   className,
   align = "center",

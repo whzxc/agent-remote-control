@@ -1,9 +1,7 @@
 import {
-  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -34,7 +32,7 @@ import {
   PanelStateContext,
   usePanelState,
   type DialogProps,
-  type PanelState,
+  useLayerContent,
 } from "./Dialog";
 import { IconButton, Notice } from "./index";
 
@@ -87,53 +85,8 @@ export default function Panel({
   const snapshot = layers.use();
 
   const [node, setNode] = useState<HTMLElement | null>(null);
-  const [headerTarget, setHeaderTarget] = useState<HTMLElement | null>(null);
-  const [headerCount, setHeaderCount] = useState(0);
-  const registerHeader = useCallback(() => {
-    setHeaderCount((count) => count + 1);
-    return () => setHeaderCount((count) => count - 1);
-  }, []);
-  const headerContext = useMemo(
-    () => ({ target: headerTarget, register: registerHeader }),
-    [headerTarget, registerHeader],
-  );
-
-  const [footerTarget, setFooterTarget] = useState<HTMLElement | null>(null);
-  const [actionCount, setActionCount] = useState(0);
-  const registerActions = useCallback(() => {
-    setActionCount((count) => count + 1);
-    return () => setActionCount((count) => count - 1);
-  }, []);
-  const actionsContext = useMemo(
-    () => ({ target: footerTarget, register: registerActions }),
-    [footerTarget, registerActions],
-  );
-
-  const [panelStates, setPanelStates] = useState<Record<string, PanelState>>({});
-  const updatePanelState = useCallback((key: string, state?: PanelState) => {
-    setPanelStates((previous) => {
-      if (!state?.dirty && !state?.busy) {
-        if (!previous[key]) return previous;
-        const next = { ...previous };
-        delete next[key];
-        return next;
-      }
-      if (
-        previous[key]?.dirty === state.dirty &&
-        previous[key]?.busy === state.busy &&
-        previous[key]?.onCancel === state.onCancel
-      ) {
-        return previous;
-      }
-      return { ...previous, [key]: state };
-    });
-  }, []);
-
-  const contributions = Object.values(panelStates);
-  const running = contributions.filter((state) => state.busy);
-  const effectiveDirty = Boolean(dirty || contributions.some((state) => state.dirty));
-  const effectiveBusy = Boolean(busy || running.length > 0);
-  const effectiveCancel = onCancel ?? (running.length === 1 ? running[0].onCancel : undefined);
+  const { header, footer: footerPortal, updatePanelState, effectiveDirty, effectiveBusy, effectiveCancel, feedback, closeContext } =
+    useLayerContent(id, { dirty, busy, onCancel });
 
   const self = snapshot.find((layer) => layer.id === id);
   const status = self?.dismissal ?? "none";
@@ -262,21 +215,6 @@ export default function Panel({
     return () => document.removeEventListener("pointerdown", handlePointerDown, true);
   }, [open, node, id, role]);
 
-  const [feedback, setFeedback] = useState<{ message: string; error: boolean }>();
-  const close = useCallback(() => {
-    void layers.close(id);
-  }, [id]);
-
-  const closeContext = useMemo(
-    () => ({
-      id,
-      busy: effectiveBusy,
-      close,
-      feedback: (message: string, error: boolean) => setFeedback({ message, error }),
-    }),
-    [id, effectiveBusy, close],
-  );
-
   if (!open || typeof document === "undefined") return null;
 
   const closeLabel = role === "region" ? t("backToHome") : t("close");
@@ -342,8 +280,8 @@ export default function Panel({
               </h2>
               <div
                 className="layer-custom-header shrink-0 min-w-0 [&[hidden]]:hidden"
-                ref={setHeaderTarget}
-                hidden={!headerCount}
+                ref={header.setTarget}
+                hidden={!header.count}
               />
             </>
           ) : (
@@ -369,7 +307,7 @@ export default function Panel({
                     onClick={onToggleWidth}
                   />
                 )}
-                <IconButton icon={X} label={closeLabel} onClick={close} />
+                <IconButton icon={X} label={closeLabel} onClick={closeContext.close} />
               </div>
             </header>
           )}
@@ -382,10 +320,10 @@ export default function Panel({
               {description}
             </div>
           )}
-          <HeaderContext.Provider value={headerContext}>
+          <HeaderContext.Provider value={header.context}>
             <PanelStateContext.Provider value={updatePanelState}>
               <CloseContext.Provider value={closeContext}>
-                <ActionsContext.Provider value={actionsContext}>
+                <ActionsContext.Provider value={footerPortal.context}>
                   <div
                     data-slot="workspace-body"
                     className="dialog-body min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4"
@@ -402,10 +340,10 @@ export default function Panel({
                   </div>
                 </ActionsContext.Provider>
                 <footer
-                  ref={setFooterTarget}
+                  ref={footerPortal.setTarget}
                   data-slot="workspace-footer"
                   className="dialog-footer flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-subtle/60 px-5 py-3 [&[hidden]]:hidden"
-                  hidden={status !== "none" || (!footer && !actionCount)}
+                  hidden={status !== "none" || (!footer && !footerPortal.count)}
                 >
                   {footer}
                 </footer>

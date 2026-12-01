@@ -18,10 +18,6 @@ var coordinationMessagesResident struct {
 	store *coordinationMessageStore
 }
 
-// Segment C verifies target syntax and delivers only a count after outbox reservation.
-var coordinationValidateTarget func(string) error
-var deliverCoordinationBatch func(context.Context, coordinationRoute, int, string) (string, error)
-
 func withCoordinationMessages[T any](ctx context.Context, work func(*coordinationMessageStore, *runtimeCost) (T, error)) (T, error) {
 	var zero T
 	coordinationMessagesResident.Lock()
@@ -82,7 +78,7 @@ func validateCoordinationMessage(op string, args object) error {
 	if invalid := checkSchema("op", op, op, operation(op)["inputSchema"], args); invalid != nil {
 		return errors.New(wire(invalid))
 	}
-	if target, ok := args["target"].(string); op == "message_route" && ok && coordinationValidateTarget != nil {
+	if target, ok := args["target"].(string); op == "message_route" && ok {
 		if err := coordinationValidateTarget(target); err != nil {
 			return errors.New("INVALID_ARGUMENT: message_route requires a complete registered Claude cloud-session ID or URL")
 		}
@@ -327,7 +323,7 @@ func executeCoordinationMessage(ctx context.Context, request operationRequest) (
 	if op == "message_route" {
 		var route *coordinationRoute
 		if target, ok := args["target"].(string); ok {
-			result, err := coordinationVerifiedTarget(ctx, actor, target)
+			result, err := verifiedCoordinationTarget(ctx, actor, target)
 			if err != nil {
 				return nil, err
 			}
@@ -585,7 +581,7 @@ func flushCoordinationMessages(ctx context.Context) error {
 		if len(reserved) == 0 {
 			continue
 		}
-		state, err := deliverCoordinationBatch(ctx, *route, len(reserved), text(reserved[0].Envelope, "messageId"))
+		state, err := sendCoordinationBatch(ctx, *route, len(reserved), text(reserved[0].Envelope, "messageId"))
 		if err != nil {
 			state = "unconfirmed"
 		}
@@ -613,12 +609,12 @@ func runCoordinationMessages(ctx context.Context) {
 	})
 }
 
+func coordinationImportRoutes() error {
+	_, err := withCoordinationMessages(context.Background(), func(*coordinationMessageStore, *runtimeCost) (struct{}, error) { return struct{}{}, nil })
+	return err
+}
+
 func init() {
-	coordinationImportRoutes = func() error {
-		_, err := withCoordinationMessages(context.Background(), func(*coordinationMessageStore, *runtimeCost) (struct{}, error) { return struct{}{}, nil })
-		return err
-	}
-	coordinationRecoveryMessenger = queueCoordinationRecovery
 	for _, op := range []string{"messages", "message_send", "message_route"} {
 		registerOperation(op, callCoordinationMessage, nil)
 	}

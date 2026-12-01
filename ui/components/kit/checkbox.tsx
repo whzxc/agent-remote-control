@@ -1,7 +1,7 @@
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
 import { Check, Minus } from "lucide-react";
-import { useId, type ReactElement, type ReactNode } from "react";
-import { cn, stateClass } from "./utils";
+import { type ReactElement } from "react";
+import { stateClass } from "./utils";
 
 export function Checkbox({
   className,
@@ -30,42 +30,6 @@ export function Checkbox({
         )}
       />
     </CheckboxPrimitive.Root>
-  );
-}
-
-export function CheckboxField({
-  children,
-  className,
-  id: idProp,
-  ...props
-}: CheckboxPrimitive.Root.Props & {
-  children: ReactNode;
-}): ReactElement {
-  const generatedId = useId();
-  const labelId = useId();
-  const id = idProp ?? generatedId;
-
-  return (
-    <div
-      data-slot="checkbox-field"
-      className={cn(
-        "flex min-h-7 min-w-0 items-start gap-2 py-1 text-small text-foreground",
-        props.disabled && "cursor-not-allowed opacity-50",
-        className,
-      )}
-    >
-      <Checkbox id={id} aria-labelledby={labelId} className="mt-0.5" {...props} />
-      <label
-        id={labelId}
-        htmlFor={id}
-        className={cn(
-          "min-w-0 wrap-anywhere",
-          props.disabled ? "cursor-not-allowed" : "cursor-pointer",
-        )}
-      >
-        {children}
-      </label>
-    </div>
   );
 }
 

@@ -15,12 +15,7 @@ import { useDialogFinalFocus } from "./dialog-focus";
 import { cn, stateClass } from "./utils";
 
 export const Dialog: typeof DialogPrimitive.Root = DialogPrimitive.Root;
-export const DialogTrigger: typeof DialogPrimitive.Trigger =
-  DialogPrimitive.Trigger;
 export const DialogClose: typeof DialogPrimitive.Close = DialogPrimitive.Close;
-export const DialogPortal: typeof DialogPrimitive.Portal =
-  DialogPrimitive.Portal;
-
 export type DialogSize = "sm" | "md" | "lg";
 
 const dialogWidths: Record<DialogSize, string> = {
@@ -117,51 +112,6 @@ export function DialogPopup({
         {...props}
       />
     </DialogPrimitive.Portal>
-  );
-}
-
-export function DialogHeader({
-  className,
-  ...props
-}: React.ComponentProps<"header">): React.ReactElement {
-  return (
-    <header
-      data-slot="dialog-header"
-      className={cn(
-        "flex min-h-[46px] shrink-0 flex-col justify-center gap-1 border-b border-border px-4 py-3 pr-11",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-export function DialogTitle({
-  className,
-  ...props
-}: DialogPrimitive.Title.Props): React.ReactElement {
-  return (
-    <DialogPrimitive.Title
-      data-slot="dialog-title"
-      className={stateClass(
-        "text-body font-semibold leading-5 text-foreground",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-export function DialogDescription({
-  className,
-  ...props
-}: DialogPrimitive.Description.Props): React.ReactElement {
-  return (
-    <DialogPrimitive.Description
-      data-slot="dialog-description"
-      className={stateClass("text-small leading-5 text-text-secondary", className)}
-      {...props}
-    />
   );
 }
 

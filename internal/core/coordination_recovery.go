@@ -249,8 +249,6 @@ func selectCoordinationRecovery(blocker object, events []object, gap bool) objec
 	return object{"state": "selected", "recipients": recipients, "unresolved": unresolved, "scanned": scanned, "truncated": truncated, "coverage": coverage, "automaticResume": false}
 }
 
-var coordinationRecoveryMessenger func(object, object) error
-
 func broadcastCoordinationRecovery(id string) error {
 	clock := currentBulletinClock()
 	blocker, err := withBulletinStore(func(store *bulletinStore) (object, error) {
@@ -305,10 +303,8 @@ func broadcastCoordinationRecovery(id string) error {
 	var recipients []object
 	_ = unmarshalJSON([]byte(wire(plan["recipients"])), &recipients)
 	for _, recipient := range recipients {
-		if coordinationRecoveryMessenger != nil {
-			if err := coordinationRecoveryMessenger(blocker, recipient); err != nil {
-				return err
-			}
+		if err := queueCoordinationRecovery(blocker, recipient); err != nil {
+			return err
 		}
 	}
 	return nil

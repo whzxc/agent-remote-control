@@ -13,8 +13,6 @@ import (
 
 const frontDoorUpdateBackoff = time.Minute
 
-var restoreRemoteConnections func(context.Context, *service) error
-
 func superviseFrontDoor(ctx context.Context, service *service, endpoint *inProcess, path string, published object) {
 	var attached generation
 	update := frontDoorUpdater{}
@@ -48,10 +46,8 @@ func superviseFrontDoor(ctx context.Context, service *service, endpoint *inProce
 				if err := save(path, published); err != nil {
 					return err
 				}
-				if restoreRemoteConnections != nil {
-					if err := restoreRemoteConnections(ctx, service); err != nil {
-						return err
-					}
+				if err := restoreRemoteConnections(ctx, service); err != nil {
+					return err
 				}
 				attached = attachment.hello.Generation
 			}

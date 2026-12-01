@@ -22,7 +22,6 @@ var coordinationBaselines struct {
 	sync.Mutex
 	rows []object
 }
-var coordinationRetainedBaselines func() ([]object, error)
 
 func observeCoordinationBaseline(row object) {
 	coordinationBaselines.Lock()
@@ -434,20 +433,18 @@ func (watcher *coordinationGitWatcher) scan(ctx context.Context, project, key, r
 			baselines = append(baselines, clone(row))
 		}
 		coordinationBaselines.Unlock()
-		if coordinationRetainedBaselines != nil {
-			retained, err := coordinationRetainedBaselines()
-			if err != nil {
-				return err
+		retained, err := retainedNativeChangeBaselines()
+		if err != nil {
+			return err
+		}
+		for _, row := range retained {
+			if len(baselines) >= 128 {
+				break
 			}
-			for _, row := range retained {
-				if len(baselines) >= 128 {
-					break
-				}
-				if !slices.ContainsFunc(baselines, func(other object) bool {
-					return row["threadId"] == other["threadId"] && row["turnId"] == other["turnId"]
-				}) {
-					baselines = append(baselines, row)
-				}
+			if !slices.ContainsFunc(baselines, func(other object) bool {
+				return row["threadId"] == other["threadId"] && row["turnId"] == other["turnId"]
+			}) {
+				baselines = append(baselines, row)
 			}
 		}
 		names := slices.Collect(maps.Keys(previous))
@@ -471,8 +468,8 @@ func (watcher *coordinationGitWatcher) scan(ctx context.Context, project, key, r
 				movement = "created"
 			case !has:
 				movement = "deleted"
-			case coordinationLocalGit != nil:
-				_, err := coordinationLocalGit(ctx, rootPath, "merge-base", "--is-ancestor", before, after)
+			case true:
+				_, err := projectGit(ctx, rootPath, "merge-base", "--is-ancestor", before, after)
 				if err == nil {
 					movement = "moved"
 					if err := observeCoordinationFixes(ctx, rootPath, snapshot.common, name, before, after, continuous, baselines, filepath.Join(dir, "quality-correlations.json")); err != nil {
@@ -622,15 +619,14 @@ func coordinationProjectRows(rows []any) []object {
 	return projects
 }
 
-func init() {
-	onRegisteredProjects = func(rows []any) { observeCoordinationProjects(coordinationProjectRows(rows)) }
-	coordinationProjectCatalog = func(ctx context.Context, service *service) ([]object, error) {
-		rows, err := cachedNativeProjects(ctx, service)
-		return coordinationProjectRows(rows), err
-	}
-	coordinationLocalGit = projectGit
-	coordinationGitCommon = func(root string) (string, error) { reader := coordinationRefReader{}; return reader.common(root, nil) }
-	coordinationGitTerminal = endCoordinationBaseline
-	coordinationGitPoll = pollCoordinationGit
-	coordinationGitActive = coordinationBaselineActive
+func onRegisteredProjects(rows []any) { observeCoordinationProjects(coordinationProjectRows(rows)) }
+
+func coordinationProjectCatalog(ctx context.Context, service *service) ([]object, error) {
+	rows, err := cachedNativeProjects(ctx, service)
+	return coordinationProjectRows(rows), err
+}
+
+func coordinationGitCommon(root string) (string, error) {
+	reader := coordinationRefReader{}
+	return reader.common(root, nil)
 }

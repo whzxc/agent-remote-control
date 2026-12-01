@@ -17,9 +17,6 @@ type notificationPresence struct {
 var notificationRoutingSession = sync.OnceValue(id)
 var notificationPresent notificationPresence
 
-// A supplies app_env presence overrides and its synthetic clock generation.
-var notificationRoutingEnvironment func(systemPresent bool, real int64) (present bool, now int64, clockID string, err error)
-
 func immediateNotificationRouting(state, reason string) object {
 	return object{"state": state, "deferUntil": nil, "pausedBy": nil, "reason": reason}
 }
@@ -145,10 +142,7 @@ func notificationRoutable(bind, state, settings object, now int64) bool {
 func notificationRoutingClock(agent, task string) (bool, int64, string, error) {
 	now := notificationClock().UnixMilli()
 	present := notificationPresent.agent == agent && notificationPresent.task == task && now-notificationPresent.at < 6000
-	if notificationRoutingEnvironment != nil {
-		return notificationRoutingEnvironment(present, now)
-	}
-	return present, now, "system", nil
+	return notificationRoutingEnvironment(present, now)
 }
 
 func notificationRoutingObserve(agent, task string, request object) error {

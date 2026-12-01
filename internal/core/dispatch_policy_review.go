@@ -10,12 +10,6 @@ import (
 	"time"
 )
 
-// A projects native turn evidence for codex_review and agent_review. D supplies
-// the optional native interval's gateway usage.
-var dispatchNativeTurnOutcome func(string, []any, string) (string, any)
-var dispatchNativeTurnMetadata func(object, string) (timing, configuration object)
-var mergeDispatchLifecycle func(object, any) (state string, checkpoint any)
-
 func dispatchReviewConfiguration(metadata ...object) object {
 	configuration := object{"model": nil, "effort": nil, "serviceTier": nil}
 	for _, field := range []struct {
@@ -70,11 +64,8 @@ func dispatchTerminalSnapshot(row object, state string, timing object, lastActiv
 }
 
 func recordDispatchOutcome(row object, incoming any, timing object, lastActivity string, reconciled bool) {
-	if mergeDispatchLifecycle == nil {
-		return
-	}
-	previous := dispatchOutcome(row)
-	state, checkpoint := mergeDispatchLifecycle(row, incoming)
+	previous := dispatchLifecycleOutcome(row)
+	state, checkpoint := nativeDispatchLifecycle(row, incoming)
 	row["_turnLifecycle"] = checkpoint
 	if !notificationTerminal(state) {
 		row["terminal"] = nil
@@ -99,24 +90,20 @@ func completeDispatch(ctx context.Context, s *service, thread, turn string, inco
 		return nil, nil
 	}
 	var timing, config, usage object
-	if nativeControlRequest != nil && dispatchNativeTurnMetadata != nil {
-		if native, err := nativeControlRequest(ctx, s, "thread/read", object{"threadId": thread, "includeTurns": false}, 5*time.Second); err == nil {
-			timing, config = dispatchNativeTurnMetadata(obj(field(native, "thread")), turn)
-		}
+	if native, err := requestCodexNative(ctx, s, "thread/read", object{"threadId": thread, "includeTurns": false}, 5*time.Second); err == nil {
+		timing, config = nativePersistedTurnMetadata(obj(field(native, "thread")), turn)
 	}
-	if mergeDispatchLifecycle != nil {
-		state, _ := mergeDispatchLifecycle(rows[0], incoming)
-		if notificationTerminal(state) && slices.ContainsFunc(rows, func(v object) bool { return v["usage"] == nil }) {
-			start := str(dispatchFirstString(timing["startedAt"], rows[0]["submittedAt"]))
-			end := text(timing, "endedAt")
-			if end == "" {
-				end = lastActivity
-			}
-			if end == "" && !reconciled {
-				end = now()
-			}
-			usage = fetchGatewayTurnUsage(ctx, "codex", thread, start, end)
+	state, _ := nativeDispatchLifecycle(rows[0], incoming)
+	if notificationTerminal(state) && slices.ContainsFunc(rows, func(v object) bool { return v["usage"] == nil }) {
+		start := str(dispatchFirstString(timing["startedAt"], rows[0]["submittedAt"]))
+		end := text(timing, "endedAt")
+		if end == "" {
+			end = lastActivity
 		}
+		if end == "" && !reconciled {
+			end = now()
+		}
+		usage = fetchGatewayTurnUsage(ctx, "codex", thread, start, end)
 	}
 	return updateDispatchTurnRows(thread, turn, "", func(row object) {
 		recordDispatchOutcome(row, incoming, timing, lastActivity, reconciled)
@@ -319,7 +306,7 @@ func dispatchCodexReview(ctx context.Context, r operationRequest) (any, error) {
 		}
 		var cursor any
 		for {
-			page, err := nativeControlRequest(ctx, r.service, "thread/turns/list", object{"threadId": thread,
+			page, err := requestCodexNative(ctx, r.service, "thread/turns/list", object{"threadId": thread,
 				"limit": 20, "sortDirection": "desc", "itemsView": "notLoaded", "cursor": cursor}, 10*time.Second)
 			if err != nil {
 				return nil, err
@@ -349,12 +336,10 @@ func dispatchCodexReview(ctx context.Context, r operationRequest) (any, error) {
 				if len(rows) != 0 {
 					return saveDispatchReview(ctx, thread, turn, args, nil)
 				}
-				metadata, _ := nativeControlRequest(ctx, r.service, "thread/read", object{"threadId": thread, "includeTurns": false}, 10*time.Second)
+				metadata, _ := requestCodexNative(ctx, r.service, "thread/read", object{"threadId": thread, "includeTurns": false}, 10*time.Second)
 				native := obj(field(metadata, "thread"))
 				var persisted object
-				if dispatchNativeTurnMetadata != nil {
-					_, persisted = dispatchNativeTurnMetadata(native, turn)
-				}
+				_, persisted = nativePersistedTurnMetadata(native, turn)
 				external := dispatchReviewConfiguration(persisted, selected, native)
 				external["agent"], external["threadId"], external["taskId"], external["turnId"] = "codex", thread, thread, turn
 				external["dispatchOrigin"], external["options"], external["terminal"], external["_turnLifecycle"] =
@@ -449,7 +434,7 @@ func reviewAgentDispatch(ctx context.Context, args, snapshot object) (object, er
 		}
 		incoming := turnSnapshot(turnKey{agent, task, turn}, str(status), checkpoint).checkpoint()
 		recordDispatchOutcome(row, incoming, nil, "", true)
-		if row["agent"] != agent || supplied && turn != requested || !supplied && !notificationTerminal(dispatchOutcome(row)) {
+		if row["agent"] != agent || supplied && turn != requested || !supplied && !notificationTerminal(dispatchLifecycleOutcome(row)) {
 			continue
 		}
 		nextRank := str(dispatchFirstString(row["submittedAt"], row["observedAt"]))
@@ -463,7 +448,7 @@ func reviewAgentDispatch(ctx context.Context, args, snapshot object) (object, er
 	if best == nil {
 		return nil, errors.New("REVIEW_TERMINAL_TURN_NOT_FOUND")
 	}
-	if !notificationTerminal(dispatchOutcome(best)) {
+	if !notificationTerminal(dispatchLifecycleOutcome(best)) {
 		return nil, errors.New("REVIEW_REQUIRES_TERMINAL_TURN")
 	}
 	result, err := saveDispatchReview(ctx, task, text(best, "turnId"), args, best)

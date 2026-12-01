@@ -36,7 +36,7 @@ func fixtureInjectAcceptanceFault(ctx context.Context, args object) (any, error)
 		return nil, acceptanceFaultUnavailable()
 	}
 	thread := text(args, "threadId")
-	rows, err := readNativeDispatchHistory(thread)
+	rows, err := dispatchRecords(thread)
 	if err != nil {
 		return nil, err
 	}

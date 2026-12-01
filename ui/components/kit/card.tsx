@@ -42,32 +42,6 @@ export function CardHeader({
   );
 }
 
-export function CardTitle({
-  className,
-  ...props
-}: React.ComponentProps<"h3">): React.ReactElement {
-  return (
-    <h3
-      data-slot="card-title"
-      className={cn("text-body font-semibold text-foreground", className)}
-      {...props}
-    />
-  );
-}
-
-export function CardDescription({
-  className,
-  ...props
-}: React.ComponentProps<"p">): React.ReactElement {
-  return (
-    <p
-      data-slot="card-description"
-      className={cn("text-small text-text-secondary", className)}
-      {...props}
-    />
-  );
-}
-
 export function CardContent({
   className,
   ...props
@@ -76,22 +50,6 @@ export function CardContent({
     <div
       data-slot="card-content"
       className={cn("px-4 pb-4", className)}
-      {...props}
-    />
-  );
-}
-
-export function CardFooter({
-  className,
-  ...props
-}: React.ComponentProps<"div">): React.ReactElement {
-  return (
-    <div
-      data-slot="card-footer"
-      className={cn(
-        "flex items-center justify-end gap-2 border-t border-border px-4 py-3",
-        className,
-      )}
       {...props}
     />
   );

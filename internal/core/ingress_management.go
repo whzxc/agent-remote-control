@@ -522,6 +522,31 @@ func gatewayIngressRoutes() {
 	}
 }
 
+func readIngressStatuses(ctx context.Context, _ *service) ([]object, error) {
+	reply, err := gatewayRequest(ctx, "ingress", http.MethodGet, object{})
+	if err != nil {
+		return nil, err
+	}
+	rows := []object{}
+	for _, item := range arr(reply) {
+		rows = append(rows, obj(item))
+	}
+	return rows, nil
+}
+
+func restoreRemoteConnections(ctx context.Context, _ *service) error {
+	if _, err := gatewayRequest(ctx, "_peer_reconcile", http.MethodPost, object{}); err != nil {
+		return err
+	}
+	_, err := gatewayRequest(ctx, "_restore", http.MethodPost, object{})
+	return err
+}
+
+func applyIngressNetworkPreferences(ctx context.Context, _ *service, body object) error {
+	_, err := gatewayRequest(ctx, "_network", http.MethodPost, body)
+	return err
+}
+
 func init() {
 	gatewayIngressRoutes()
 	for method, pattern := range map[string]string{
@@ -538,28 +563,6 @@ func init() {
 		registerRoutePattern(method, pattern, func(ctx context.Context, _ *service, body object, params []string) (any, error) {
 			return gatewayRequest(ctx, "_primary_request/"+params[0], method, body)
 		})
-	}
-	readIngressStatuses = func(ctx context.Context, _ *service) ([]object, error) {
-		reply, err := gatewayRequest(ctx, "ingress", http.MethodGet, object{})
-		if err != nil {
-			return nil, err
-		}
-		rows := []object{}
-		for _, item := range arr(reply) {
-			rows = append(rows, obj(item))
-		}
-		return rows, nil
-	}
-	restoreRemoteConnections = func(ctx context.Context, _ *service) error {
-		if _, err := gatewayRequest(ctx, "_peer_reconcile", http.MethodPost, object{}); err != nil {
-			return err
-		}
-		_, err := gatewayRequest(ctx, "_restore", http.MethodPost, object{})
-		return err
-	}
-	applyIngressNetworkPreferences = func(ctx context.Context, _ *service, body object) error {
-		_, err := gatewayRequest(ctx, "_network", http.MethodPost, body)
-		return err
 	}
 	registerServiceStartup(func(ctx context.Context, s *service) error {
 		if s.metadata["daemon"] != true {

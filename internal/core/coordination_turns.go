@@ -169,27 +169,23 @@ type coordinationLiveTurn struct {
 	Checkpoint           object
 }
 
-var coordinationLiveTurns func(context.Context, *service, []string) []coordinationLiveTurn
-
 func bulletinTick(ctx context.Context, service *service) error {
 	if err := maintainBulletin(ctx); err != nil {
 		return err
 	}
-	if coordinationLiveTurns != nil {
-		cost := currentRuntimeCost(ctx)
-		keys, err := withBulletinStore(func(store *bulletinStore) ([]string, error) {
-			return store.linkedThreads(cost), nil
-		})
-		if err != nil {
-			return err
-		}
-		live := coordinationLiveTurns(ctx, service, keys)
-		_, err = withBulletinStore(func(store *bulletinStore) (struct{}, error) {
-			return struct{}{}, store.observeLiveTurns(live, currentBulletinClock(), cost)
-		})
-		if err != nil {
-			return err
-		}
+	cost := currentRuntimeCost(ctx)
+	keys, err := withBulletinStore(func(store *bulletinStore) ([]string, error) {
+		return store.linkedThreads(cost), nil
+	})
+	if err != nil {
+		return err
+	}
+	live := taskTimelineLiveTurns(ctx, service, keys)
+	_, err = withBulletinStore(func(store *bulletinStore) (struct{}, error) {
+		return struct{}{}, store.observeLiveTurns(live, currentBulletinClock(), cost)
+	})
+	if err != nil {
+		return err
 	}
 	if err := maintainBulletin(ctx); err != nil {
 		return err

@@ -126,9 +126,7 @@ func markNotificationDeviceUnavailable(device string, only object) error {
 		if b == nil || notificationTerminal(text(b["observation"], "state")) {
 			continue
 		}
-		if mergeNotificationLifecycle != nil {
-			b["lifecycle"], _, _, _ = mergeNotificationLifecycle(notificationAgent(b), thread, turn, b["lifecycle"], object{"state": "unconfirmed"})
-		}
+		b["lifecycle"], _, _, _ = nativeNotificationLifecycle(notificationAgent(b), thread, turn, b["lifecycle"], object{"state": "unconfirmed"})
 		b["observation"] = object{"state": "unconfirmed", "reason": "member-unavailable", "reconciliation": "pending-after-restart"}
 		if err := persistNotificationBinding(b); err != nil {
 			return err

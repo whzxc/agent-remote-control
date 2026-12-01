@@ -75,19 +75,12 @@ func grantTarget() any {
 	}
 }
 
-var permissionScreenStatus func(context.Context) (object, error)
-var permissionCodexInstalled func() bool
-var permissionClaudeStatus func(context.Context) (installed bool, login *bool)
-var permissionAccountRead func(context.Context, *service) (object, error)
-var permissionCommand func(context.Context, *service, object) (object, error)
-var readIngressStatuses func(context.Context, *service) ([]object, error)
-
 func commandDiskAccess(ctx context.Context, s *service) string {
 	if operatingSystem != "darwin" {
 		return "not-applicable"
 	}
 	home, err := os.UserHomeDir()
-	if err != nil || permissionCommand == nil {
+	if err != nil {
 		return "unknown"
 	}
 	probe, cancel := context.WithTimeout(ctx, 5*time.Second)
@@ -122,9 +115,7 @@ func permissionItems(ctx context.Context, s *service) []object {
 	screen := object{"accessibility": "not-applicable", "screen-recording": "not-applicable"}
 	if operatingSystem == "darwin" {
 		screen = nil
-		if permissionScreenStatus != nil {
-			screen, _ = permissionScreenStatus(ctx)
-		}
+		screen, _ = permissionScreenStatus(ctx)
 	}
 	items := []object{}
 	for _, id := range []string{"accessibility", "screen-recording"} {
@@ -157,23 +148,20 @@ func permissionItems(ctx context.Context, s *service) []object {
 		items = append(items, item)
 	}
 	codex := "missing"
-	if permissionCodexInstalled != nil && permissionCodexInstalled() {
+	if permissionCodexInstalled() {
 		codex = "granted"
 	}
 	items = append(items, object{"id": "codex-desktop", "state": codex, "process": "Core",
 		"detail": "installation; login is reported separately by existing account diagnostics"})
-	claude, installed := "missing", false
-	if permissionClaudeStatus != nil {
-		status, cancel := context.WithTimeout(ctx, 5*time.Second)
-		found, login := permissionClaudeStatus(status)
-		cancel()
-		installed = found
-		switch {
-		case login == nil:
-			claude = "unknown"
-		case *login:
-			claude = "granted"
-		}
+	claude := "missing"
+	status, cancel := context.WithTimeout(ctx, 5*time.Second)
+	installed, login := permissionClaudeStatus(status)
+	cancel()
+	switch {
+	case login == nil:
+		claude = "unknown"
+	case *login:
+		claude = "granted"
 	}
 	return append(items, object{"id": "claude-code", "state": claude, "installed": installed, "process": "Claude CLI"})
 }

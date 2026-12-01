@@ -705,27 +705,30 @@ func codexWriteOperation(name string, perform func(context.Context, operationReq
 	}
 }
 
+func submitNotificationRetry(ctx context.Context, s *service, args object) (object, error) {
+	request := operationRequest{name: "codex_send", args: args, service: s}
+	value, err := codexWriteOperation("send", sendCodexMutation)(ctx, request)
+	return obj(value), err
+}
+
+func setupCreateCodex(ctx context.Context, s *service, args object) (any, error) {
+	return codexWriteOperation("create", createBackgroundCodex)(ctx, operationRequest{name: "codex_create", args: args, service: s})
+}
+
+func setupTaskRecords(ctx context.Context, s *service) ([]any, error) {
+	rows, err := s.readCodexTaskRecords(ctx)
+	return decodedTaskList(rows), err
+}
+
+func setupObserveCodex(ctx context.Context, s *service, args object) (any, error) {
+	return nativeCodexWait(ctx, operationRequest{name: "codex_wait", args: args, service: s})
+}
+
+func nativeCommandEnvironment(ctx context.Context, params object) {
+	coordinationCommandEnvironment(params, currentOrigin(ctx))
+}
+
 func init() {
-	prepareControlMutation = prepareCodexMutation
-	readNativeDispatchHistory = dispatchRecords
-	submitNotificationRetry = func(ctx context.Context, s *service, args object) (object, error) {
-		request := operationRequest{name: "codex_send", args: args, service: s}
-		value, err := codexWriteOperation("send", sendCodexMutation)(ctx, request)
-		return obj(value), err
-	}
-	setupCreateCodex = func(ctx context.Context, s *service, args object) (any, error) {
-		return codexWriteOperation("create", createBackgroundCodex)(ctx, operationRequest{name: "codex_create", args: args, service: s})
-	}
-	setupTaskRecords = func(ctx context.Context, s *service) ([]any, error) {
-		rows, err := s.readCodexTaskRecords(ctx)
-		return decodedTaskList(rows), err
-	}
-	setupObserveCodex = func(ctx context.Context, s *service, args object) (any, error) {
-		return nativeCodexWait(ctx, operationRequest{name: "codex_wait", args: args, service: s})
-	}
-	nativeCommandEnvironment = func(ctx context.Context, params object) {
-		coordinationCommandEnvironment(params, currentOrigin(ctx))
-	}
 	registerOperation("codex_create", codexWriteOperation("create", createBackgroundCodex), nil)
 	registerOperation("codex_send", codexWriteOperation("send", sendCodexMutation), nil)
 	registerOperation("codex_resume", codexWriteOperation("resume", resumeCodexMutation), nil)

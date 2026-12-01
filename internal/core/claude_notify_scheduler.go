@@ -12,10 +12,6 @@ import (
 	"time"
 )
 
-// The source owner determines revocation and native registration. Delivery
-// never treats an unavailable authority lookup as a positive authorization.
-var notificationSourceAuthority func(context.Context, string) (object, error)
-
 var notificationTransportMu sync.Mutex
 var notificationSchedulerWake = make(chan struct{}, 1)
 
@@ -27,10 +23,10 @@ func wakeNotificationScheduler() {
 }
 
 func notificationSourceActive(ctx context.Context, source string) bool {
-	if source == "" || notificationSourceAuthority == nil {
+	if source == "" {
 		return false
 	}
-	authority, err := notificationSourceAuthority(ctx, source)
+	authority, err := readSourceAuthority(source)
 	return err == nil && authority != nil && authority["state"] != "revoked" && authority["connectionRemoved"] != true
 }
 
@@ -369,7 +365,7 @@ func notificationWebhookOutcome(ctx context.Context, s *service, sub object, ite
 	}
 	principal := text(webhook, "principal")
 	source := requestSource{origin: object{"sourceId": text(sub, "sourceId"), "eventPrincipal": principal}}
-	current, access := notificationEventAuthorize(ctx, s, source, principal)
+	current, access := authorizeIngressNotification(ctx, s, source, principal)
 	if access == notificationEventSourceUnavailable {
 		return notificationDeliveryOutcome{status: "failed", reason: "access_revoked"}
 	}
@@ -548,7 +544,7 @@ func sendNotificationBatch(ctx context.Context, s *service, batch notificationDe
 	if notificationSourceActive(ctx, batch.source) {
 		if batch.channel == "mcp-events" {
 			outcome = notificationWebhookOutcome(ctx, s, sub, batch.items[0])
-		} else if err := notificationSessionSend(ctx, batch.channel, profile, batch.target, notificationBatchMessage(batch.items)); err != nil {
+		} else if err := deliverNotificationSession(ctx, batch.channel, profile, batch.target, notificationBatchMessage(batch.items)); err != nil {
 			outcome = notificationDeliveryOutcome{status: "failed", reason: "delivery-failed-or-unconfirmed", retry: true}
 		} else {
 			outcome = notificationDeliveryOutcome{status: "delivered"}
@@ -558,9 +554,6 @@ func sendNotificationBatch(ctx context.Context, s *service, batch notificationDe
 }
 
 func flushNotifications(ctx context.Context, s *service) error {
-	if notificationSourceAuthority == nil {
-		return nil
-	}
 	notificationTransportMu.Lock()
 	defer notificationTransportMu.Unlock()
 	ctx = withRuntimeCost(ctx, "notificationDelivery", "poll")

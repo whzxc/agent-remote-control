@@ -9,18 +9,6 @@ import (
 
 const notificationReceiptHeader = "⟢ ARC · automated, not from the user · guide topic:notify"
 
-// D owns profiles, visibility probes and identity confirmation. A owns Antigravity
-// delivery and source-conversation projection.
-var notificationClaudeProfile func(string) (string, error)
-var notificationClaudeCandidates func(context.Context, string) ([]any, error)
-var notificationClaudeLegacyRoute func(string) (string, error)
-var notificationClaudeIdentity func(context.Context, string) (object, error)
-var notificationConfirmIdentity func(string, object) (object, error)
-var notificationSessionSend func(context.Context, string, string, string, string) error
-var notificationSourceRows func() ([]any, error)
-var notificationNotifyConversation func(account, target, confirmedAt string, tasks [][2]string) error
-var notificationClaudeIdentityStatus func(context.Context, string) (object, error)
-
 func newNotificationReachability() object {
 	return object{"state": "unverified", "reason": "handshake-required", "attempts": 0, "deliveryStatus": "not-attempted",
 		"lastError": nil, "challengeHash": "", "sourceId": "", "expiresAt": 0, "identityEvidence": nil, "verifiedAt": 0, "failedAt": 0}
@@ -235,7 +223,7 @@ func readOrSetNotificationAccountRoute(source, target, channel, action string, a
 	}
 	profile := text(t, "accountId")
 	if accountID, specified := args["accountId"].(string); specified {
-		selected, err := notificationClaudeProfile(accountID)
+		selected, err := accountClaudeProfile(accountID)
 		if err != nil {
 			return nil, err
 		}
@@ -243,7 +231,7 @@ func readOrSetNotificationAccountRoute(source, target, channel, action string, a
 			profile = selected
 			t["accountId"], t["reachability"] = profile, newNotificationReachability()
 		}
-	} else if profile == "" && notificationClaudeLegacyRoute != nil {
+	} else if profile == "" {
 		profile, err = notificationClaudeLegacyRoute(target)
 		if err != nil {
 			return nil, err
@@ -265,13 +253,13 @@ func verifyNotificationTarget(ctx context.Context, source, target, channel strin
 	digest := hash([]byte(code))
 	var profile string
 	var evidence object
-	if channel == "claude-session" && notificationClaudeIdentity != nil && notificationClaudeRun != nil {
+	if channel == "claude-session" {
 		var err error
 		profile, err = notificationSourceAccount(source, target)
 		if err != nil {
 			return nil, err
 		}
-		evidence, err = notificationClaudeIdentity(ctx, profile)
+		evidence, err = claudeNotificationIdentity(ctx, profile)
 		if err != nil {
 			return nil, err
 		}
@@ -338,7 +326,7 @@ func verifyNotificationTarget(ctx context.Context, source, target, channel strin
 	if channel == "antigravity-session" {
 		body += "\nCall notification_ack with target " + target + " and code " + code + "."
 	}
-	delivery := notificationSessionSend(ctx, channel, profile, target, body)
+	delivery := deliverNotificationSession(ctx, channel, profile, target, body)
 	missing := delivery != nil && notificationSessionNotFound(delivery.Error())
 	var account object
 	if missing && channel == "claude-session" {
@@ -413,7 +401,7 @@ func acknowledgeNotificationChallenge(state object, source string, args object) 
 	resolution := object{"state": "unresolved", "reason": "No provider identity was available for the sending profile. Verify again after signing in."}
 	if evidence := clone(obj(reach["identityEvidence"])); evidence != nil {
 		evidence["sourceId"], evidence["target"], evidence["confirmedAt"] = source, target, now()
-		resolution, err = notificationConfirmIdentity(source, evidence)
+		resolution, err = confirmControlSourceAccount(source, evidence)
 		if err != nil {
 			return nil, err
 		}
@@ -430,21 +418,18 @@ func acknowledgeNotificationChallenge(state object, source string, args object) 
 }
 
 func notificationSafeLocalAccount(ctx context.Context, profile string) object {
-	row := object{"available": false, "reason": "auth-status-unavailable"}
-	if notificationClaudeIdentityStatus != nil {
-		facts, err := notificationClaudeIdentityStatus(ctx, profile)
-		if err != nil {
-			row["reason"] = err.Error()
-		} else {
-			delete(row, "reason")
-			if logged, ok := facts["loggedIn"].(bool); ok {
-				row["loggedIn"], row["available"] = logged, true
-			}
-			for _, key := range []string{"email", "authMethod"} {
-				if v, ok := facts[key].(string); ok {
-					r := []rune(v)
-					row[key], row["available"] = string(r[:min(len(r), 320)]), true
-				}
+	row := object{"available": false}
+	facts, err := claudeAccountIdentity(ctx, profile)
+	if err != nil {
+		row["reason"] = err.Error()
+	} else {
+		if logged, ok := facts["loggedIn"].(bool); ok {
+			row["loggedIn"], row["available"] = logged, true
+		}
+		for _, key := range []string{"email", "authMethod"} {
+			if v, ok := facts[key].(string); ok {
+				r := []rune(v)
+				row[key], row["available"] = string(r[:min(len(r), 320)]), true
 			}
 		}
 	}

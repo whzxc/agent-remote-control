@@ -363,13 +363,11 @@ func submitAntigravityDesktop(ctx context.Context, r operationRequest, row, task
 		"promptSubmitted": true, "submitted": true, "completionObserved": false}, nil
 }
 
-func init() {
-	notificationAntigravitySend = func(ctx context.Context, target, body string) error {
-		binary := antigravityAgentAPIBinary()
-		if binary == "" {
-			return errors.New("ANTIGRAVITY_AGENTAPI_NOT_FOUND")
-		}
-		_, err := antigravitySend(ctx, binary, strings.TrimPrefix(target, "antigravity_"), body, true)
-		return err
+func notificationAntigravitySend(ctx context.Context, target, body string) error {
+	binary := antigravityAgentAPIBinary()
+	if binary == "" {
+		return errors.New("ANTIGRAVITY_AGENTAPI_NOT_FOUND")
 	}
+	_, err := antigravitySend(ctx, binary, strings.TrimPrefix(target, "antigravity_"), body, true)
+	return err
 }

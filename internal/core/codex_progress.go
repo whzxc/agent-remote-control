@@ -225,8 +225,8 @@ func (states codexProgressStates) snapshot(metadata object, at int64) {
 }
 
 func (states codexProgressStates) event(method string, params any, at int64) {
-	if method == "desktop/thread-stream-state-changed" && controlDesktopTurns != nil {
-		if turns, err := controlDesktopTurns(obj(field(field(params, "change"), "conversationState"))); err == nil {
+	if method == "desktop/thread-stream-state-changed" {
+		if turns, err := nativeDesktopTurns(obj(field(field(params, "change"), "conversationState"))); err == nil {
 			states.snapshot(object{"id": field(params, "conversationId"), "turns": turns}, at)
 		}
 		return
@@ -333,7 +333,7 @@ func projectCodexReceiptProgress(ctx context.Context, service *service, receipt 
 	}
 	read, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
-	metadata, err := nativeControlRequest(read, service, "thread/read", object{"threadId": thread, "includeTurns": true}, 2*time.Second)
+	metadata, err := requestCodexNative(read, service, "thread/read", object{"threadId": thread, "includeTurns": true}, 2*time.Second)
 	if err != nil || field(field(field(metadata, "thread"), "status"), "type") != "active" {
 		return
 	}

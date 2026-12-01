@@ -9,12 +9,6 @@ import (
 	"strings"
 )
 
-// Segment A supplies Agent availability and native task projections.
-var deviceCoreAgentAvailable func(context.Context, *service, string) bool
-
-// deviceCoreTaskRead returns the native operation result before MCP egress.
-var deviceCoreTaskRead func(context.Context, *service, requestSource, string, object) (object, error)
-
 func authorizedDeviceController(ctx context.Context, id string, touch bool) (requestSource, error) {
 	if !deviceEnabled() {
 		return requestSource{}, errors.New(deviceUnavailableMessage)
@@ -67,7 +61,7 @@ func dispatchDeviceControl(ctx context.Context, s *service, id string, body obje
 	if strings.HasPrefix(op, "codex_") {
 		agent = "codex"
 	}
-	if agent != "" && (deviceCoreAgentAvailable == nil || !deviceCoreAgentAvailable(ctx, s, agent)) {
+	if agent != "" && (!deviceCoreAgentAvailable(ctx, s, agent)) {
 		return egressTool(object{"error": object{
 			"code":    "DEVICE_AGENT_UNAVAILABLE",
 			"message": "This member does not expose the requested Agent. Query agents or codex_capabilities on this member and choose an enabled available Agent; query guide with topic:device.",
@@ -117,12 +111,9 @@ func linkedPeerSource(_ context.Context, device, key string, touch bool) (reques
 	return requestSource{local: true, origin: origin, profile: row, policy: "all"}, nil
 }
 
-func init() {
-	authorizePeerDevice = func(ctx context.Context, id string) error {
-		_, err := authorizedDeviceController(ctx, id, false)
-		return err
-	}
-	peerControlRequest = dispatchDeviceControl
+func authorizePeerDevice(ctx context.Context, id string) error {
+	_, err := authorizedDeviceController(ctx, id, false)
+	return err
 }
 
 func deviceRecordPeerWrite(ctx context.Context, s *service, source requestSource, request devicePeerRequest) (any, error) {

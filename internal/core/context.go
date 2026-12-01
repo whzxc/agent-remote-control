@@ -33,12 +33,6 @@ type contextTaskEvidence struct {
 	Partial           bool
 }
 
-var contextTrackingProjection func(contextTaskEvidence) contextTaskEvidence
-
-var readContextTask func(context.Context, *service, string, string) (contextTaskEvidence, error)
-var resolveContextProject func(context.Context, *service, string) (object, error)
-var readContextWorkspace func(context.Context, *service, object) (object, error)
-
 func contextOperation(parent context.Context, request operationRequest) (any, error) {
 	args, s, policy := request.args, request.service, request.source.policy
 	needTask := policyAllows(policy, "agent_read")
@@ -61,16 +55,14 @@ func contextOperation(parent context.Context, request operationRequest) (any, er
 	if !needTask {
 		missing = append(missing, "TASK_RESTRICTED_BY_INGRESS")
 	} else {
-		facts, err := readContextTask(ctx, s, agent, task)
+		facts, err := nativeAgentContext(ctx, s, agent, task)
 		switch {
 		case ctx.Err() != nil:
 			missing = append(missing, "TASK_TIMEOUT")
 		case err != nil:
 			missing = append(missing, "TASK_UNAVAILABLE")
 		default:
-			if contextTrackingProjection != nil {
-				facts = contextTrackingProjection(facts)
-			}
+			facts = projectTaskContextTracking(facts)
 			t := facts.Task
 			if selected, ok := args["turnId"].(string); ok && selected != t["turnId"] {
 				return nil, errors.New("TURN_NOT_AVAILABLE")

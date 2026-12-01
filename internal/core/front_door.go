@@ -188,8 +188,6 @@ func (p *inProcess) admit(ctx context.Context, request frontDoorRequest) (any, e
 }
 
 var privateFixtureAdmitted func(frontDoorRequest) error
-var browserSnapshotComparison func(any) any
-var openSubscriptionSnapshots func(context.Context, *service) (read func() any, changes func() <-chan struct{}, err error)
 
 func (p *inProcess) snapshotStream(ctx context.Context, request frontDoorRequest, send func(frontDoorStream) error) error {
 	wait, done, err := p.begin(ctx, request, true)
@@ -251,7 +249,7 @@ func (p *inProcess) produceSnapshots(wait context.Context, request frontDoorRequ
 	var previous string
 	var readPublication func() any
 	var publicationChanges func() <-chan struct{}
-	if target, ok := p.target.(*service); ok && kind == "Subscriptions" && openSubscriptionSnapshots != nil {
+	if target, ok := p.target.(*service); ok && kind == "Subscriptions" {
 		var err error
 		readPublication, publicationChanges, err = openSubscriptionSnapshots(wait, target)
 		if err != nil {
@@ -286,9 +284,7 @@ func (p *inProcess) produceSnapshots(wait context.Context, request frontDoorRequ
 			delete(filtered, "observedAt")
 			comparison = filtered
 		case "Browser":
-			if browserSnapshotComparison != nil {
-				comparison = browserSnapshotComparison(snapshot)
-			}
+			comparison = compareBrowserStatus(snapshot)
 		}
 		changed := kind != "Activity" && kind != "Browser" || wire(comparison) != previous
 		if changed || time.Since(last) >= 15*time.Second {
@@ -436,7 +432,7 @@ func (p *inProcess) dispatch(ctx context.Context, request frontDoorRequest) (any
 			if !ok {
 				return nil, errors.New(contextMismatch)
 			}
-			return peerControlRequest(context.WithValue(ctx, &peerControlKey, true), service, text(peer, "device_id"), body)
+			return dispatchDeviceControl(context.WithValue(ctx, &peerControlKey, true), service, text(peer, "device_id"), body)
 		}
 	case "Mcp":
 		if source := obj(field(authority, "Mcp")); source != nil {

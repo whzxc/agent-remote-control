@@ -1,15 +1,10 @@
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 import type * as React from "react";
-import { buttonVariants } from "./button";
 import { useDialogFinalFocus } from "./dialog-focus";
 import { cn, stateClass } from "./utils";
 
 export const AlertDialog: typeof AlertDialogPrimitive.Root =
   AlertDialogPrimitive.Root;
-export const AlertDialogTrigger: typeof AlertDialogPrimitive.Trigger =
-  AlertDialogPrimitive.Trigger;
-export const AlertDialogPortal: typeof AlertDialogPrimitive.Portal =
-  AlertDialogPrimitive.Portal;
 
 export function AlertDialogBackdrop({
   className,
@@ -103,52 +98,6 @@ export function AlertDialogTitle({
         "text-body font-semibold leading-5 text-foreground",
         className,
       )}
-      {...props}
-    />
-  );
-}
-
-export function AlertDialogDescription({
-  className,
-  ...props
-}: AlertDialogPrimitive.Description.Props): React.ReactElement {
-  return (
-    <AlertDialogPrimitive.Description
-      data-slot="alert-dialog-description"
-      className={stateClass(
-        "text-small leading-5 text-text-secondary",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-export function AlertDialogCancel({
-  className,
-  ...props
-}: AlertDialogPrimitive.Close.Props): React.ReactElement {
-  return (
-    <AlertDialogPrimitive.Close
-      data-slot="alert-dialog-cancel"
-      className={stateClass(buttonVariants({ variant: "secondary" }), className)}
-      {...props}
-    />
-  );
-}
-
-export function AlertDialogAction({
-  variant = "danger",
-  className,
-  ...props
-}: React.ComponentProps<"button"> & {
-  variant?: "primary" | "danger" | "danger-outline";
-}): React.ReactElement {
-  return (
-    <button
-      type="button"
-      data-slot="alert-dialog-action"
-      className={cn(buttonVariants({ variant }), className)}
       {...props}
     />
   );

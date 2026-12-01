@@ -222,6 +222,64 @@ export function DialogActions({
   );
 }
 
+function useLayerPortal() {
+  const [target, setTarget] = useState<HTMLElement | null>(null);
+  const [count, setCount] = useState(0);
+  const register = useCallback(() => {
+    setCount((value) => value + 1);
+    return () => setCount((value) => value - 1);
+  }, []);
+  const context = useMemo(() => ({ target, register }), [target, register]);
+  return { setTarget, count, context };
+}
+
+export function useLayerContent(id: string, { dirty, busy, onCancel }: PanelState) {
+  const header = useLayerPortal();
+  const footer = useLayerPortal();
+  const [panelStates, setPanelStates] = useState<Record<string, PanelState>>({});
+  const updatePanelState = useCallback((key: string, state?: PanelState) => {
+    setPanelStates((previous) => {
+      if (!state?.dirty && !state?.busy) {
+        if (!previous[key]) return previous;
+        const next = { ...previous };
+        delete next[key];
+        return next;
+      }
+      if (
+        previous[key]?.dirty === state.dirty &&
+        previous[key]?.busy === state.busy &&
+        previous[key]?.onCancel === state.onCancel
+      ) {
+        return previous;
+      }
+      return { ...previous, [key]: state };
+    });
+  }, []);
+
+  const contributions = Object.values(panelStates);
+  const running = contributions.filter((state) => state.busy);
+  const effectiveDirty = Boolean(dirty || contributions.some((state) => state.dirty));
+  const effectiveBusy = Boolean(busy || running.length > 0);
+  const effectiveCancel = onCancel ?? (running.length === 1 ? running[0].onCancel : undefined);
+
+  const [feedback, setFeedback] = useState<{ message: string; error: boolean }>();
+  const close = useCallback(() => {
+    void layers.close(id);
+  }, [id]);
+
+  const closeContext = useMemo(
+    () => ({
+      id,
+      busy: effectiveBusy,
+      close,
+      feedback: (message: string, error: boolean) => setFeedback({ message, error }),
+    }),
+    [id, effectiveBusy, close],
+  );
+
+  return { header, footer, updatePanelState, effectiveDirty, effectiveBusy, effectiveCancel, feedback, closeContext };
+}
+
 export default function Dialog({
   layerId,
   open = true,
@@ -248,27 +306,8 @@ export default function Dialog({
   const fallbackFinalFocus = useDialogFinalFocus();
 
   const [node, setNode] = useState<HTMLDivElement | null>(null);
-  const [headerTarget, setHeaderTarget] = useState<HTMLElement | null>(null);
-  const [headerCount, setHeaderCount] = useState(0);
-  const registerHeader = useCallback(() => {
-    setHeaderCount((count) => count + 1);
-    return () => setHeaderCount((count) => count - 1);
-  }, []);
-  const headerContext = useMemo(
-    () => ({ target: headerTarget, register: registerHeader }),
-    [headerTarget, registerHeader],
-  );
-
-  const [footerTarget, setFooterTarget] = useState<HTMLElement | null>(null);
-  const [actionCount, setActionCount] = useState(0);
-  const registerActions = useCallback(() => {
-    setActionCount((count) => count + 1);
-    return () => setActionCount((count) => count - 1);
-  }, []);
-  const actionsContext = useMemo(
-    () => ({ target: footerTarget, register: registerActions }),
-    [footerTarget, registerActions],
-  );
+  const { header, footer: footerPortal, updatePanelState, effectiveDirty, effectiveBusy, effectiveCancel, feedback, closeContext } =
+    useLayerContent(id, { dirty, busy, onCancel });
 
   const [view, setView] = useState<DialogSubviewEntry | null>(null);
   const [viewBody, setViewBody] = useState<HTMLElement | null>(null);
@@ -283,32 +322,6 @@ export default function Dialog({
     current.back();
     requestAnimationFrame(() => current.trigger?.focus({ preventScroll: true }));
   }, [view]);
-
-  const [panelStates, setPanelStates] = useState<Record<string, PanelState>>({});
-  const updatePanelState = useCallback((key: string, state?: PanelState) => {
-    setPanelStates((previous) => {
-      if (!state?.dirty && !state?.busy) {
-        if (!previous[key]) return previous;
-        const next = { ...previous };
-        delete next[key];
-        return next;
-      }
-      if (
-        previous[key]?.dirty === state.dirty &&
-        previous[key]?.busy === state.busy &&
-        previous[key]?.onCancel === state.onCancel
-      ) {
-        return previous;
-      }
-      return { ...previous, [key]: state };
-    });
-  }, []);
-
-  const contributions = Object.values(panelStates);
-  const running = contributions.filter((state) => state.busy);
-  const effectiveDirty = Boolean(dirty || contributions.some((state) => state.dirty));
-  const effectiveBusy = Boolean(busy || running.length > 0);
-  const effectiveCancel = onCancel ?? (running.length === 1 ? running[0].onCancel : undefined);
 
   const allowed = !open || layers.canOpen("dialog", id);
   const self = snapshot.find((layer) => layer.id === id);
@@ -369,21 +382,6 @@ export default function Dialog({
       onCancel: effectiveCancel,
     });
   }, [id, effectiveDirty, effectiveBusy, onClose, effectiveCancel]);
-
-  const [feedback, setFeedback] = useState<{ message: string; error: boolean }>();
-  const close = useCallback(() => {
-    void layers.close(id);
-  }, [id]);
-
-  const closeContext = useMemo(
-    () => ({
-      id,
-      busy: effectiveBusy,
-      close,
-      feedback: (message: string, error: boolean) => setFeedback({ message, error }),
-    }),
-    [id, effectiveBusy, close],
-  );
 
   const resolveInitialFocus = useCallback(() => {
     if (!node) return true;
@@ -497,8 +495,8 @@ export default function Dialog({
               </DialogPrimitive.Title>
               <div
                 className="layer-custom-header shrink-0 min-w-0 [&[hidden]]:hidden"
-                ref={setHeaderTarget}
-                hidden={!headerCount}
+                ref={header.setTarget}
+                hidden={!header.count}
               />
             </>
           ) : (
@@ -529,7 +527,7 @@ export default function Dialog({
               </DialogPrimitive.Title>
               <div className="actions ml-auto flex shrink-0 items-center gap-1.5">
                 {actions}
-                <IconButton icon={X} label={t("close")} onClick={close} />
+                <IconButton icon={X} label={t("close")} onClick={closeContext.close} />
               </div>
             </header>
           )}
@@ -545,11 +543,11 @@ export default function Dialog({
             </DialogPrimitive.Description>
           )}
           {!view && stepBar && <div className="shrink-0 px-5 pt-3 pb-1">{stepBar}</div>}
-          <HeaderContext.Provider value={headerContext}>
+          <HeaderContext.Provider value={header.context}>
             <PanelStateContext.Provider value={updatePanelState}>
               <CloseContext.Provider value={closeContext}>
                 <DialogSubviewContext.Provider value={viewContext}>
-                  <ActionsContext.Provider value={actionsContext}>
+                  <ActionsContext.Provider value={footerPortal.context}>
                     <div
                       data-slot="dialog-body"
                       className="dialog-body dialog-view-stack relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4"
@@ -577,10 +575,10 @@ export default function Dialog({
                     </div>
                   </ActionsContext.Provider>
                   <footer
-                    ref={setFooterTarget}
+                    ref={footerPortal.setTarget}
                     data-slot="dialog-footer"
                     className="dialog-footer flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-subtle/60 px-5 py-3 [&[hidden]]:hidden"
-                    hidden={Boolean(view) || status !== "none" || (!footer && !actionCount)}
+                    hidden={Boolean(view) || status !== "none" || (!footer && !footerPortal.count)}
                   >
                     {footer}
                   </footer>

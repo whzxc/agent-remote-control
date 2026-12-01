@@ -139,10 +139,6 @@ func runtimeObservationSnapshot() object {
 	return object{"currentPass": current, "lastPass": runtimeObservation.last.snapshot(), "totals": runtimeObservation.totals.snapshot()}
 }
 
-var notificationBindingDiagnostics func() object
-var runtimeDesktopDiagnostics func(*service) object
-var runtimeTimelineDiagnostics func(*nativeEvents) (int, int)
-
 func runtimeMetrics(ctx context.Context, request operationRequest) (any, error) {
 	wallTime := runtimeMetricsStarted()
 	var work []object
@@ -163,21 +159,15 @@ func runtimeMetrics(ctx context.Context, request operationRequest) (any, error) 
 	}
 	// Desktop diagnostics can prune its cache. Attribute that work to the next sample.
 	cost := costs.snapshot()
-	if notificationBindingDiagnostics != nil {
-		bindings = notificationBindingDiagnostics()
-	}
+	bindings = notificationDiagnostics()
 	desktop := object{"connected": false, "pendingRequests": 0, "owners": 0, "snapshots": nil}
 	events := object{"rows": 0, "wireBytes": 0, "timelines": 0, "timelineEntries": 0, "pendingInteractions": 0}
 	if s := request.service; s != nil {
 		instance = s.metadata["instance"]
-		if runtimeDesktopDiagnostics != nil {
-			desktop = runtimeDesktopDiagnostics(s)
-		}
+		desktop = runtimeDesktopDiagnostics(s)
 		s.events.Lock()
 		events["rows"], events["wireBytes"], events["pendingInteractions"] = len(s.events.rows), s.events.bytes, len(s.events.pending)
-		if runtimeTimelineDiagnostics != nil {
-			events["timelines"], events["timelineEntries"] = runtimeTimelineDiagnostics(&s.events)
-		}
+		events["timelines"], events["timelineEntries"] = runtimeTimelineDiagnostics(&s.events)
 		s.events.Unlock()
 	}
 	return object{
@@ -193,7 +183,6 @@ func runtimeProcessUnavailable(err error) object {
 }
 
 func init() {
-	notificationBindingDiagnostics = notificationDiagnostics
 	registerOperation("runtime_metrics", runtimeMetrics, nil)
 	registerRoute("GET", "runtime/metrics", func(ctx context.Context, service *service, _ object, _ []string) (any, error) {
 		return runtimeMetrics(ctx, operationRequest{service: service})

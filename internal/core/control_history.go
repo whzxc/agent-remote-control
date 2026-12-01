@@ -32,8 +32,6 @@ func nativeWriterRejected(err error) bool {
 	return decodeObject([]byte(message), &rpc) == nil && strings.Contains(text(rpc, "message"), "already has an active writer")
 }
 
-var controlDesktopTurns func(object) ([]any, error)
-
 func desktopControlThread(snapshot object, complete bool) (object, error) {
 	thread := selectFields(snapshot, "id", "agentNickname", "source", "cwd")
 	thread["name"], thread["path"] = snapshot["title"], snapshot["rolloutPath"]
@@ -53,7 +51,7 @@ func desktopControlThread(snapshot object, complete bool) (object, error) {
 		thread["modelProvider"] = provider
 	}
 	if complete {
-		turns, err := controlDesktopTurns(snapshot)
+		turns, err := nativeDesktopTurns(snapshot)
 		if err != nil {
 			return nil, err
 		}
@@ -349,8 +347,6 @@ func visitNativeRollout(ctx context.Context, input io.Reader, session string, vi
 	}
 	return nil
 }
-
-var nativeSchemaBinary func(context.Context, *service) (string, error)
 
 func nativeControlSchema(ctx context.Context, request operationRequest) (any, error) {
 	request.service.schemas.Lock()

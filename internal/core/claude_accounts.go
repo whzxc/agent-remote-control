@@ -177,39 +177,19 @@ func isolatedClaudeEnvironment(env []string, config string) []string {
 	return append(result, host...)
 }
 
-// Segment A supplies the existing Agent discovery and command proxy policy.
-var accountAgentSearchPaths func() []string
-var accountAgentBinary func(string) string
-var applyAccountCommandProxy func(context.Context, *exec.Cmd) error
-
-func findAccountAgent(name string) string {
-	if accountAgentBinary != nil {
-		return accountAgentBinary(name)
-	}
-	path, err := exec.LookPath(name)
-	if err != nil {
-		return ""
-	}
-	return path
-}
-
 func claudeProfileCommand(ctx context.Context, config string, args ...string) (*exec.Cmd, error) {
-	binary := findAccountAgent("claude")
+	binary := discoverAgentExecutable("claude")
 	if binary == "" {
 		return nil, errors.New("CLAUDE_NOT_FOUND: Install Claude Code before signing in")
 	}
 	cmd := nativeCommand(ctx, binary, args...)
 	cmd.Env = isolatedClaudeEnvironment(os.Environ(), config)
-	if accountAgentSearchPaths != nil {
-		cmd.Env = append(cmd.Env, "PATH="+strings.Join(accountAgentSearchPaths(), string(os.PathListSeparator)))
-	}
+	cmd.Env = append(cmd.Env, "PATH="+strings.Join(nativeAgentSearchPaths(), string(os.PathListSeparator)))
 	if config != "" {
 		cmd.Dir = config
 	}
-	if applyAccountCommandProxy != nil {
-		if err := applyAccountCommandProxy(ctx, cmd); err != nil {
-			return nil, err
-		}
+	if err := applyNativeAgentProxy(ctx, cmd); err != nil {
+		return nil, err
 	}
 	return cmd, nil
 }
@@ -618,7 +598,7 @@ func (manager *claudeAccountManager) request(ctx context.Context, route, method 
 		browsers, err := discoverClaudeBrowsers(ctx)
 		return object{"browsers": browsers}, err
 	case "POST profiles/send":
-		return sendAccountNotificationThroughOwner(ctx, body)
+		return deliverAccountNotification(ctx, body)
 	}
 	manager.mu.Lock()
 	defer manager.mu.Unlock()
@@ -638,7 +618,7 @@ func (manager *claudeAccountManager) request(ctx context.Context, route, method 
 		if login != nil {
 			progress = login.view()
 		}
-		return object{"accounts": accounts, "cliAvailable": findAccountAgent("claude") != "", "login": progress}, nil
+		return object{"accounts": accounts, "cliAvailable": discoverAgentExecutable("claude") != "", "login": progress}, nil
 	case "POST profiles/login":
 		return manager.start(ctx, body)
 	case "POST profiles/login/code":
@@ -730,10 +710,4 @@ func logoutClaudeAccount(ctx context.Context, config string) error {
 		return errors.New("CLAUDE_LOGOUT_FAILED: Could not run Claude Code logout")
 	}
 	return nil
-}
-
-var sendAccountNotification func(context.Context, object) (object, error)
-
-func sendAccountNotificationThroughOwner(ctx context.Context, body object) (object, error) {
-	return sendAccountNotification(ctx, body)
 }

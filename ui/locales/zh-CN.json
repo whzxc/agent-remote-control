@@ -897,7 +897,6 @@
   "source.title": "连接管理",
   "source.label": "名称",
   "source.product": "产品",
-  "source.moreProducts": "更多",
   "source.state.connected": "已连接",
   "source.state.disconnected": "未连接",
   "source.state.revoked": "已撤销",

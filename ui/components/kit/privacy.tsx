@@ -37,10 +37,6 @@ export function PrivacyProvider({
   );
 }
 
-export function usePrivacyContext(): PrivacyContextValue {
-  return useContext(PrivacyContext);
-}
-
 export function usePrivacyRedactor(
   additionalValues: readonly string[] = [],
 ): (text: string) => string {

@@ -1,10 +1,8 @@
 import {
-  useCallback,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
-  type ReactElement,
+  type ReactElement
 } from "react";
 import { useI18n } from "../../i18n/react";
 import { Button } from "./button";
@@ -22,128 +20,6 @@ export function useSubmittedDirty<T>(
   return {
     dirty: submitted === undefined ? edited : snapshot !== submitted,
     submit: (value: T = draft) => setSubmitted(JSON.stringify(value)),
-  };
-}
-
-export interface DismissalGuardOptions {
-  dirty?: boolean;
-  busy?: boolean;
-  onClose: () => void | Promise<void>;
-  onCancel?: () => void | boolean | Promise<void | boolean>;
-  onLateComplete?: (outcome: { closed: boolean }) => void;
-}
-
-export interface DismissalGuard {
-  status: DismissalStatus;
-  cancellable: boolean;
-  keepAfterWork: boolean;
-  requestClose: (options?: { explicit?: boolean }) => boolean;
-  confirmDiscard: () => void;
-  keepOpen: () => void;
-  stopAndClose: () => Promise<void>;
-}
-
-/**
- * Intercepts closing when a dialog or workspace has unsaved edits or running work.
- * Explicit Close/Cancel buttons close dirty layers immediately but still guard busy work.
- */
-export function useDismissalGuard({
-  dirty = false,
-  busy = false,
-  onClose,
-  onCancel,
-  onLateComplete,
-}: DismissalGuardOptions): DismissalGuard {
-  const [status, setStatus] = useState<DismissalStatus>("none");
-  const [keepAfterWork, setKeepAfterWork] = useState(false);
-
-  const prevBusy = useRef(busy);
-  const statusRef = useRef(status);
-  statusRef.current = status;
-  const keepAfterWorkRef = useRef(keepAfterWork);
-  keepAfterWorkRef.current = keepAfterWork;
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-  const onCancelRef = useRef(onCancel);
-  onCancelRef.current = onCancel;
-  const onLateCompleteRef = useRef(onLateComplete);
-  onLateCompleteRef.current = onLateComplete;
-
-  useEffect(() => {
-    if (!dirty && status === "discard") {
-      setStatus("none");
-    }
-  }, [dirty, status]);
-
-  useEffect(() => {
-    const wasBusy = prevBusy.current;
-    prevBusy.current = busy;
-
-    if (!wasBusy && busy) {
-      setKeepAfterWork(false);
-      return;
-    }
-
-    if (wasBusy && !busy) {
-      if (statusRef.current === "running") {
-        setStatus("none");
-        setKeepAfterWork(false);
-        void onCloseRef.current();
-        onLateCompleteRef.current?.({ closed: true });
-      } else if (keepAfterWorkRef.current) {
-        setKeepAfterWork(false);
-        onLateCompleteRef.current?.({ closed: false });
-      }
-    }
-  }, [busy]);
-
-  const requestClose = useCallback(
-    ({ explicit = false }: { explicit?: boolean } = {}) => {
-      if (busy) {
-        setStatus("running");
-        return false;
-      }
-      if (dirty && !explicit) {
-        setStatus("discard");
-        return false;
-      }
-      setStatus("none");
-      void onCloseRef.current();
-      return true;
-    },
-    [busy, dirty],
-  );
-
-  const confirmDiscard = useCallback(() => {
-    setStatus("none");
-    void onCloseRef.current();
-  }, []);
-
-  const keepOpen = useCallback(() => {
-    if (statusRef.current === "running") {
-      setKeepAfterWork(true);
-    }
-    setStatus("none");
-  }, []);
-
-  const stopAndClose = useCallback(async () => {
-    const cancel = onCancelRef.current;
-    if (!cancel) return;
-    setStatus("none");
-    setKeepAfterWork(false);
-    const result = await cancel();
-    if (result === false) return;
-    await onCloseRef.current();
-  }, []);
-
-  return {
-    status,
-    cancellable: Boolean(onCancel),
-    keepAfterWork,
-    requestClose,
-    confirmDiscard,
-    keepOpen,
-    stopAndClose,
   };
 }
 

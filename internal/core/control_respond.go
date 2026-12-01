@@ -249,6 +249,27 @@ func respondOwnedInteraction(ctx context.Context, receipt, args, pending object,
 	return value, nil
 }
 
+func readThreadPending(ctx context.Context, s *service, thread string) ([]object, error) {
+	binding, err := codexDesktopBinding(thread)
+	if err != nil {
+		return nil, err
+	}
+	if binding["transport"] == "local-daemon" {
+		observation, err := readCodexObservation(ctx, s, thread, nil, false, false)
+		pending, _ := observation["pending"].([]object)
+		return pending, err
+	}
+	_, err = readCodexMetadata(ctx, s, thread)
+	return s.events.pendingInteractions(), err
+}
+
+func authorizeNativeInteraction(ctx context.Context, request object) error {
+	if err := notificationRoutingObserve("codex", text(request["params"], "threadId"), request); err != nil {
+		return err
+	}
+	return issueRespondToken(text(currentOrigin(ctx), "sourceId"), request)
+}
+
 func init() {
 	nativeEventObserved = append(nativeEventObserved, func(events *nativeEvents, _ string, method string, params any, _ string) {
 		if events.durable || method != "turn/completed" {
@@ -265,24 +286,5 @@ func init() {
 			}
 		}
 	})
-	readThreadPending = func(ctx context.Context, s *service, thread string) ([]object, error) {
-		binding, err := codexDesktopBinding(thread)
-		if err != nil {
-			return nil, err
-		}
-		if binding["transport"] == "local-daemon" {
-			observation, err := readCodexObservation(ctx, s, thread, nil, false, false)
-			pending, _ := observation["pending"].([]object)
-			return pending, err
-		}
-		_, err = readCodexMetadata(ctx, s, thread)
-		return s.events.pendingInteractions(), err
-	}
-	authorizeNativeInteraction = func(ctx context.Context, request object) error {
-		if err := notificationRoutingObserve("codex", text(request["params"], "threadId"), request); err != nil {
-			return err
-		}
-		return issueRespondToken(text(currentOrigin(ctx), "sourceId"), request)
-	}
 	registerOperation("codex_respond", codexWriteOperation("respond", respondCodexMutation), nil)
 }

@@ -168,8 +168,3 @@ func addTaskSummaryContinuation(value object) error {
 	}
 	return nil
 }
-
-func init() {
-	controlSummaryRequested = wantsTaskSummary
-	projectControlSummary = summarizeTaskResult
-}

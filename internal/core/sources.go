@@ -938,8 +938,6 @@ func sourceAuthorityOperation(op string, body object) (any, error) {
 	return nil, errors.New("FRONT_DOOR_AUTHORITY_OPERATION: Use a matching front-door protocol.")
 }
 
-var manageSourceOAuth func(context.Context, *gatewayOwner, string, string, object) (any, error)
-
 func gatewaySourceManagement(ctx context.Context, g *gatewayOwner, method, id, action string, body object) (any, error) {
 	call := func(op string, value object) (any, error) { return requestSourceAuthority(ctx, g.bridge, op, value) }
 	raw, err := call("get", object{"id": id})
@@ -996,6 +994,43 @@ func gatewaySourceManagement(ctx context.Context, g *gatewayOwner, method, id, a
 	return nil, errors.New("UNKNOWN_ROUTE")
 }
 
+func localSourceOrigin(ctx context.Context) (requestSource, error) { return sourceOrigin(ctx, false) }
+
+func panelControlSource(ctx context.Context) (requestSource, error) { return sourceOrigin(ctx, true) }
+
+func resolveAuthenticatedMCP(_ context.Context, _ *service, ingress, id string) (requestSource, error) {
+	source, err := readSourceAuthority(id)
+	if err != nil {
+		return requestSource{}, err
+	}
+	entry, err := sourceIngressRecord(ingress)
+	if err != nil {
+		return requestSource{}, err
+	}
+	return requestSource{profile: source, policy: entry["toolPolicy"]}, nil
+}
+
+func validateMCPCredential(_ context.Context, ingress, id string, credential any) error {
+	source, err := readSourceAuthority(id)
+	if err != nil {
+		return err
+	}
+	return checkSourceAnchor(source, ingress, credential)
+}
+
+func managementSourceProjection(value object) {
+	if source, err := listSourceAuthority(); err == nil {
+		decorateSourceLabels(value, source)
+	}
+	if accounts, err := readAccounts(); err == nil {
+		decorateAccountLabels(value, accounts)
+	}
+}
+
+func decorateControlSource(_ context.Context, value object) {
+	managementSourceProjection(value)
+}
+
 func init() {
 	registerIndexPreparation(10, migrateLegacySourceHistory)
 	registerIndexPreparation(30, completeLegacySourceMigration)
@@ -1013,38 +1048,6 @@ func init() {
 	for _, op := range []string{"get", "control_sources", "ensure_ingress", "begin_switch", "cancel_switch", "disconnect", "update", "pending", "connect", "connection_state",
 		"remove_connection", "revoke_grants", "candidates", "validate_claim", "for_grant", "grant_active", "active_grants", "ingress_retired"} {
 		registerSourceAuthority(op, func(_ context.Context, body object) (any, error) { return sourceAuthorityOperation(op, body) })
-	}
-	localSourceOrigin = func(ctx context.Context) (requestSource, error) { return sourceOrigin(ctx, false) }
-	panelControlSource = func(ctx context.Context) (requestSource, error) { return sourceOrigin(ctx, true) }
-	authenticateIngressPrincipal = authenticatedSourceRequest
-	resolveAuthenticatedMCP = func(_ context.Context, _ *service, ingress, id string) (requestSource, error) {
-		source, err := readSourceAuthority(id)
-		if err != nil {
-			return requestSource{}, err
-		}
-		entry, err := sourceIngressRecord(ingress)
-		if err != nil {
-			return requestSource{}, err
-		}
-		return requestSource{profile: source, policy: entry["toolPolicy"]}, nil
-	}
-	validateMCPCredential = func(_ context.Context, ingress, id string, credential any) error {
-		source, err := readSourceAuthority(id)
-		if err != nil {
-			return err
-		}
-		return checkSourceAnchor(source, ingress, credential)
-	}
-	managementSourceProjection = func(value object) {
-		if source, err := listSourceAuthority(); err == nil {
-			decorateSourceLabels(value, source)
-		}
-		if accounts, err := readAccounts(); err == nil {
-			decorateAccountLabels(value, accounts)
-		}
-	}
-	decorateControlSource = func(_ context.Context, value object) {
-		managementSourceProjection(value)
 	}
 
 	registerRoute(http.MethodGet, "source", func(context.Context, *service, object, []string) (any, error) {
@@ -1723,12 +1726,7 @@ func revokedCoordinationSources() ([]string, error) {
 	return result, nil
 }
 
-var sourceDispatchRecords func(string) ([]any, error)
-
 func taskSourceOrigin(thread string, turn *string) any {
-	if sourceDispatchRecords == nil {
-		return nil
-	}
 	rows, err := sourceDispatchRecords(thread)
 	if err != nil {
 		return nil

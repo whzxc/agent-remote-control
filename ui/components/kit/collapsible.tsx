@@ -4,8 +4,6 @@ import { stateClass } from "./utils";
 
 export const Collapsible: typeof CollapsiblePrimitive.Root =
   CollapsiblePrimitive.Root;
-export const CollapsibleTrigger: typeof CollapsiblePrimitive.Trigger =
-  CollapsiblePrimitive.Trigger;
 
 export function CollapsiblePanel({
   className,

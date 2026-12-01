@@ -15,7 +15,6 @@ import (
 
 var claudeRoutesWriter sync.Mutex
 var claudeRouteMigration sync.Mutex
-var normalizeClaudeNotificationTarget func(string) (string, error)
 
 func claudeRoutePath() (string, error) {
 	claudeRouteMigration.Lock()
@@ -74,7 +73,7 @@ func legacyClaudeNotificationAccount(target string) (string, error) {
 }
 
 func bindClaudeNotificationRoute(target, account string, replace bool) (object, error) {
-	target, err := normalizeClaudeNotificationTarget(target)
+	target, err := notificationSessionID(target)
 	if err != nil {
 		return nil, err
 	}
@@ -172,29 +171,21 @@ func claudeNotificationIdentity(ctx context.Context, profile string) (object, er
 		"identityKey": account["identityKey"], "orgId": facts["orgId"]}, nil
 }
 
-func init() {
-	normalizeClaudeNotificationTarget = notificationSessionID
-	notificationClaudeProfile = accountClaudeProfile
-	notificationClaudeCandidates = func(ctx context.Context, target string) ([]any, error) {
-		profiles, err := claudeVisibilityCandidates(ctx, target)
-		candidates := make([]any, len(profiles))
-		for i, profile := range profiles {
-			candidates[i] = profile
-		}
-		return candidates, err
+func notificationClaudeCandidates(ctx context.Context, target string) ([]any, error) {
+	profiles, err := claudeVisibilityCandidates(ctx, target)
+	candidates := make([]any, len(profiles))
+	for i, profile := range profiles {
+		candidates[i] = profile
 	}
-	notificationClaudeLegacyRoute = func(target string) (string, error) {
-		routes, err := claudeNotificationRoutes()
-		return routes[target], err
-	}
-	notificationLegacyVerifiedAccount = legacyClaudeNotificationAccount
-	notificationClaudeIdentity = claudeNotificationIdentity
-	notificationClaudeIdentityStatus = claudeAccountIdentity
-	notificationConfirmIdentity = confirmControlSourceAccount
-	notificationSourceRows = liveSourceAccounts
-	notificationClaudeRun = runClaudeNotification
-	notificationAccountBind = func(_ context.Context, target, profile string) error {
-		_, err := bindClaudeNotificationRoute(target, profile, false)
-		return err
-	}
+	return candidates, err
+}
+
+func notificationClaudeLegacyRoute(target string) (string, error) {
+	routes, err := claudeNotificationRoutes()
+	return routes[target], err
+}
+
+func notificationAccountBind(_ context.Context, target, profile string) error {
+	_, err := bindClaudeNotificationRoute(target, profile, false)
+	return err
 }

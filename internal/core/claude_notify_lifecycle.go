@@ -1,9 +1,5 @@
 package core
 
-// A owns the native turn evidence state machine. This adapter carries its
-// serialized checkpoint and outcome without inferring completion from liveness.
-var mergeNotificationLifecycle func(agent, task, turn string, previous any, observation object) (checkpoint any, state, reason string, conflict any)
-
 func notificationAgent(binding object) string {
 	if agent := text(binding, "agent"); agent != "" {
 		return agent

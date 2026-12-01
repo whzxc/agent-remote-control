@@ -30,13 +30,8 @@ type nativeCodexState struct {
 	desktopSettled sync.Map
 }
 
-var readNativeDispatchHistory func(string) ([]object, error)
 var fixtureNativeCodexInputs func() (binary, home string, err error)
 var fixtureUsesDesktop func() bool
-var desktopNativeRequest func(context.Context, *service, string, any, time.Duration) (any, error)
-var desktopWriterOwner func(context.Context, *service, string) (string, error)
-var observeNativeCodexOwnership func(context.Context, string, object) (object, error)
-var nativeCommandEnvironment func(context.Context, object)
 
 func codexInputs() (binary, home string, err error) {
 	if fixtureNativeCodexInputs != nil {
@@ -47,8 +42,8 @@ func codexInputs() (binary, home string, err error) {
 		return "", "", err
 	}
 	// Prefer Codex Desktop's bundled binary on desktop platforms, then fall back to an installed Codex CLI.
-	if findDesktopCodexBinary != nil && operatingSystem != "linux" {
-		binary = findDesktopCodexBinary()
+	if operatingSystem != "linux" {
+		binary = desktopCodexBinary()
 	}
 	if binary == "" {
 		binary = discoverAgentExecutable("codex")
@@ -58,8 +53,6 @@ func codexInputs() (binary, home string, err error) {
 	}
 	return binary, home, nil
 }
-
-var findDesktopCodexBinary func() string
 
 func (s *service) codexUtility(ctx context.Context) (*rpcConnection, error) {
 	state := &s.codex
@@ -233,14 +226,12 @@ func (s *service) nativeWriterOwnership(ctx context.Context, home, thread string
 			return result
 		}
 	}
-	if desktopWriterOwner != nil {
-		wait, cancel := context.WithTimeout(ctx, 1800*time.Millisecond)
-		client, err := desktopWriterOwner(wait, s, thread)
-		cancel()
-		if err == nil {
-			result["owner"], result["clientId"] = "desktop", client
-			return result
-		}
+	wait, cancel := context.WithTimeout(ctx, 1800*time.Millisecond)
+	client, err := desktopWriterOwner(wait, s, thread)
+	cancel()
+	if err == nil {
+		result["owner"], result["clientId"] = "desktop", client
+		return result
 	}
 	result["owner"], result["reason"] = "external", "native-writer-held-without-desktop-follower-owner"
 	return result
@@ -284,7 +275,7 @@ func requestCodexNative(ctx context.Context, service *service, method string, ar
 	if method == "fs/fetchFile" || method == "fs/writeFile" && nativeTransferOptions(obj(args)) {
 		return transferBinaryFile(ctx, method, obj(args))
 	}
-	if method == "command/exec" && nativeCommandEnvironment != nil {
+	if method == "command/exec" {
 		params := maps.Clone(obj(args))
 		nativeCommandEnvironment(ctx, params)
 		args = params
@@ -370,7 +361,7 @@ func requestCodexNative(ctx context.Context, service *service, method string, ar
 	useUtility := directFixture || read && externallyHeld || codexBackground(thread) && !desktopHeld
 	switch {
 	case !useUtility && (read || mutation || method == "thread/start" || method == "thread/resume"):
-		return desktopNativeRequest(ctx, service, method, args, timeout)
+		return requestDesktopCodex(ctx, service, method, args, timeout)
 	case !useUtility && (strings.HasPrefix(method, "thread/") || strings.HasPrefix(method, "turn/")) &&
 		method != "thread/list" && method != "thread/loaded/list":
 		return nil, errors.New("DESKTOP_METHOD_UNSUPPORTED: " + method)
@@ -393,14 +384,14 @@ func requestCodexNative(ctx context.Context, service *service, method string, ar
 		value, err = connection.call(ctx, method, args, timeout)
 	}
 	if thread != "" && nativeWriterRejected(err) {
-		if mutation && !directFixture && returned == nil && desktopNativeRequest != nil {
+		if mutation && !directFixture && returned == nil {
 			owner := service.nativeWriterOwnership(ctx, home, thread)
 			if owner["owner"] == "desktop" && owner["clientId"] != nil {
 				if _, issue := observeNotificationOwnership(thread, owner); issue != nil {
 					return nil, issue
 				}
 				// Codex explicitly rejected admission, so the original mutation can follow the confirmed owner once.
-				return desktopNativeRequest(ctx, service, method, args, timeout)
+				return requestDesktopCodex(ctx, service, method, args, timeout)
 			}
 		}
 		return nil, writerFailure(ctx, service, home, thread, err)
@@ -450,14 +441,12 @@ func nativeCodexOwner(ctx context.Context, request operationRequest) (any, error
 	}
 	thread := text(request.args, "threadId")
 	owner := request.service.nativeWriterOwnership(ctx, home, thread)
-	if observeNativeCodexOwnership != nil {
-		history, err := observeNativeCodexOwnership(ctx, thread, owner)
-		if err != nil {
-			return nil, err
-		}
-		for _, key := range []string{"currentOwner", "history", "observedAt"} {
-			owner[key] = history[key]
-		}
+	history, err := observeNotificationOwnership(thread, owner)
+	if err != nil {
+		return nil, err
+	}
+	for _, key := range []string{"currentOwner", "history", "observedAt"} {
+		owner[key] = history[key]
 	}
 	if handback, err := desktopHandbackObservation(thread); err != nil {
 		return nil, err
@@ -475,29 +464,32 @@ func nativeCodexOwner(ctx context.Context, request operationRequest) (any, error
 	return owner, nil
 }
 
+func nativeSchemaBinary(_ context.Context, _ *service) (string, error) {
+	binary, _, err := codexInputs()
+	return binary, err
+}
+
+func permissionAccountRead(ctx context.Context, s *service) (object, error) {
+	value, err := requestCodexNative(ctx, s, "account/read", object{"refreshToken": false}, 5*time.Second)
+	return obj(value), err
+}
+
+func permissionCommand(ctx context.Context, s *service, args object) (object, error) {
+	value, err := requestCodexNative(ctx, s, "command/exec", args, 5*time.Second)
+	return obj(value), err
+}
+
+func permissionCodexInstalled() bool {
+	if fixtureNativeCodexInputs != nil {
+		return false
+	}
+	if operatingSystem == "linux" {
+		return discoverAgentExecutable("codex") != ""
+	}
+	return desktopCodexBinary() != ""
+}
+
 func init() {
-	nativeControlRequest = requestCodexNative
-	nativeSchemaBinary = func(_ context.Context, _ *service) (string, error) {
-		binary, _, err := codexInputs()
-		return binary, err
-	}
-	permissionAccountRead = func(ctx context.Context, s *service) (object, error) {
-		value, err := requestCodexNative(ctx, s, "account/read", object{"refreshToken": false}, 5*time.Second)
-		return obj(value), err
-	}
-	permissionCommand = func(ctx context.Context, s *service, args object) (object, error) {
-		value, err := requestCodexNative(ctx, s, "command/exec", args, 5*time.Second)
-		return obj(value), err
-	}
-	permissionCodexInstalled = func() bool {
-		if fixtureNativeCodexInputs != nil {
-			return false
-		}
-		if operatingSystem == "linux" {
-			return discoverAgentExecutable("codex") != ""
-		}
-		return findDesktopCodexBinary != nil && findDesktopCodexBinary() != ""
-	}
 	registerOperation("codex_owner", nativeCodexOwner, nil)
 	registerOperation("codex_capabilities", func(ctx context.Context, r operationRequest) (any, error) {
 		settings, err := notificationSettings()

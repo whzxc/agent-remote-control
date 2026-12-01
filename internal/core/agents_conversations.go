@@ -46,7 +46,7 @@ func listNativeAgentStates(agent string, includeArchived bool) ([]object, error)
 }
 
 func nativeAgentReadAllowed(ctx context.Context, agent, task string) bool {
-	return ctx.Value(&peerControlKey) == nil || peerCanReadTask != nil && peerCanReadTask(ctx, agent, task)
+	return ctx.Value(&peerControlKey) == nil || peerCanReadTask(ctx, agent, task)
 }
 
 func readNativeAgentOperation(ctx context.Context, r operationRequest) (any, error) {
@@ -491,7 +491,6 @@ func init() {
 	registerOperation("task_panel_control", nativeTaskPanel, nil)
 	registerOperation("task_bubble", nativeTaskBubble, nil)
 	registerOperation("task_mark_read", nativeTaskBubble, nil)
-	readContextTask = nativeAgentContext
 	registerRoute(http.MethodPost, "agents/conversations", func(ctx context.Context, s *service, body object, _ []string) (any, error) {
 		return listNativeConversations(ctx, s, body)
 	})

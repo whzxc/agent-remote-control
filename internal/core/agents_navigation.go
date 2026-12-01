@@ -84,15 +84,16 @@ func openNativeClaudeLogin(ctx context.Context) (any, error) {
 	return object{"opened": true, "target": "terminal"}, nil
 }
 
+func setupReadNotification(thread, turn string) (any, error) {
+	return readNotification(context.Background(), thread, turn, "")
+}
+
+func setupOpenClaudeLogin(ctx context.Context, _ *service) error {
+	_, err := openNativeClaudeLogin(ctx)
+	return err
+}
+
 func init() {
-	setupCodexNavigation = func(task string) any { return nativeAgentNavigation("codex", task) }
-	setupReadNotification = func(thread, turn string) (any, error) {
-		return readNotification(context.Background(), thread, turn, "")
-	}
-	setupOpenClaudeLogin = func(ctx context.Context, _ *service) error {
-		_, err := openNativeClaudeLogin(ctx)
-		return err
-	}
 	registerRoute(http.MethodPost, "tasks/open", func(ctx context.Context, s *service, body object, _ []string) (any, error) {
 		return openNativeAgentTask(ctx, s, body)
 	})

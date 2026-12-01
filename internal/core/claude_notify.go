@@ -13,8 +13,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/google/uuid"
 	"sync"
+
+	"github.com/google/uuid"
 )
 
 var notifySettingsLock sync.Mutex
@@ -832,20 +833,12 @@ func notificationPushAvailable(value any) bool {
 		return false
 	}
 	settings, err := notificationSettings()
-	if err != nil || settings["notificationsEnabled"] == false || notificationTransportAvailable == nil || !notificationTransportAvailable(channel) {
+	if err != nil || settings["notificationsEnabled"] == false || !notificationTransportAvailable(channel) {
 		return false
 	}
 	state, err := readNotificationState()
 	return err == nil && findNotificationTarget(state, text(value, "sourceId"), channel, target)["breaker"] != true
 }
-
-func init() { controlPushAvailable = notificationPushAvailable }
-
-// D runs the selected Claude profile. A sends through the local Antigravity API.
-var notificationClaudeRun func(context.Context, string, []string) ([]byte, error)
-var notificationAntigravitySend func(context.Context, string, string) error
-var notificationAccountBind func(context.Context, string, string) error
-var notificationTransportAvailable func(string) bool
 
 func notificationSessionNotFound(message string) bool {
 	return strings.Contains(strings.ToLower(message), "session not found") || strings.Contains(message, "CLAUDE_SESSION_NOT_FOUND")
@@ -862,7 +855,7 @@ func deliverNotificationSession(ctx context.Context, channel, profile, target, b
 	if channel == "antigravity-session" {
 		return notificationAntigravitySend(ctx, target, body)
 	}
-	output, err := notificationClaudeRun(ctx, profile, notificationClaudeArguments(target, body))
+	output, err := runClaudeNotification(ctx, profile, notificationClaudeArguments(target, body))
 	if err != nil {
 		if notificationSessionNotFound(err.Error()) || notificationSessionNotFound(string(output)) {
 			return errors.New("CLAUDE_SESSION_NOT_FOUND: Session not found")
@@ -902,7 +895,7 @@ func deliverAccountNotification(ctx context.Context, args object) (object, error
 	if err := notificationAccountBind(ctx, target, accountID); err != nil {
 		return nil, err
 	}
-	if err := notificationSessionSend(ctx, notificationTargetChannel(target), accountID, target, body); err != nil {
+	if err := deliverNotificationSession(ctx, notificationTargetChannel(target), accountID, target, body); err != nil {
 		return nil, err
 	}
 	return object{"accountId": accountID, "target": target, "deliveryStatus": "delivered",
@@ -1157,10 +1150,10 @@ func projectNotificationControlResult(ctx context.Context, r operationRequest, v
 				observed["finalResponse"] = value["output"]
 			}
 			if b, err := readNotificationBinding(task, id); err == nil && b != nil && b["sourceId"] == source && observed != nil {
-				if observeNotificationTurn != nil && strings.HasPrefix(r.name, "codex_") &&
+				if strings.HasPrefix(r.name, "codex_") &&
 					(observed["recordedStatus"] == nil || observed["state"] == nil || observed["reason"] == "inconsistent-native-state" || observed["recordedStatus"] == "interrupted") {
 					limited, cancel := context.WithTimeout(ctx, 10*time.Second)
-					fresh, err := observeNotificationTurn(limited, r.service, b)
+					fresh, err := nativeNotificationObserve(limited, r.service, b)
 					cancel()
 					if err == nil {
 						observed = fresh
@@ -1203,8 +1196,6 @@ func projectNotificationControlResult(ctx context.Context, r operationRequest, v
 }
 
 func init() {
-	notificationSessionSend = deliverNotificationSession
-	sendAccountNotification = deliverAccountNotification
 	decorateControlResult = append(decorateControlResult, projectNotificationControlResult)
 }
 
@@ -1392,9 +1383,6 @@ func (index *notificationIndex) diagnostics() object {
 }
 
 func syncNotificationConversation(source, target string, handshake bool) error {
-	if notificationSourceRows == nil || notificationNotifyConversation == nil {
-		return nil
-	}
 	state, err := readNotificationState()
 	if err != nil {
 		return err
@@ -1404,7 +1392,7 @@ func syncNotificationConversation(source, target string, handshake bool) error {
 	if reach["state"] != "verified" {
 		return nil
 	}
-	accounts, err := notificationSourceRows()
+	accounts, err := liveSourceAccounts()
 	if err != nil {
 		return err
 	}

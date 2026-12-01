@@ -9,10 +9,7 @@ import (
 	"time"
 )
 
-// The source owner resolves current credential evidence before the journal lock.
-var readCoordinationSource func(context.Context, object) (object, error)
 var coordinationEventProjections []func(coordinationEventInput) error
-var coordinationObserverCoverage func() any
 
 var coordinationJournalResident struct {
 	sync.Mutex
@@ -67,9 +64,6 @@ func emitCoordinationEvent(input coordinationEventInput) (object, error) {
 
 func coordinationReadAuthority(ctx context.Context, local bool) (coordinationReader, error) {
 	origin := currentOrigin(ctx)
-	if local && readCoordinationSource == nil && (origin["ingressId"] == "local-cli" || origin["sourceId"] == "local-cli") {
-		return coordinationReader{coordinationPrincipal{Type: "local-authority"}, hash([]byte(wire([]any{1, "local-cli", "local-cli", nil})))}, nil
-	}
 	source, err := readCoordinationSource(ctx, origin)
 	if err != nil {
 		return coordinationReader{}, err
@@ -109,11 +103,7 @@ func coordinationEventQuery(ctx context.Context, request operationRequest) (any,
 		}
 	}
 	if err == nil {
-		if coordinationObserverCoverage != nil {
-			obj(result["coverage"])["observers"] = coordinationObserverCoverage()
-		} else {
-			obj(result["coverage"])["observers"] = []any{}
-		}
+		obj(result["coverage"])["observers"] = coordinationCoverageSnapshot()
 		return result, nil
 	}
 	code, _, _ := strings.Cut(err.Error(), ":")
@@ -132,13 +122,9 @@ func coordinationDesktopRequest(op string, handler operationHandler) managementH
 		if _, _, _, err := managementResolve("coordination."+op, object{"body": body}); err != nil {
 			return nil, err
 		}
-		source := requestSource{local: true, origin: object{"authType": "local", "ingressId": "local-cli", "sourceId": "local-cli"}, policy: "all"}
-		if localSourceOrigin != nil {
-			resolved, err := localSourceOrigin(ctx)
-			if err != nil {
-				return nil, err
-			}
-			source = resolved
+		source, err := localSourceOrigin(ctx)
+		if err != nil {
+			return nil, err
 		}
 		ctx = withOrigin(ctx, source.origin)
 		value, err := handler(ctx, operationRequest{name: op, args: body, source: source, service: service})
@@ -165,6 +151,18 @@ func coordinationDesktopResources(context.Context, *service, object, []string) (
 	return object{"resources": resources, "observedAt": field(cached, "observedAt"), "coverage": "cached"}, nil
 }
 
+func readCoordinationSource(_ context.Context, origin object) (object, error) {
+	return readSourceAuthority(text(origin, "sourceId"))
+}
+
+func coordinationTaskOrigin(thread string) object { return obj(taskSourceOrigin(thread, nil)) }
+
+func taskTrackingDecorateSource(origin object) {
+	if sources, err := coordinationSourceAuthorities(); err == nil {
+		decorateSourceLabels(origin, sources)
+	}
+}
+
 func init() {
 	onAuthenticatedControl = append(onAuthenticatedControl, observeAuthenticatedCoordination)
 	registerOwnedErrorClassifier(coordinationErrorCode, func(code, message string, parsed object) object {
@@ -173,16 +171,6 @@ func init() {
 		}
 		return object{"code": code, "message": message}
 	})
-	readCoordinationSource = func(_ context.Context, origin object) (object, error) {
-		return readSourceAuthority(text(origin, "sourceId"))
-	}
-	coordinationRevokedSources = revokedCoordinationSources
-	coordinationTaskOrigin = func(thread string) object { return obj(taskSourceOrigin(thread, nil)) }
-	taskTrackingDecorateSource = func(origin object) {
-		if sources, err := coordinationSourceAuthorities(); err == nil {
-			decorateSourceLabels(origin, sources)
-		}
-	}
 	registerOperation("events", coordinationEventQuery, nil)
 	registerRoute("POST", "coordination/events", coordinationDesktopRequest("events", coordinationEventQuery))
 	registerRoute("GET", "coordination/resources", coordinationDesktopResources)

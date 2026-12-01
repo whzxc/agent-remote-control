@@ -343,5 +343,3 @@ func dispatchQualityHistory(rows []object, agent string, cutoff time.Time) objec
 		"historyUnknownRows": missingTime, "coverage": coverage(false, true, gap),
 		"interpretation": "Reported finding observations only. A pass is a review verdict; defect absence is unknown."}
 }
-
-func init() { authorizeReviewDefects = validateDispatchDefectClasses }

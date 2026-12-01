@@ -442,10 +442,6 @@ func runCodexHost(stdin io.Reader, stdout io.Writer) error {
 	return cleanup
 }
 
-func init() {
-	rpcDetachedHost = attachCodexHost
-	rpcDetachedRunning = func() bool { return codexHostRunning(primaryCodexProfile) }
-	rpcDesktopAttached = func(ctx context.Context) bool {
-		return codexDesktopAttached != nil && codexDesktopAttached(ctx)
-	}
+func rpcDesktopAttached(ctx context.Context) bool {
+	return codexDesktopAttached != nil && codexDesktopAttached(ctx)
 }

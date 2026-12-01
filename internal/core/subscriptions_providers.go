@@ -123,8 +123,6 @@ func requestSubscriptionJSON(ctx context.Context, client *http.Client, method, u
 	return value, nil
 }
 
-var launchSubscriptionAgent func(context.Context, string, []string) (*exec.Cmd, error)
-
 type subscriptionProcessOutput struct {
 	stdout, stderr []byte
 	success        bool
@@ -169,26 +167,18 @@ func executeSubscriptionProcess(ctx context.Context, cmd *exec.Cmd, owned bool) 
 }
 
 func nativeSubscriptionCLI(ctx context.Context, agent string, args ...string) (subscriptionProcessOutput, *subscriptionFailure) {
-	binary := findAccountAgent(agent)
+	binary := discoverAgentExecutable(agent)
 	if binary == "" {
 		return subscriptionProcessOutput{}, &subscriptionFailure{Code: "credentials-missing", Message: fmt.Sprintf("Install %s and sign in with its native CLI, then refresh usage.", agent)}
 	}
 	wait, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
-	var cmd *exec.Cmd
-	if launchSubscriptionAgent != nil {
-		var err error
-		cmd, err = launchSubscriptionAgent(wait, binary, args)
-		if err != nil {
-			return subscriptionProcessOutput{}, subscriptionError("request-failed")
-		}
-	} else {
-		cmd = nativeCommand(wait, binary, args...)
+	cmd, err := launchSubscriptionAgent(wait, binary, args)
+	if err != nil {
+		return subscriptionProcessOutput{}, subscriptionError("request-failed")
 	}
-	if applyAccountCommandProxy != nil {
-		if err := applyAccountCommandProxy(wait, cmd); err != nil {
-			return subscriptionProcessOutput{}, subscriptionError("network-error")
-		}
+	if err := applyNativeAgentProxy(wait, cmd); err != nil {
+		return subscriptionProcessOutput{}, subscriptionError("network-error")
 	}
 	dir := filepath.Join(os.TempDir(), "arc-quota-"+id())
 	if err := os.Mkdir(dir, 0o777); err != nil {

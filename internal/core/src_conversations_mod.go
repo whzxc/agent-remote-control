@@ -36,10 +36,6 @@ var srcState struct {
 }
 var srcMutations sync.Mutex
 
-var srcVerifiedTargets func([]string) ([]string, error)
-var srcVerifiedTarget func(source, target string) (bool, error)
-var srcInheritedTarget func(source, task string) (string, error)
-
 func (s srcConversationStore) wireValue() object {
 	return object{"containers": s.Containers, "conversations": s.Conversations, "bindings": s.Bindings}
 }
@@ -319,7 +315,7 @@ func captureSRCReference(ctx context.Context, s *service, args object) (object, 
 	}
 	accountID, source := text(account, "id"), text(origin, "sourceId")
 	var inherited string
-	if _, supplied := args["notify"]; !supplied && text(args, "threadId") != "" && srcInheritedTarget != nil {
+	if _, supplied := args["notify"]; !supplied && text(args, "threadId") != "" {
 		inherited, err = srcInheritedTarget(source, text(args, "threadId"))
 		if err != nil {
 			return nil, err
@@ -330,8 +326,8 @@ func captureSRCReference(ctx context.Context, s *service, args object) (object, 
 		target, supplied = inherited, true
 	}
 	var deterministic object
-	if supplied && srcVerifiedTarget != nil {
-		if verified, _ := srcVerifiedTarget(source, target); verified {
+	if supplied {
+		if verified, _ := verifiedNotificationConversationTarget(source, target); verified {
 			deterministic = srcNotifyReference(target)
 		}
 	}
@@ -457,22 +453,20 @@ func listSRCConversations(ctx context.Context, args object) (any, error) {
 		reference object
 	}
 	targets := []srcTarget{}
-	if srcVerifiedTargets != nil {
-		for _, account := range accounts {
-			sources := []string{}
-			for _, source := range arr(field(account, "sources")) {
-				if id, ok := source.(string); ok {
-					sources = append(sources, id)
-				}
+	for _, account := range accounts {
+		sources := []string{}
+		for _, source := range arr(field(account, "sources")) {
+			if id, ok := source.(string); ok {
+				sources = append(sources, id)
 			}
-			rows, err := srcVerifiedTargets(sources)
-			if err != nil {
-				return nil, err
-			}
-			for _, target := range rows {
-				if reference := srcNotifyReference(target); reference != nil {
-					targets = append(targets, srcTarget{text(account, "id"), reference})
-				}
+		}
+		rows, err := verifiedNotificationConversationTargets(sources)
+		if err != nil {
+			return nil, err
+		}
+		for _, target := range rows {
+			if reference := srcNotifyReference(target); reference != nil {
+				targets = append(targets, srcTarget{text(account, "id"), reference})
 			}
 		}
 	}
@@ -490,7 +484,7 @@ func listSRCConversations(ctx context.Context, args object) (any, error) {
 
 func bindSRCTask(args, account object) (object, error) {
 	task, agent, id := text(args, "taskId"), text(args, "agent"), text(account, "id")
-	records, err := readNativeDispatchHistory(task)
+	records, err := dispatchRecords(task)
 	if err != nil {
 		return nil, err
 	}
@@ -649,14 +643,15 @@ func srcConversationOperation(ctx context.Context, s *service, name string, args
 	return openSRCLogin(ctx, s, name, args, account)
 }
 
+func taskListSourceReference(agent, thread string) any {
+	result, _ := taskSRCReference(agent, thread)
+	return result
+}
+
 func init() {
 	registerOwnedErrorClassifier(srcErrorCode, func(code, message string, _ object) object {
 		return object{"code": code, "message": message, "retryable": false}
 	})
-	taskListSourceReference = func(agent, thread string) any {
-		result, _ := taskSRCReference(agent, thread)
-		return result
-	}
 	registerRoute(http.MethodPost, "src-conversations/observe", func(_ context.Context, _ *service, body object, _ []string) (any, error) {
 		return observeSRCContainers(body)
 	})

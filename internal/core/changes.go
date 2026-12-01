@@ -539,7 +539,4 @@ func nativeGitProgress(ctx context.Context, thread, turn string) object {
 
 func init() {
 	registerOperation("codex_changes", queryNativeChanges, nil)
-	coordinationRetainedBaselines = retainedNativeChangeBaselines
-	coordinationCaptureTerminalChanges = captureTerminalNativeChanges
-	notificationCompletionChanges = nativeNotificationChanges
 }

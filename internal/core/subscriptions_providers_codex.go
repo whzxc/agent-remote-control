@@ -66,7 +66,7 @@ func readCodexSubscription(ctx context.Context) (subscriptionReading, *subscript
 	if err != nil {
 		return subscriptionReading{}, &subscriptionFailure{Code: "request-failed", Message: err.Error()}
 	}
-	binary := findAccountAgent("codex")
+	binary := discoverAgentExecutable("codex")
 	if rpcFixtureArgs != nil {
 		binary = os.Getenv("ARC_FIXTURE_BINARY")
 	}

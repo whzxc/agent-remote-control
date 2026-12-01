@@ -378,23 +378,24 @@ func serveBrowserAsset(w http.ResponseWriter, assets fs.FS, public *url.URL, req
 	_, _ = w.Write(bytes)
 }
 
+func ingressBrowserHTTP(w http.ResponseWriter, req *http.Request, ingress *networkIngress, local string) {
+	ingress.mu.RLock()
+	publicURL, running := ingress.url, ingress.running
+	ingress.mu.RUnlock()
+	serveBrowser(w, req, browserIngress{
+		id: ingress.id, publicURL: publicURL, localHost: local, connected: running,
+		gateway: ingress.owner.bridge, assets: browserAssets,
+	})
+}
+
+func currentBrowserKeyDigest(context.Context) (string, error) {
+	if key, ok := browserKey(); ok {
+		return hash([]byte(key)), nil
+	}
+	return "", nil
+}
+
 func init() {
-	ingressBrowserHTTP = func(w http.ResponseWriter, req *http.Request, ingress *networkIngress, local string) {
-		ingress.mu.RLock()
-		publicURL, running := ingress.url, ingress.running
-		ingress.mu.RUnlock()
-		serveBrowser(w, req, browserIngress{
-			id: ingress.id, publicURL: publicURL, localHost: local, connected: running,
-			gateway: ingress.owner.bridge, assets: browserAssets,
-		})
-	}
-	currentBrowserKeyDigest = func(context.Context) (string, error) {
-		if key, ok := browserKey(); ok {
-			return hash([]byte(key)), nil
-		}
-		return "", nil
-	}
-	browserSnapshotComparison = compareBrowserStatus
 	registerRoute("GET", "browser/access", func(ctx context.Context, s *service, _ object, _ []string) (any, error) {
 		return browserAccess(ctx, s, false)
 	})

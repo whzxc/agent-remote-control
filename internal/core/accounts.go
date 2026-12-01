@@ -495,11 +495,6 @@ type accountManager struct {
 }
 
 var serviceAccounts sync.Map
-var accountNotificationSessions func(context.Context) ([]any, error)
-var accountCoordinationDelivery func(string) (any, error)
-var accountSubscriptionSnapshot func(*service) (any, error)
-var refreshAccountSubscription func(context.Context, *service, string) error
-var refreshAccountClaudeQuota func(context.Context, *service, string, bool) error
 
 func activeAccountManager(s *service) *accountManager {
 	if value, ok := serviceAccounts.Load(s); ok {
@@ -600,23 +595,12 @@ func (manager *accountManager) refreshAccounts(ctx context.Context) error {
 	return err
 }
 
-func accountsNotifications(ctx context.Context) ([]any, error) {
-	if accountNotificationSessions != nil {
-		return accountNotificationSessions(ctx)
-	}
-	_, err := os.Stat(filepath.Join(root(), "notifications/subscriptions/state.json"))
-	if !errors.Is(err, os.ErrNotExist) {
-		return nil, err
-	}
-	return []any{}, nil
-}
-
 func (manager *accountManager) query(ctx context.Context, args object) (object, error) {
 	routes, err := claudeNotificationRoutes()
 	if err != nil {
 		return nil, err
 	}
-	notifications, err := accountsNotifications(ctx)
+	notifications, err := notificationAccountSessions()
 	if err != nil {
 		return nil, err
 	}
@@ -891,7 +875,7 @@ func (manager *accountManager) operation(ctx context.Context, s *service, name s
 						return nil, err
 					}
 				}
-			} else if profile := find(accountProfiles(row), "agent", "claude"); profile != nil && refreshAccountClaudeQuota != nil {
+			} else if profile := find(accountProfiles(row), "agent", "claude"); profile != nil {
 				if err := refreshAccountClaudeQuota(ctx, s, text(profile, "profileId"), forceQuota); err != nil {
 					return nil, err
 				}
@@ -970,7 +954,7 @@ func accountNotificationAction(ctx context.Context, id string, input object, act
 				body["message"] = "ARC notification test"
 			}
 		}
-		result, err = sendAccountNotificationThroughOwner(ctx, body)
+		result, err = deliverAccountNotification(ctx, body)
 	}
 	if err != nil {
 		return nil, err

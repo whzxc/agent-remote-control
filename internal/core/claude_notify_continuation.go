@@ -98,16 +98,13 @@ func notificationContinuationEvidence(thread object, previous string, next objec
 	switch {
 	case valid && within && next["id"] == successor["turn_id"] && items != nil && config != nil:
 		result["reason"] = "native-continuation"
-		state := "unknown"
-		if mergeNotificationLifecycle != nil {
-			live := "unconfirmed"
-			if next["status"] == "inProgress" {
-				live = "running"
-			}
-			_, observed, _, _ := mergeNotificationLifecycle("codex", text(thread, "id"), text(next, "id"), nil,
-				object{"recordedStatus": next["status"], "state": live})
-			state = notificationContinuationState(observed)
+		live := "unconfirmed"
+		if next["status"] == "inProgress" {
+			live = "running"
 		}
+		_, observed, _, _ := nativeNotificationLifecycle("codex", text(thread, "id"), text(next, "id"), nil,
+			object{"recordedStatus": next["status"], "state": live})
+		state := notificationContinuationState(observed)
 		result["retry"] = object{"turnId": next["id"], "trigger": trigger, "startedAt": started, "configuration": config, "state": state}
 	case !valid:
 		result["excluded"], result["reason"] = true, "unknown-native-trigger"

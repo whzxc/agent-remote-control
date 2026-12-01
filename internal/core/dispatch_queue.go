@@ -506,7 +506,6 @@ func runCodexQueue(ctx context.Context, s *service) {
 func init() {
 	registerOperation("codex_queue", readCodexQueue, nil)
 	registerOperation("codex_queue_control", controlCodexQueue, nil)
-	taskListQueueCounts = nativeDispatchQueueCounts
 	registerServiceStartup(func(parent context.Context, s *service) error {
 		ctx, cancel := context.WithCancel(parent)
 		done := make(chan struct{})

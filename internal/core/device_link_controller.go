@@ -344,9 +344,6 @@ func (c *deviceController) admitForward(record deviceForwardRecord) (bool, error
 	return false, nil
 }
 
-var deviceNotificationBinding func(string, object) (any, error)
-var deviceAcknowledgeRead func(context.Context, string, string, string, object, any) error
-
 func (c *deviceController) forward(ctx context.Context, tool string, args object, callerRequest any, origin object) (object, error) {
 	member, err := c.member(text(args, "device"))
 	if err != nil {
@@ -361,8 +358,8 @@ func (c *deviceController) forward(ctx context.Context, tool string, args object
 		inner = object{}
 	}
 	var notification any
-	if tool == "act" && deviceNotificationBinding != nil {
-		notification, err = deviceNotificationBinding(op, inner)
+	if tool == "act" {
+		notification, err = deviceBindingArguments(op, inner)
 		if err != nil {
 			return nil, err
 		}
@@ -504,7 +501,7 @@ func (c *deviceController) forward(ctx context.Context, tool string, args object
 			return failure(err)
 		}
 	}
-	if !failed && deviceAcknowledgeRead != nil {
+	if !failed {
 		if err := deviceAcknowledgeRead(ctx, device, source, op, obj(args["args"]), value); err != nil {
 			return nil, err
 		}
@@ -535,6 +532,33 @@ func deviceQualifyActions(value any, device string) {
 	}
 }
 
+func remoteDeviceControl(ctx context.Context, s *service, source requestSource, tool string, args object, request any) (object, error) {
+	c, err := serviceDeviceController(s)
+	if err != nil {
+		return nil, err
+	}
+	return c.forward(ctx, tool, args, request, source.origin)
+}
+
+func deviceControllerTasks(ctx context.Context, s *service, body object) (any, error) {
+	c, err := serviceDeviceController(s)
+	if err != nil {
+		return nil, err
+	}
+	source, err := panelControlSource(ctx)
+	if err != nil {
+		return nil, err
+	}
+	device := text(body, "device")
+	response, err := c.forward(ctx, "query", object{"device": device, "op": "task_activity", "args": object{}}, nil, source.origin)
+	if err != nil {
+		return nil, err
+	}
+	return readDeviceManagementResult(response, func(args object) (any, error) {
+		return c.forward(ctx, "query", object{"device": device, "op": "control_output", "args": args}, nil, source.origin)
+	})
+}
+
 func init() {
 	registerServiceStartup(startDeviceController)
 	registerOperationProjection("dispatch_policy", func(_ context.Context, request operationRequest, result object) error {
@@ -548,13 +572,6 @@ func init() {
 		result["devices"] = controller.list(request.args["all"] == true)["devices"]
 		return nil
 	})
-	remoteDeviceControl = func(ctx context.Context, s *service, source requestSource, tool string, args object, request any) (object, error) {
-		c, err := serviceDeviceController(s)
-		if err != nil {
-			return nil, err
-		}
-		return c.forward(ctx, tool, args, request, source.origin)
-	}
 	registerOperation("devices", func(_ context.Context, r operationRequest) (any, error) {
 		c, err := serviceDeviceController(r.service)
 		if err != nil {
@@ -563,24 +580,6 @@ func init() {
 		return c.list(r.args["all"] == true), nil
 	}, deviceOpAvailable)
 	registerOperation("device", func(context.Context, operationRequest) (any, error) { return nil, errors.New(deviceUnavailableMessage) }, deviceOpAvailable)
-	deviceControllerTasks = func(ctx context.Context, s *service, body object) (any, error) {
-		c, err := serviceDeviceController(s)
-		if err != nil {
-			return nil, err
-		}
-		source, err := panelControlSource(ctx)
-		if err != nil {
-			return nil, err
-		}
-		device := text(body, "device")
-		response, err := c.forward(ctx, "query", object{"device": device, "op": "task_activity", "args": object{}}, nil, source.origin)
-		if err != nil {
-			return nil, err
-		}
-		return readDeviceManagementResult(response, func(args object) (any, error) {
-			return c.forward(ctx, "query", object{"device": device, "op": "control_output", "args": args}, nil, source.origin)
-		})
-	}
 }
 
 func deviceOpAvailable(source requestSource) bool {

@@ -13,11 +13,6 @@ import (
 	"time"
 )
 
-// The transport routes to the authoritative writer or native persisted reader in A.
-var nativeControlRequest func(context.Context, *service, string, any, time.Duration) (any, error)
-var prepareControlMutation func(context.Context, operationRequest, object) error
-var decideControlReceipt func(context.Context, operationRequest) (any, error)
-
 type controlJobs struct {
 	sync.Mutex
 	lifetime context.Context
@@ -107,11 +102,9 @@ func runControlMutation(ctx context.Context, request operationRequest, name stri
 	row := object{"origin": currentOrigin(ctx), "requestId": key, "backendSession": session, "digest": digest, "operation": name,
 		"arguments": args, "state": "reserved", "createdAt": at, "updatedAt": at}
 	attachDispatchCaller(ctx, row)
-	if prepareControlMutation != nil {
-		if err := prepareControlMutation(ctx, request, row); err != nil {
-			unlock()
-			return nil, err
-		}
+	if err := prepareCodexMutation(ctx, request, row); err != nil {
+		unlock()
+		return nil, err
 	}
 	lifetime := request.service.jobs.begin()
 	if lifetime == nil {
@@ -213,7 +206,7 @@ func controlNativeDomain(ctx context.Context, request operationRequest) (any, er
 		params = object{}
 	}
 	if mapping[1] == true {
-		return nativeControlRequest(ctx, request.service, method, params, time.Duration(min(uintOr(args["timeoutMs"], 60000), 86400000))*time.Millisecond)
+		return requestCodexNative(ctx, request.service, method, params, time.Duration(min(uintOr(args["timeoutMs"], 60000), 86400000))*time.Millisecond)
 	}
 	nativeArgs := object{"method": method, "params": params, "requestId": args["requestId"],
 		"timeoutMs": uintOr(args["timeoutMs"], 86400000), "waitMs": uintOr(args["waitMs"], 25000)}
@@ -327,13 +320,13 @@ func init() {
 		registerOperationFallback(name, controlNativeDomain)
 	}
 	registerOperation("codex_query", func(ctx context.Context, r operationRequest) (any, error) {
-		return nativeControlRequest(ctx, r.service, text(r.args, "method"), r.args["params"], time.Minute)
+		return requestCodexNative(ctx, r.service, text(r.args, "method"), r.args["params"], time.Minute)
 	}, nil)
 	registerOperation("codex_call", func(ctx context.Context, r operationRequest) (any, error) {
 		return controlNativeWrite(ctx, r, r.args)
 	}, nil)
 	registerOperation("file_search", func(ctx context.Context, r operationRequest) (any, error) {
-		return nativeControlRequest(ctx, r.service, "fuzzyFileSearch", r.args, time.Minute)
+		return requestCodexNative(ctx, r.service, "fuzzyFileSearch", r.args, time.Minute)
 	}, nil)
 }
 
@@ -430,9 +423,6 @@ func configuredTurn(args object, cwd string) (object, error) {
 	}
 	return params, nil
 }
-
-var readThreadPending func(context.Context, *service, string) ([]object, error)
-var authorizeNativeInteraction func(context.Context, object) error
 
 func pendingControlInteractions(ctx context.Context, r operationRequest) (any, error) {
 	thread := text(r.args, "threadId")
