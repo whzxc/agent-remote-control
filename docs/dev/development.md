@@ -28,16 +28,13 @@ npm run dev:ui
 
 ```sh
 npm run check
-npm run check:go-format
 npm run check:native
-npm test
-npm run test:extended
 npm run build
 ```
 
 `build` compiles Vite and embeds its browser entry point and assets in the CGO-free Go Core. The standalone executable is `dist/native/arc` or `dist/native/arc.exe`. Use `-- --target=GOOS/GOARCH` for a cross build. `desktop:prepare` stages the Vite output in `dist/ui` and prepares the Go embed inputs. `check:native` and `desktop:check` run Go formatting and vet across the platform-selected packages with the default and `arcfixture` tag sets.
 
-`check` validates React and TypeScript. `npm test` runs the daily Node tests and policy checks within 30 seconds. `test:extended` adds both Go tag sets and native integration tests against standalone Core and the tagged contract fixture. See [Testing](testing.md) for a targeted native test command and [Acceptance](acceptance.md) for fixture coverage.
+`check` runs the static checks listed in [Verification](verification.md). See [Acceptance](acceptance.md) for fixture coverage.
 
 Go uses its shared compiler and module caches. `npm run cache:prune` reports the effective build-cache path and its size against the 30 GiB budget. Run it with `-- --apply` while other Go builds are idle to clear an over-budget build and test cache using `go clean`. Module downloads and packaged artifacts have their own lifecycles.
 
