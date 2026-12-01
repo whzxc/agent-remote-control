@@ -46,7 +46,8 @@ export const aurora = 'border-transparent [background:linear-gradient(var(--surf
 
 export function TaskCardHeader({ task, heading = false, attention = false, metaAction }: { task: TaskSnapshotData; heading?: boolean; attention?: boolean; metaAction?: ReactNode }) {
   const timing = task.elapsed ?? task.lastSeen;
-  const hasMeta = Boolean(task.dispatch || task.project || task.turns !== undefined || metaAction);
+  const showTurnCount = !heading && task.turns !== undefined;
+  const hasMeta = Boolean(task.dispatch || task.project || showTurnCount || metaAction);
   const hasPills = Boolean(task.dispatch || task.project || metaAction);
   const title = 'block w-max whitespace-nowrap text-left text-body leading-5 font-semibold text-text';
   const attentionDot = task.group === 'needs-me' || attention ? 'bg-warning' : task.group === 'unread' ? 'bg-accent' : '';
@@ -64,18 +65,22 @@ export function TaskCardHeader({ task, heading = false, attention = false, metaA
           </span>
         )}
         {!task.exception && attentionDot && <span className={`size-[6px] rounded-full ${attentionDot}`} aria-hidden="true" />}
-        {timing && <time className="whitespace-nowrap text-caption tabular-nums text-text-tertiary">{timing}</time>}
+        {!heading && timing && <time className="whitespace-nowrap text-caption tabular-nums text-text-tertiary">{timing}</time>}
       </div>
     </div>
-    <div className={scrollRow}>{heading ? <h2 className={title}>{task.title}</h2>
-      : <button aria-label={`${copy.open}: ${task.title}`} className={title}>{task.title}</button>}</div>
+    {heading ? <div className="flex min-w-0 items-baseline gap-3">
+      <div className={`flex-1 ${scrollRow}`}><h2 className={title}>{task.title}</h2></div>
+      {timing && <time className="shrink-0 whitespace-nowrap text-caption tabular-nums text-text-tertiary">{timing}</time>}
+    </div> : <div className={scrollRow}>
+      <button aria-label={`${copy.open}: ${task.title}`} className={title}>{task.title}</button>
+    </div>}
     {hasMeta && (
       <div className="flex min-w-0 items-center gap-[6px]">
         <div className={`flex-1 ${scrollRow}`}>
-          <div className={`flex w-max items-center gap-[6px] whitespace-nowrap ${hasPills ? 'h-6' : 'h-4'}`}>
+          <div className={`flex items-center gap-[6px] whitespace-nowrap ${heading ? 'flex-wrap' : hasPills ? 'h-6 w-max' : 'h-4 w-max'}`}>
             {task.dispatch && <DispatchSpec {...task.dispatch} />}
             {task.project && <ProjectLabel {...task.project} />}
-            {task.turns !== undefined && (
+            {showTurnCount && (
               <span className="text-caption tabular-nums text-text-tertiary">
                 {task.turns} {task.turns === 1 ? 'turn' : 'turns'}
               </span>

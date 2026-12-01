@@ -329,15 +329,16 @@ export default function ActivityTimeline({ agent, session, expanded, onToggleWid
         {parentSession && <TaskListCard task={localTaskCard(agent, parentSession)} now={now} form="summary" description={t("activity.parentThread")}
           onOpen={() => selectAgentPanel({ type: "task", agent, session: parentSession })} />}
       </> : <>
-        <TaskCardScrollRow label={title}><h2 id={titleId} className="task-card-title task-detail-title">{title}</h2></TaskCardScrollRow>
+        <div className="task-detail-title-row">
+          <TaskCardScrollRow label={title}><h2 id={titleId} className="task-card-title task-detail-title">{title}</h2></TaskCardScrollRow>
+          {duration !== undefined && <time className="task-detail-duration" dateTime={`PT${Math.floor(duration / 1000)}S`}>{durationText(duration)}</time>}
+        </div>
         <div className="task-detail-chips">
           <StatePill state={state}>{t(`detail.state.${state}`)}</StatePill>
           {specChoice}
           <ProjectLabel name={projectName} path={projectPath} />
-          {card.session.turnCount != null && <span className="task-card-turns">{t("timeline.turnCount", { count: card.session.turnCount })}</span>}
           {selectedTurnTag}
           <TaskOwnership ownership={timeline?.ownership} />{reopenAction}
-          {duration !== undefined && <time className="task-detail-duration">{durationText(duration)}</time>}
         </div>
       </>}
       {!!groups.length && <TurnProgress>{groups.map((group, index) => {

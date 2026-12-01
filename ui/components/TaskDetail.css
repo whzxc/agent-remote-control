@@ -18,9 +18,12 @@
 .task-detail-navigation { display: flex; justify-content: space-between; gap: 8px; min-width: 0; margin-bottom: 8px; }
 .task-detail-chips { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; margin-bottom: 12px; }
 .task-detail-header:not([data-related]) .task-detail-navigation { align-items: center; min-height: 34px; margin-bottom: 0; }
-.task-detail-header > .task-card-scroll { margin-top: 10px; }
+.task-detail-header > .task-detail-title-row { margin-top: 10px; }
+.task-detail-title-row { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.task-detail-title-row > .task-card-scroll { flex: 1; }
+.task-detail-title-row > time { flex: none; white-space: nowrap; }
 .task-detail-header:not([data-related]) .task-detail-chips { margin: 12px 0 0; }
-.task-detail-duration { margin-left: auto; flex: none; }
+.task-detail-header[data-related] .task-card-execution { flex-wrap: wrap; width: auto; height: auto; }
 .task-detail-header > .task-turn-progress { margin-top: 12px; }
 .node-panel:has(.task-detail-layer[data-related]) .task-detail-header.dialog-header { padding-top: 12px; }
 .task-detail-header[data-related] .task-detail-navigation { margin-bottom: 0; }
@@ -31,8 +34,7 @@
 .task-detail-header[data-related] .task-detail-chips > .task-state::before { display: none; }
 .task-detail-header > .task-card + .task-turn-progress { margin-top: 12px; }
 
-.task-detail-layer .timeline-entries { padding: 16px 0 4px; gap: 16px; }
-.node-panel:has(> .dialog-footer:not([hidden])) .task-detail-layer .timeline-entries { padding-bottom: 16px; }
+.task-detail-layer .timeline-entries { padding: 16px 0; gap: 16px; }
 .task-turn, .task-turn-content, .task-process-rows { min-width: 0; }
 .task-turn { padding: 0; }
 .task-turn[data-turn-collapsed] { padding: 9px 12px; cursor: pointer; }

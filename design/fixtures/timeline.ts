@@ -72,3 +72,26 @@ export const relayForms = [
   { name: "relay-done", state: "done" },
   { name: "relay-failed", state: "failed" },
 ] as const;
+
+export const taskDetailLayoutPreview = {
+  title: "调整应用列表的筛选切换样式",
+  elapsed: "4 分 57 秒",
+  project: "demo",
+  owner: { label: "Codex 持有", detail: "外部写入进程 · codex (2048)" },
+  steps: [
+    { kind: "thought", label: "Finding the filter control" },
+    { kind: "tools", label: "调用 2 项工具" },
+    { kind: "say", label: "已定位筛选控件的样式来源，接下来核对列表卡片的操作入口。" },
+    { kind: "tools", label: "调用 6 项工具" },
+    { kind: "thought", label: "Checking the current list layout" },
+    { kind: "tools", label: "调用 4 项工具" },
+    { kind: "thought", label: "Reviewing filter states" },
+    { kind: "say", label: "两种视图都已复现。切换筛选条件时，选中状态已同步，卡片列表也保留了当前排序。" },
+    { kind: "tools", label: "调用 3 项工具" },
+    { kind: "thought", label: "Locating shared controls" },
+    { kind: "tools", label: "读取组件样式和设计变量" },
+    { kind: "thought", label: "Checking compact layout" },
+    { kind: "tools", label: "调用 2 项工具" },
+    { kind: "thinking", label: "Preparing the design preview", meta: "2 分 15 秒" },
+  ] satisfies RelayStep[],
+};

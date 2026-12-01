@@ -174,7 +174,8 @@ export function TimelineStep({ step }: { step: RelayStep }) {
       <span className={`relative z-1 grid shrink-0 place-items-center rounded-full ${paint} ${
         step.kind === "say" ? "m-[3px] mt-[5px] size-[14px]" : "size-5"
       }`}>
-        {step.kind === "say" ? <span className="size-[6px] rounded-full bg-role-agent" /> : <Icon name={icon} size={12} />}
+        {step.kind === "say" ? <span className="size-[6px] rounded-full bg-role-agent" /> :
+          <Icon name={icon} size={12} className="[stroke-width:2.5]" />}
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
         {step.kind === "say" ? (
@@ -439,15 +440,17 @@ export function RelayTimeline({ state, handback }: { state: "running" | "waiting
         <RelayRoute />
         <IconButton icon="maximize-2" label="Expand" />
       </header>
-      <div className="mt-[10px] shrink-0 overflow-x-auto [scrollbar-width:none]">
-        <h2 className="w-max whitespace-nowrap text-body leading-6 font-[650]">{task.title}</h2>
+      <div className="mt-[10px] flex min-w-0 shrink-0 items-baseline gap-3">
+        <h2 className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap text-body leading-6 font-[650] [scrollbar-width:none]">
+          {task.title}
+        </h2>
+        <time className="shrink-0 whitespace-nowrap text-meta tabular-nums text-text-tertiary">{relayCopy.duration[state]}</time>
       </div>
-      <div className="mt-3 flex shrink-0 items-center gap-2">
+      <div className="mt-3 flex shrink-0 flex-wrap items-center gap-2">
         <StatePill className="pr-[10px]" state={state}>{relayCopy.state[state]}</StatePill>
         <DispatchSpec {...taskDispatch} />
         {handback && <HandbackStatus state={handback} />}
         <ProjectLabel label="项目" name={agent.workspace} path="/workspace/acceptance" />
-        <span className="ml-auto text-meta tabular-nums text-text-tertiary">{relayCopy.duration[state]}</span>
       </div>
       <div className="mt-3 flex shrink-0 gap-[6px] border-b border-border pb-3">
         {bars.map((paint) => <span className={`h-1 flex-1 rounded-full ${paint}`} />)}

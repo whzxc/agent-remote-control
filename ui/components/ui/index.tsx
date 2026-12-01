@@ -60,16 +60,18 @@ export type IconSize = 10 | 11 | 12 | 13 | 14 | 16 | 18 | 20 | 24 | 26 | 28 | 32
 export function Icon({
   icon: Component,
   size = 16,
+  strokeWidth = 1.75,
   className = "",
 }: {
   icon: LucideIcon;
   size?: IconSize;
+  strokeWidth?: number;
   className?: string;
 }) {
   return (
     <Component
       size={size}
-      strokeWidth={1.75}
+      strokeWidth={strokeWidth}
       absoluteStrokeWidth
       aria-hidden="true"
       className={`icon ${className}`}

@@ -193,7 +193,8 @@ export function TaskCardHeader({ task, now, onOpen, trigger, description, titleI
   const dot = !shownException ? (task.group === 'needs-me' || attention ? 'warning' : task.group === 'unread' ? 'accent' : undefined) : undefined;
   const summary = task.session.dispatchSummary, tier = summary?.serviceTier?.trim();
   const hasPills = Boolean(metaAction || spec || summary?.model?.trim() || summary?.effort?.trim() || (tier && tier !== 'default') || projectLabelParts(task.session.projectName, task.session.project));
-  const hasMeta = hasPills || task.session.turnCount != null;
+  const showTurnCount = !heading && task.session.turnCount != null;
+  const hasMeta = hasPills || showTurnCount;
   const originLabel = origins.map(origin => origin.label).join(' → ');
   return <header className="task-card-header">
     <div className="task-card-first-row">
@@ -203,21 +204,23 @@ export function TaskCardHeader({ task, now, onOpen, trigger, description, titleI
       <div className="task-card-state-time">
         {shownException && <span className="task-card-exception" data-state={shownException} role="status">{t(`detail.state.${shownException}`)}</span>}
         {dot && <span className="task-card-dot" data-tone={dot} aria-hidden="true" />}
-        <TaskTime task={task} now={now} duration={duration} />
+        {!heading && <TaskTime task={task} now={now} duration={duration} />}
       </div>
     </div>
-    <TaskCardScrollRow label={title}>
-      {heading ? <h2 id={titleId} className="task-card-title">{title}</h2>
-        : onOpen || trigger?.disabled ? <button {...trigger} type="button" data-task-open className="task-card-title" title={title}
+    {heading ? <div className="task-detail-title-row">
+      <TaskCardScrollRow label={title}><h2 id={titleId} className="task-card-title">{title}</h2></TaskCardScrollRow>
+      <TaskTime task={task} now={now} duration={duration} />
+    </div> : <TaskCardScrollRow label={title}>
+      {onOpen || trigger?.disabled ? <button {...trigger} type="button" data-task-open className="task-card-title" title={title}
           aria-label={`${t('homepage.openDetail')}: ${title}`} aria-description={description} onClick={onOpen}>{title}</button>
         : <strong className="task-card-title">{title}</strong>}
-    </TaskCardScrollRow>
+    </TaskCardScrollRow>}
     {hasMeta && <div className="task-card-meta-row">
       <TaskCardScrollRow label={t('homepage.taskMetadata')}>
         <div className="task-card-execution" data-pills={hasPills || undefined}>
           {spec ?? <RecordedDispatchSpec agent={task.deviceId ? undefined : task.agent} summary={task.session.dispatchSummary} />}
           <ProjectLabel name={task.session.projectName} path={task.session.project} />
-          {task.session.turnCount != null && <span className="task-card-turns">{t('timeline.turnCount', { count: task.session.turnCount })}</span>}
+          {showTurnCount && <span className="task-card-turns">{t('timeline.turnCount', { count: task.session.turnCount })}</span>}
         </div>
       </TaskCardScrollRow>
       {metaAction && <div className="task-card-meta-action">{metaAction}</div>}
