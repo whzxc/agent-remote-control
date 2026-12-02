@@ -18,7 +18,7 @@ import Grok from "../art/grok.svg";
 import Copilot from "../art/microsoft-copilot.svg";
 import Qwen from "../art/qwen-code.svg";
 import { BrandMark, type Brand } from "../components/brand-mark";
-import type { OnboardingStep } from "../components/onboarding-fields";
+import type { OnboardingStep } from "../fixtures/onboarding";
 import {
   maskedAddress,
   methods,

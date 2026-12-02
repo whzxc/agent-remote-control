@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Frame, Icon } from 'adg';
+import { Frame } from 'adg';
 import { Button } from './button';
 import { Card } from './card';
 import { permissionExample, routingForms, routingActions } from '../fixtures/request';

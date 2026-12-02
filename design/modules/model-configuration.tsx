@@ -41,13 +41,12 @@ export function SteppedSlider({
     </div>
   );
 }
-const steps = ["One", "Two", "Three", "Four", "Five"];
 import { DispatchSpec } from '../components/dispatch-spec';
 import { Frame, Icon } from "adg";
 import { Dialog } from "../components/panel";
 import { SingleChoice } from "../components/single-choice";
 import { IconButton } from "../components/icon-button";
-import { dispatchExample, effortGaugeForms, modelExample, followModelOptions, pickerEffortSteps, modelOptions } from '../fixtures/model-configuration';
+import { modelExample, followModelOptions, pickerEffortSteps, modelOptions } from '../fixtures/model-configuration';
 
 export function ModelDialog() {
   return (

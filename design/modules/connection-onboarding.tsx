@@ -13,7 +13,7 @@ import {
 import { ToolPolicyView } from "@/components/connectivity/ToolPolicyView";
 import { Button, Field, Input, PrivacyProvider } from "@/components/kit";
 import { LocaleProvider } from "@/i18n/react";
-import type { OnboardingStep } from "../components/onboarding-fields";
+import type { OnboardingStep } from "../fixtures/onboarding";
 import { connectionCopy } from "../fixtures/connection-onboarding";
 import {
   maskedAddress,

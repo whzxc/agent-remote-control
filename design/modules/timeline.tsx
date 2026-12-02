@@ -10,7 +10,6 @@ export function ContentProse({ children }: { children: ReactNode }) {
 export function PlanContent({ children }: { children: ReactNode }) {
   return <section className="text-small text-text-secondary">{children}</section>;
 }
-import { stateForms, messageForms, messageExample } from '../fixtures/task-presentation';
 export type TaskState = "running" | "waiting" | "done" | "failed" | "stopped";
 export function StatePill({
   state,
@@ -473,9 +472,6 @@ export function RelayTimeline({ state, handback }: { state: "running" | "waiting
 }
 
 export default () => [
-  <Frame name="desktop-backend-arc" width={200} fixture="task-owner-backend-arc" capture={{selector:'[data-dispatch-backend="arc"]'}}>
-    <Tag form="ownership" icon="monitor">ARC App Server</Tag>
-  </Frame>,
   <Frame name="desktop-backend-shared" width={340} fixture="task-owner-backend-shared" capture={{selector:'[data-dispatch-backend="shared"]'}}>
     <Tag form="ownership" icon="monitor">共享 Codex 后台 · 无法连接 ARC App Server</Tag>
   </Frame>,

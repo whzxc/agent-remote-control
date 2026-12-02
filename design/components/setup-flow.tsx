@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { OnboardingStep } from './onboarding-fields';
+import type { OnboardingStep } from '../fixtures/onboarding';
 import { Frame } from 'adg';
 import { Dialog } from './panel';
 import { Button } from './button';

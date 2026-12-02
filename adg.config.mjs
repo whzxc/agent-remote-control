@@ -26,7 +26,7 @@ const prepared = {
 };
 
 export default {
-  requires: '>=0.17.16',
+  requires: '>=0.17.17',
   design: 'design',
   check: { strictLayers: true, lifecycle: true, strictMotion: true },
   output: 'output/design',

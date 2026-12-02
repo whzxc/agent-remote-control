@@ -1,4 +1,17 @@
-import type { OnboardingStep } from '../components/onboarding-fields';
+export type OnboardingStep = {
+  name: string;
+  fixture: string;
+  title?: string;
+  labels?: string[];
+  active?: number;
+  subtitle?: string;
+  done?: boolean;
+  back?: string;
+  action?: string;
+  busy?: boolean;
+  body: string;
+};
+
 export const maskedAddress = "teatnsestonon.ssthssr.oshranr";
 export const methods = [
   {

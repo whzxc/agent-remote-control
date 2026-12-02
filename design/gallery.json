@@ -8,7 +8,6 @@
         "components/field.tsx",
         "components/search.tsx",
         "components/copy-field.tsx",
-        "components/switch.tsx",
         "components/single-choice.tsx",
         "components/tag.tsx",
         "components/tooltip.tsx"
@@ -20,13 +19,10 @@
         "components/panel.tsx",
         "components/card.tsx",
         "components/tile.tsx",
-        "components/settings-row.tsx",
         "components/record-detail.tsx",
         "components/entity-inventory.tsx",
         "components/project-path.tsx",
-        "components/notice.tsx",
-        "components/quota.tsx",
-        "components/update-about.tsx"
+        "components/quota.tsx"
       ]
     },
     {
