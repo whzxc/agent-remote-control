@@ -26,6 +26,8 @@ jobs:
           go-version-file: go.mod
       - name: Dependencies
         run: npm ci
+      - name: Install ADG
+        run: npm install --global "@whzxc/agent-design-gallery@0.17.18" "--@whzxc:registry=https://registry.npmjs.org/"
       - name: Static checks
         run: npm run check
       - name: MyGo desktop bundle

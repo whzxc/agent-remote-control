@@ -26,9 +26,17 @@ const prepared = {
 };
 
 export default {
-  requires: '>=0.17.17',
+  requires: '>=0.17.18',
   design: 'design',
-  check: { strictLayers: true, lifecycle: true, strictMotion: true },
+  check: {
+    strictLayers: true,
+    lifecycle: true,
+    strictMotion: true,
+    sourceHygiene: {
+      languages: ['javascript', 'typescript', 'go'],
+      exclude: ['behavior/**'],
+    },
+  },
   output: 'output/design',
   kit: {
     engine: 'react',
