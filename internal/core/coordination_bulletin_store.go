@@ -256,6 +256,9 @@ func (store *bulletinStore) migrateEndTimes() bool {
 
 func (store *bulletinStore) save(clock bulletinClock) error {
 	bytes := []byte(wire(store.state))
+	if len(bytes) > bulletinSnapshotBytes && store.pruneFinalizedReplays() {
+		bytes = []byte(wire(store.state))
+	}
 	if len(bytes) > bulletinSnapshotBytes {
 		return errors.New("COORDINATION_CAPACITY: bulletin snapshot exceeds budget")
 	}
@@ -266,6 +269,20 @@ func (store *bulletinStore) save(clock bulletinClock) error {
 	store.savedAt = clock.elapsed
 	store.reindex()
 	return nil
+}
+
+func (store *bulletinStore) pruneFinalizedReplays() bool {
+	before := len(store.state.Applied)
+	receipts := coreReceiptStore()
+	maps.DeleteFunc(store.state.Applied, func(request string, entry bulletinApplied) bool {
+		path, err := receipts.path(request)
+		if err != nil {
+			return false
+		}
+		row, err := cachedJSON(path)
+		return err == nil && field(row, "state") == "completed" && field(row, "digest") == entry.Digest
+	})
+	return len(store.state.Applied) < before
 }
 
 func (store *bulletinStore) pendingOwners() map[string]bool {
@@ -594,7 +611,10 @@ func (store *bulletinStore) mutate(op string, args object, reader coordinationRe
 	}
 	store.prune(clock)
 	if len(store.state.Applied) >= 2048 {
-		return nil, errors.New("COORDINATION_CAPACITY: retain original receipts and retry after stored mutation replays expire")
+		store.pruneFinalizedReplays()
+	}
+	if len(store.state.Applied) >= 2048 {
+		return nil, errors.New("COORDINATION_CAPACITY: unresolved bulletin mutation replays are full; inspect original receipts and retry after replay retention expires")
 	}
 	actor := reader.principal
 	key := actor.SourceID

@@ -38,6 +38,16 @@ func deviceAuthorizeVisible(ctx context.Context, s *service, id, op string, args
 		}
 	case "receipt":
 		return deviceAuthorizeReceipt(s, id, text(args, "requestId"), denied)
+	case "task_reviews":
+		task := text(args, "id")
+		if task == "" {
+			return denied()
+		}
+		path, _ := nativeAgentTaskPath(task)
+		row, _ := cachedJSON(path)
+		if !peerVisibleTask(ctx, text(row, "agent"), task, id) {
+			return denied()
+		}
 	}
 	task := text(args, "threadId")
 	if task == "" {

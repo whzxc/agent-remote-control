@@ -736,6 +736,26 @@ The task panel and agents share operation owners. Local agents use `cli control 
 | Stop | `codex_interrupt` / `agent_interrupt` | Receipt and wait/read ops |
 | Pass or rework | `codex_review` / `agent_review` with `verdict:pass/rework` | `task_reviews` |
 | Undo a local pass | `task_review_undo` with `id`, `turnId`, `reviewRequestId` | `task_reviews` |
+
+For a cross-task review feed, use `task_reviews` with
+`range:{project,from,to,root?,lane?}` and an optional `limit`. Select a registered
+project by ID, unique name, or absolute root. Use `root` to select a root in a
+multi-root project. The feed includes archived tasks and work in ARC lanes with
+retained Git attribution. To select one lane, pass its name without `wt/`.
+
+The interval is `[from,to)` in RFC3339 review time. ARC caps `to` at the time
+captured when it froze the snapshot. Pages return `reviewId`, `threadId`,
+`turnId`, `reviewedAt`, `verdict`, `foundBy`, `defects`, `defectClasses`,
+`advisory` and `note`, ordered by review time then review ID. The feed includes
+completed review receipts and retained review observations, including previous
+verdicts. A completed receipt survives a later undo. `task_reviews {id}`
+continues to show each turn's current verdict.
+
+Pass `nextCursor` as `cursor` by itself. Each page uses the same `snapshotId`,
+scope and coverage. Cursors expire after five minutes, Core restart or eviction.
+Restart the original range on `REVIEW_CURSOR_EXPIRED`. Advance a durable consumer
+only to the final page's non-null `advanceTo`. A partial result reports
+unattributed or invalid retained records and leaves `advanceTo` null.
 | Retry or continue | `codex_send` / `agent_send` in the same task, with the user's continuation instruction | Receipt and wait/read ops |
 | Open, resize, return, disclose, jump to latest or change follow mode | `task_panel_control` with `agent`, `id` and `action:open/width/back/disclose/latest/follow`; disclose uses a target from `task_panel`; follow requires `following` | `task_panel` or `cli app snapshot` with `modelOnly:true` |
 | Mark a completed homepage bubble read without opening details | `task_mark_read` with `agent` and `id` | `task_bubble` with the same IDs, or `cli app snapshot` with `modelOnly:true` and `model.taskBubbles` |
@@ -1228,7 +1248,9 @@ All linked scopes completing closes a notice. Interrupted scopes remain open and
 follow evidenced resumed successors; late predecessor events cannot end a running
 successor. Six inactive hours withdraw a notice with `closedReason:owner-inactive`.
 Source revocation or explicit closure ends claims. Closed/withdrawn scopes require
-a new notice. Terminal metadata is retained for seven days.
+a new notice. Terminal metadata expires after seven days. At capacity, admission
+can reclaim the oldest terminal records whose events have been projected. A
+capacity error names `coordination/state.json` and returns a `next` board query.
 
 Post/update returns advisory `conflicts` containing `noticeId`, `resource`, `state`,
 `lastActiveAt` and `inactivityAgeSeconds`. Conflicts also identify blocker overlaps with `kind`, `id` and `boardRead`.

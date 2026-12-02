@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, open, readFile, readdir, rename, rm } from 'node:fs/promises';
+import { mkdir, open, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 
@@ -8,7 +8,7 @@ const defaultState = () => process.env.ARC_STATE_DIR || (process.platform === 'w
   : path.join(homedir(), '.agent-remote-control'));
 async function durable(file, value) {
   await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
-  const temp = `${file}.tmp`;
+  const temp = `${file}.${randomUUID()}.tmp`;
   const handle = await open(temp, 'w', 0o600);
   try { await handle.writeFile(JSON.stringify(value)); await handle.sync(); } finally { await handle.close(); }
   await rename(temp, file);
@@ -57,22 +57,31 @@ export async function beginLifecycle(directory, body, options = {}) {
     console.log(JSON.stringify({ event: 'coordination-conflicts', ...warnings }));
   }
   const file = path.join(directory, `${report.transitionId}.json`);
-  let stored = false;
+  const preparedAt = Date.now();
+  let persistenceError;
   try {
     await mkdir(directory, { recursive: true, mode: 0o700 });
     await reconcileLifecycle(directory, options);
     const entries = (await readdir(directory)).filter(name => name.endsWith('.json'));
     if (entries.length >= 64) throw new Error('outbox capacity');
-    await durable(file, { report, state: 'prepared' }); stored = true;
-  } catch {  }
+    await durable(file, { report, state: 'prepared', preparedAt, pid: process.pid });
+  } catch (error) { persistenceError = error.code || error.message; }
   return async (successful = true) => {
-    let result = { transitionId: report.transitionId, kind: report.kind, coverage: 'missing', reason: successful ? 'Local transition persistence unavailable' : 'Tooling operation failed or was partial' };
-    if (stored && successful) {
+    const identity = { transitionId: report.transitionId, kind: report.kind };
+    let result = { ...identity, coverage: 'missing', reason: successful ? `Local transition persistence unavailable: ${persistenceError}` : 'Tooling operation failed or was partial' };
+    if (!persistenceError && successful) {
       try {
-        await durable(file, { report, state: 'completed' });
-        result = await reportLifecycle(report, options);
-        await durable(file, { report, state: 'completed', result });
-      } catch {  }
+        const row = { report, state: 'completed', preparedAt, attemptedAt: Date.now() };
+        await durable(file, row);
+        result = { ...identity, coverage: 'locally-persisted', reason: 'Core readback pending' };
+        const observed = await reportLifecycle(report, options);
+        if (observed.coverage === 'readback-confirmed') result = observed;
+        await durable(file, { ...row, result });
+      } catch (error) {
+        if (result.coverage === 'missing') result.reason = `Local transition persistence unavailable: ${error.code || error.message}`;
+      }
+    } else if (!persistenceError) {
+      await rm(file, { force: true }).catch(() => {});
     }
     console.log(JSON.stringify({ event: 'coordination-observation', ...result }));
     return result;
@@ -80,19 +89,35 @@ export async function beginLifecycle(directory, body, options = {}) {
 }
 
 export async function reconcileLifecycle(directory, options = {}) {
-  const files = (await readdir(directory)).filter(name => name.endsWith('.json')).sort().slice(0, 64);
-  let retried = 0;
+  const files = (await readdir(directory)).filter(name => name.endsWith('.json'));
+  const candidates = [];
+  const now = Date.now();
+  const retention = 7 * 86400_000;
   for (const name of files) {
     const file = path.join(directory, name);
     let row;
-    try { row = JSON.parse(await readFile(file, 'utf8')); } catch { continue; }
-    if (row.result?.coverage === 'readback-confirmed') {
-      if (files.length >= 32) await rm(file, { force: true });
+    let modified;
+    try {
+      modified = (await stat(file)).mtimeMs;
+      row = JSON.parse(await readFile(file, 'utf8'));
+    } catch (error) {
+      if (error.code !== 'ENOENT' && modified && now - modified >= retention) await rm(file, { force: true });
       continue;
     }
-    if (row.state !== 'completed' || retried >= 2) continue;
-    retried++;
-    const result = await reportLifecycle(row.report, options);
-    await durable(file, { ...row, result });
+    const preparedAt = row?.preparedAt ?? modified;
+    if (row?.state === 'prepared' && row.pid) {
+      try { process.kill(row.pid, 0); continue; } catch (error) { if (error.code !== 'ESRCH') continue; }
+    }
+    if (now - preparedAt >= retention || row?.result?.coverage === 'readback-confirmed' && files.length >= 32) {
+      await rm(file, { force: true });
+    } else if (row?.state === 'completed' && row.report && row.result?.coverage !== 'readback-confirmed') {
+      candidates.push({ file, row: { ...row, preparedAt } });
+    }
+  }
+  candidates.sort((a, b) => (a.row.attemptedAt ?? 0) - (b.row.attemptedAt ?? 0));
+  for (const { file, row } of candidates.slice(0, 2)) {
+    const observed = await reportLifecycle(row.report, options);
+    const result = observed.coverage === 'readback-confirmed' ? observed : { ...observed, coverage: 'locally-persisted', reason: 'Core readback pending' };
+    await durable(file, { ...row, attemptedAt: Date.now(), result });
   }
 }

@@ -278,6 +278,9 @@ func saveDispatchReview(ctx context.Context, thread, turn string, args, external
 		if row == nil {
 			return nil, errors.New("REVIEW_TERMINAL_TURN_NOT_FOUND")
 		}
+		if cwd := text(external, "cwd"); cwd != "" {
+			row["cwd"] = cwd
+		}
 		attachDispatchReview(row, review)
 		if err := save(path, row); err != nil {
 			return nil, err
@@ -341,6 +344,7 @@ func dispatchCodexReview(ctx context.Context, r operationRequest) (any, error) {
 				var persisted object
 				_, persisted = nativePersistedTurnMetadata(native, turn)
 				external := dispatchReviewConfiguration(persisted, selected, native)
+				external["cwd"] = native["cwd"]
 				external["agent"], external["threadId"], external["taskId"], external["turnId"] = "codex", thread, thread, turn
 				external["dispatchOrigin"], external["options"], external["terminal"], external["_turnLifecycle"] =
 					"external", object{}, object{"state": state}, checkpoint
@@ -354,7 +358,10 @@ func dispatchCodexReview(ctx context.Context, r operationRequest) (any, error) {
 	})
 }
 
-func dispatchReviewsOperation(_ context.Context, r operationRequest) (any, error) {
+func dispatchReviewsOperation(ctx context.Context, r operationRequest) (any, error) {
+	if r.args["id"] == nil {
+		return dispatchReviewRange(ctx, r)
+	}
 	reviews, err := dispatchReviews(text(r.args, "id"))
 	return object{"reviews": reviews}, err
 }
@@ -399,6 +406,7 @@ func reviewAgentDispatch(ctx context.Context, args, snapshot object) (object, er
 	}
 	newRow := func(turn string, metadata ...object) object {
 		conf := dispatchReviewConfiguration(metadata...)
+		conf["cwd"] = snapshot["cwd"]
 		conf["agent"], conf["taskId"], conf["threadId"], conf["turnId"] = snapshot["agent"], task, task, turn
 		conf["dispatchOrigin"], conf["options"] = "external", object{}
 		return conf

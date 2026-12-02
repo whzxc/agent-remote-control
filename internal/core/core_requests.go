@@ -241,13 +241,14 @@ func callToolInner(ctx context.Context, service *service, source requestSource, 
 	digest := !failed && !summary && value["error"] == nil && value["view"] != "digest" && digestSupported(name, args) && !digestDetail(name, args)
 	automatic := digest && args["view"] == nil && args["digestCursor"] == nil && !continuation
 	explicit := digest && (args["view"] == "digest" || continuation)
+	reviewPage := name == "task_reviews" && value["snapshotId"] != nil
 	if explicit {
 		page, err := showDigest(name, args, value, source.origin, rpcID)
 		if err != nil {
 			return egressFailure(name, controlFailure(err))
 		}
 		value = page
-	} else if !summary && !automatic && value["view"] != "digest" && name != "control_output" &&
+	} else if !summary && !automatic && !reviewPage && value["view"] != "digest" && name != "control_output" &&
 		(args["digestCursor"] == nil || args["view"] == "full") {
 		limit := 12 * 1024
 		if args["view"] == "full" {

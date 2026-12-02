@@ -132,7 +132,11 @@ func bulletinFailure(err error, op string) object {
 	next := object{"op": nil, "hint": "Restore source authority or local coordination storage. Preserve state.json and the original receipt; rate-limited writes may retry after one minute."}
 	switch {
 	case code == "COORDINATION_CAPACITY":
-		next["hint"] = strings.TrimSpace(detail)
+		message = code + ": coordination/state.json: " + strings.TrimSpace(detail)
+		next = object{"via": "query", "op": "board", "args": object{"view": "full", "state": "all"}, "hint": "Pull board to reconcile pending events. Use notice_close or blocker_clear for completed work you own, then retry an explicitly new mutation if the previous receipt failed."}
+		if op == "board" {
+			next["hint"] = "Pull board again to reconcile pending events. If state.json cannot be opened, preserve it and ask local authority to restore bulletin storage."
+		}
 	case strings.HasPrefix(message, "INVALID_ARGUMENT: use lane:<project>/<name>;"):
 		next = object{"via": "query", "op": "projects", "args": object{}, "hint": message}
 	case slices.Contains([]string{"COORDINATION_NOT_FOUND", "COORDINATION_REVISION_CONFLICT", "COORDINATION_STATE_CONFLICT", "COORDINATION_CURSOR_EXPIRED"}, code):
@@ -278,7 +282,12 @@ func executeBulletin(ctx context.Context, request operationRequest) (object, err
 		return nil, err
 	}
 	if err := maintainBulletin(ctx); err != nil {
-		return nil, err
+		if op != "board" || !strings.HasPrefix(err.Error(), "COORDINATION_CAPACITY:") || reconcileBulletin() != nil {
+			return nil, err
+		}
+		if err := maintainBulletin(ctx); err != nil {
+			return nil, err
+		}
 	}
 	projectionErr := reconcileBulletin()
 	if err := coordinationImportRoutes(); err != nil {
@@ -376,7 +385,7 @@ func executeBulletin(ctx context.Context, request operationRequest) (object, err
 		receipt["state"] = "completed"
 	} else {
 		code, _, _ := strings.Cut(err.Error(), ":")
-		if slices.Contains([]string{"COORDINATION_STORAGE", "COORDINATION_CAPACITY", "COORDINATION_RATE_LIMIT"}, code) {
+		if slices.Contains([]string{"COORDINATION_STORAGE", "COORDINATION_RATE_LIMIT"}, code) {
 			return nil, err
 		}
 		receipt["state"] = "failed"

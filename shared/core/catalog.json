@@ -5484,17 +5484,95 @@
     },
     {
       "name": "task_reviews",
-      "description": "Read persisted pass/rework verdicts and review request IDs for a task.",
+      "description": "Read the current review verdicts for one task by id, or page review records across tasks by review time and registered project. The range mode includes archived tasks, earlier verdicts, and landed lanes with retained attribution. Continue with cursor alone. Persist advanceTo only after the final page reports complete coverage. Query guide for task_reviews if the operation schema is cached. Paired controllers can only read visible tasks by id.",
       "inputSchema": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "range": {
+            "type": "object",
+            "properties": {
+              "project": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Registered project ID, unique name, or absolute path of a registered root."
+              },
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Root name or relative selector for a multi-root project."
+              },
+              "lane": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Optional lane name without the wt/ prefix, including a landed and removed lane with retained Git attribution."
+              },
+              "from": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Inclusive review time."
+              },
+              "to": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Exclusive review time, capped at the snapshot watermark."
+              }
+            },
+            "required": [
+              "project",
+              "from",
+              "to"
+            ],
+            "additionalProperties": false
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Opaque continuation returned by the previous page. Expires after five minutes, Core restart, or eviction."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Maximum reviews per page. Defaults to 50. Bytes also bound each page."
           }
         },
-        "required": [
-          "id"
+        "oneOf": [
+          {
+            "required": [
+              "id"
+            ],
+            "maxProperties": 1
+          },
+          {
+            "required": [
+              "range"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "id"
+                  ]
+                },
+                {
+                  "required": [
+                    "cursor"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "required": [
+              "cursor"
+            ],
+            "maxProperties": 1
+          }
         ],
         "additionalProperties": false
       },
@@ -5508,7 +5586,10 @@
         "id": "<threadId>"
       },
       "guideParameters": [
-        "id"
+        "id",
+        "range",
+        "cursor",
+        "limit"
       ]
     },
     {
