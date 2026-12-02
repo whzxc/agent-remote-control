@@ -161,8 +161,13 @@ func codexBackground(thread string) bool {
 	if operatingSystem == "linux" {
 		return thread != ""
 	}
-	record, _ := codexExecutionRecord(thread)
+	record, _ := codexDesktopBinding(thread)
 	return record["owner"] == "connector"
+}
+
+func boundArcDaemonWriter(owner object) bool {
+	return owner["owner"] == "arc-app-server" && owner["origin"] == "arc-app-server" &&
+		field(owner["dispatchBackend"], "backend") == "arc"
 }
 
 func (s *service) nativeWriterOwnership(ctx context.Context, home, thread string) object {
@@ -299,6 +304,13 @@ func requestCodexNative(ctx context.Context, service *service, method string, ar
 		return nil, err
 	}
 	if returned != nil && !directFixture {
+		if method == "turn/interrupt" && text(args, "turnId") != "" && boundArcDaemonWriter(service.nativeWriterOwnership(ctx, home, thread)) {
+			rpc, err := service.desktopBackendRPC(ctx, "arc")
+			if err != nil {
+				return nil, err
+			}
+			return rpc.call(ctx, method, args, timeout)
+		}
 		if method == "thread/resume" || method == "turn/start" || method == "turn/steer" {
 			if err := requireUnheldDesktopWriter(ctx, home, thread); err != nil {
 				return nil, err
@@ -339,7 +351,7 @@ func requestCodexNative(ctx context.Context, service *service, method string, ar
 			}
 			if mutation {
 				owner := service.nativeWriterOwnership(ctx, home, thread)
-				if owner["state"] != "unheld" && (owner["owner"] != "desktop" || owner["runtimeStatus"] == nil) {
+				if owner["state"] != "unheld" && (owner["owner"] != "desktop" || owner["runtimeStatus"] == nil) && !boundArcDaemonWriter(owner) {
 					return nil, errors.New(wire(writerBusy(thread, owner)))
 				}
 			}

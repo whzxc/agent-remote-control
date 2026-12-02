@@ -372,7 +372,7 @@ func codexMutationOwnership(ctx context.Context, s *service, thread string) (obj
 		return nil, err
 	}
 	owner := s.nativeWriterOwnership(ctx, home, thread)
-	if owner["state"] == "held" && owner["owner"] != "connector" && owner["owner"] != "desktop" {
+	if owner["state"] == "held" && owner["owner"] != "connector" && owner["owner"] != "desktop" && !boundArcDaemonWriter(owner) {
 		owner["processes"] = writerProcesses(ctx, home, thread)
 		return nil, dispatchObjectError(writerBusy(thread, owner))
 	}

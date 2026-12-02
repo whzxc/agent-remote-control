@@ -2567,7 +2567,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 120000,
-            "description": "Milliseconds to synchronously await the result after approval, default 25000."
+            "description": "For read, wait up to this many milliseconds while submission or execution is in flight (default 0). Return sooner on an outcome or when approval is required. Timeout returns the current receipt. After approval, defaults to 25000."
           },
           "includeOrigin": {
             "type": "boolean",

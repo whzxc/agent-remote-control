@@ -22,8 +22,14 @@ func acceptsSSE(accept string) bool {
 }
 
 func isMCPWait(request object) bool {
+	if request["method"] != "tools/call" {
+		return false
+	}
 	params := request["params"]
-	return request["method"] == "tools/call" && field(params, "name") == "query" && isWaitOp(text(field(params, "arguments"), "op"))
+	payload := field(params, "arguments")
+	op := text(payload, "op")
+	return field(params, "name") == "query" && isWaitOp(op) ||
+		field(params, "name") == "act" && op == "receipt" && receiptReadWait(obj(field(payload, "args"))) > 0
 }
 
 func waitFrame(value object, sse bool) string {

@@ -274,15 +274,69 @@ func lockReceipt(request string) func() {
 var ownedReceiptLookup []func(context.Context, operationRequest) (any, bool, error)
 
 func readControlReceipt(ctx context.Context, request operationRequest) (any, error) {
+	value, err := readControlReceiptSnapshot(ctx, request)
+	if wait := receiptReadWait(request.args); err == nil && wait > 0 && receiptInFlight(value) {
+		value, err = waitControlReceipt(ctx, request, wait)
+	}
+	if err == nil && receiptReadAction(request.args) {
+		projectCodexReceiptProgress(ctx, request.service, obj(value))
+	}
+	return value, err
+}
+
+func receiptReadAction(args object) bool {
+	action := text(args, "action")
+	return action == "" || action == "read"
+}
+
+func receiptReadWait(args object) time.Duration {
+	if !receiptReadAction(args) {
+		return 0
+	}
+	return time.Duration(min(uintOr(args["waitMs"], 0), 120000)) * time.Millisecond
+}
+
+func receiptInFlight(value any) bool {
+	state := text(value, "state")
+	return state == string(receiptReserved) || state == string(receiptExecuting)
+}
+
+func waitControlReceipt(ctx context.Context, request operationRequest, wait time.Duration) (any, error) {
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	changes := newFileChanges()
+	defer changes.close()
+	for _, store := range []receiptStore{coreReceiptStore(), agentReceiptStore()} {
+		path, err := store.path(text(request.args, "requestId"))
+		if err != nil {
+			return nil, err
+		}
+		changes.add(path)
+	}
+	for {
+		value, err := readControlReceiptSnapshot(ctx, request)
+		if err != nil || !receiptInFlight(value) {
+			return value, err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-timer.C:
+			return readControlReceiptSnapshot(ctx, request)
+		case <-changes.wake:
+			changes.drain()
+		}
+	}
+}
+
+func readControlReceiptSnapshot(ctx context.Context, request operationRequest) (any, error) {
 	for _, lookup := range ownedReceiptLookup {
 		if value, found, err := lookup(ctx, request); found || err != nil {
 			return value, err
 		}
 	}
 	name := text(request.args, "requestId")
-	switch text(request.args, "action") {
-	case "", "read":
-	default:
+	if !receiptReadAction(request.args) {
 		return decideControlReceipt(ctx, request)
 	}
 	session := text(request.service.metadata, "instance")
@@ -294,7 +348,6 @@ func readControlReceipt(ctx context.Context, request operationRequest) (any, err
 		if err != nil {
 			return nil, err
 		}
-		projectCodexReceiptProgress(ctx, request.service, result)
 		return result, nil
 	}
 	return object{"requestId": name, "state": "not-found", "executionState": "no-reservation"}, nil

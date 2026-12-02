@@ -449,6 +449,9 @@ func cancelledControlWait(payload any, elapsed time.Duration) object {
 		"runtimeStatus": "unknown", "recordedStatus": nil, "finalResponse": nil, "interaction": []any{}, "changed": false,
 		"conditionMet": false, "observedAt": nil, "returnedAt": now(), "elapsedMs": elapsed.Milliseconds()}
 	switch name {
+	case "receipt":
+		result = object{"requestId": field(args, "requestId"), "reason": "wait-cancelled",
+			"next": object{"via": "act", "op": "receipt", "args": object{"action": "read", "requestId": field(args, "requestId")}}}
 	case "inbox_wait":
 		result = object{"state": "unconfirmed", "reason": "wait-cancelled", "events": []any{}, "unread": 0}
 	case "agent_wait":

@@ -420,7 +420,9 @@ func newPrivateRequest(ctx context.Context, operationName any, authority any, bo
 	if requestID == "" {
 		requestID = text(envelope, "requestId")
 	}
-	if requestID == "" {
+	receiptRead := op == "receipt" && receiptReadAction(obj(args)) ||
+		op == "device" && field(args, "op") == "receipt" && receiptReadAction(obj(field(args, "args")))
+	if requestID == "" || receiptRead {
 		requestID = id()
 	}
 	if _, supplied := envelope["requestId"]; !supplied && stampReceipt {
@@ -457,7 +459,7 @@ func isPrivateWrite(request frontDoorRequest) bool {
 	if op == "device" {
 		op, args = text(args, "op"), field(args, "args")
 	}
-	if op == "receipt" && (text(args, "action") == "" || text(args, "action") == "read") {
+	if op == "receipt" && receiptReadAction(obj(args)) {
 		return false
 	}
 	switch str(request.Operation) {

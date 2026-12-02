@@ -50,6 +50,40 @@ func nativeDesktopIdentityRunning(target any) bool {
 	return pid != 0 && pid <= 1<<31-1 && start != "" && platform.ProcessStart(int(pid)) == start
 }
 
+func spawnedCodexExecutionBinding(thread string) (object, error) {
+	if uuid.Validate(thread) != nil {
+		return nil, nil
+	}
+	home, err := nativeCodexHome()
+	if err != nil {
+		return nil, nil
+	}
+	path := codexArchiveDatabase(home)
+	if path == "" {
+		return nil, nil
+	}
+	db, err := openCodexArchive(path, true)
+	if err != nil {
+		return nil, nil
+	}
+	defer db.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 250*time.Millisecond)
+	defer cancel()
+	seen := map[string]bool{thread: true}
+	for {
+		var parent string
+		err := db.QueryRowContext(ctx, "SELECT parent_thread_id FROM thread_spawn_edges WHERE child_thread_id=?1", thread).Scan(&parent)
+		if err != nil || seen[parent] || uuid.Validate(parent) != nil {
+			return nil, nil
+		}
+		binding, err := codexExecutionRecord(parent)
+		if err != nil || binding != nil {
+			return binding, err
+		}
+		seen[parent], thread = true, parent
+	}
+}
+
 func codexDesktopBinding(thread string) (object, error) {
 	binding, err := codexExecutionRecord(thread)
 	if err != nil {
@@ -65,9 +99,11 @@ func codexDesktopBinding(thread string) (object, error) {
 	if binding == nil && status["state"] != "continued" {
 		if parent := text(status, "rootThreadId"); parent != "" && parent != thread {
 			binding, err = codexExecutionRecord(parent)
-			if err != nil {
-				return nil, err
-			}
+		} else {
+			binding, err = spawnedCodexExecutionBinding(thread)
+		}
+		if err != nil {
+			return nil, err
 		}
 	}
 	if binding["transport"] == "local-daemon" && status["instance"] != nil && status["state"] != "continued" {
@@ -94,19 +130,15 @@ func returnedDesktopInstance(ctx context.Context, thread string) (any, error) {
 		return nil, nil
 	}
 	target := status["instance"]
+	binding, err := codexDesktopBinding(thread)
+	if err != nil {
+		return nil, err
+	}
 	if target == nil {
-		binding, err := codexExecutionRecord(thread)
-		if err != nil {
-			return nil, err
-		}
 		target = binding["desktopInstance"]
 	}
 	if nativeDesktopTargetExited != nil && nativeDesktopTargetExited(target) {
 		if nativeDesktopBackendViewReady != nil && fixtureUsesDesktop == nil {
-			binding, err := codexDesktopBinding(thread)
-			if err != nil {
-				return nil, err
-			}
 			if binding["transport"] == "local-daemon" && nativeDesktopBackendViewReady(ctx, binding) {
 				return nil, nil
 			}

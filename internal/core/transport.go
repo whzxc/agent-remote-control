@@ -609,6 +609,8 @@ func (t *desktopTransport) close() {
 
 func localRequestTimeout(route string, body object) time.Duration {
 	switch {
+	case route == "cli/control" && body["op"] == "receipt" && receiptReadWait(obj(body["args"])) > 0:
+		return receiptReadWait(obj(body["args"])) + 15*time.Second
 	case route == "setup/wait":
 		return time.Duration(min(uintOr(body["timeout"], 60), 86400)+30) * time.Second
 	case route == "setup/apply", route == "start", strings.HasSuffix(route, "/start"),
