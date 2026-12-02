@@ -18,7 +18,6 @@ export interface UpdateProgress {
 // ---- Services ----
 
 export const DesktopService = {
-  /** Command handles the native bridge for the local ARC renderer. */
   command: bind<[string, unknown], unknown>("DesktopService.Command", (command: string, raw: unknown) => [command, raw]),
 } as const;
 
