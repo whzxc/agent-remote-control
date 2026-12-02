@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -19,6 +20,7 @@ const bulletinBlockerLimit = 128
 
 var errBulletinCorrupt = errors.New("COORDINATION_CORRUPT: preserve coordination/state.json for local recovery")
 var errBulletinCursor = errors.New("COORDINATION_CURSOR_EXPIRED: restart board pagination")
+var errBulletinPendingCapacity = errors.New("COORDINATION_CAPACITY: pull board to reconcile pending events")
 var bulletinClockStart = time.Now()
 
 type bulletinClock struct {
@@ -259,6 +261,9 @@ func (store *bulletinStore) save(clock bulletinClock) error {
 	if len(bytes) > bulletinSnapshotBytes && store.pruneFinalizedReplays() {
 		bytes = []byte(wire(store.state))
 	}
+	if len(bytes) > bulletinSnapshotBytes && store.reclaimTerminalBytes(len(bytes)-bulletinSnapshotBytes) {
+		bytes = []byte(wire(store.state))
+	}
 	if len(bytes) > bulletinSnapshotBytes {
 		return errors.New("COORDINATION_CAPACITY: bulletin snapshot exceeds budget")
 	}
@@ -269,6 +274,35 @@ func (store *bulletinStore) save(clock bulletinClock) error {
 	store.savedAt = clock.elapsed
 	store.reindex()
 	return nil
+}
+
+func (store *bulletinStore) reclaimTerminalBytes(needed int) bool {
+	protected := store.pendingOwners()
+	eligible := []*bulletinRecord{}
+	for _, rows := range [][]*bulletinRecord{store.state.Notices, store.state.Blockers} {
+		for _, row := range rows {
+			if !row.live() && row.EndedAt != nil && !protected[row.ID] {
+				eligible = append(eligible, row)
+			}
+		}
+	}
+	slices.SortStableFunc(eligible, func(a, b *bulletinRecord) int { return cmp.Compare(*a.EndedAt, *b.EndedAt) })
+	discarded := map[*bulletinRecord]bool{}
+	for _, row := range eligible {
+		discarded[row] = true
+		needed -= len(wire(row))
+		if needed <= 0 {
+			break
+		}
+	}
+	if len(discarded) == 0 {
+		return false
+	}
+	discard := func(row *bulletinRecord) bool { return discarded[row] }
+	store.state.Notices = slices.DeleteFunc(store.state.Notices, discard)
+	store.state.Blockers = slices.DeleteFunc(store.state.Blockers, discard)
+	store.state.Revision++
+	return true
 }
 
 func (store *bulletinStore) pruneFinalizedReplays() bool {
@@ -365,7 +399,7 @@ func (store *bulletinStore) event(row *bulletinRecord, blocker bool) error {
 		}
 	}
 	if len(store.state.Pending)+(len(resources)+chunk-1)/chunk*max(1, len(row.ThreadLinks)) > 512 {
-		return errors.New("COORDINATION_CAPACITY: pull board to reconcile pending events")
+		return errBulletinPendingCapacity
 	}
 	for start := 0; start < len(resources); start += chunk {
 		part := event
@@ -481,6 +515,7 @@ func (store *bulletinStore) maintain(clock bulletinClock, revoked []string, cost
 		return store.flush(clock)
 	}
 	changed := clock.certain && store.retentionAt != 0 && clock.elapsed >= store.retentionAt
+	deferred, pending := false, len(store.state.Pending)
 	due := int64(0)
 	schedule := func(at int64) {
 		if at > clock.elapsed && (due == 0 || at < due) {
@@ -488,6 +523,7 @@ func (store *bulletinStore) maintain(clock bulletinClock, revoked []string, cost
 		}
 	}
 	schedule(store.retentionAt)
+records:
 	for index, rows := range [][]*bulletinRecord{store.liveNotices, store.liveBlockers} {
 		blocker := index == 1
 		for _, row := range rows {
@@ -515,6 +551,7 @@ func (store *bulletinStore) maintain(clock bulletinClock, revoked []string, cost
 			if state == row.State {
 				continue
 			}
+			previous := *row
 			row.setState(state, clock.utc)
 			row.ClosedReason = &reason
 			row.Revision++
@@ -525,6 +562,11 @@ func (store *bulletinStore) maintain(clock bulletinClock, revoked []string, cost
 				schedule(clock.utc + bulletinRetentionMS)
 			}
 			if err := store.event(row, blocker); err != nil {
+				if len(store.state.Pending) > pending && errors.Is(err, errBulletinPendingCapacity) {
+					*row = previous
+					deferred = true
+					break records
+				}
 				return err
 			}
 			changed = true
@@ -540,7 +582,7 @@ func (store *bulletinStore) maintain(clock bulletinClock, revoked []string, cost
 		return err
 	}
 	store.maintainedAt, store.maintenanceDue, store.revoked = 0, due, slices.Clone(revoked)
-	if clock.certain {
+	if clock.certain && !deferred {
 		store.maintainedAt = clock.elapsed
 	}
 	return nil

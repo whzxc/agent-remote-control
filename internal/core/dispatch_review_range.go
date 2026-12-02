@@ -102,16 +102,57 @@ func resolveReviewScope(ctx context.Context, s *service, args object) (reviewSco
 		if scope.common == "" {
 			return reviewScope{}, reviewRangeError("REVIEW_LANE_UNAVAILABLE", "Select a registered Git root for the lane.")
 		}
+		landed, err := reviewLaneLanded(ctx, scope)
+		if err != nil {
+			return reviewScope{}, err
+		}
+		if !landed {
+			return reviewScope{}, reviewRangeError("REVIEW_LANE_UNAVAILABLE", "No landing evidence is available for this lane. Read the registered project or select a landed lane.")
+		}
 	}
 	return scope, nil
 }
 
-func collectReviewRange(ctx context.Context, from, to time.Time) ([]reviewRangeRecord, map[reviewTurn]string, time.Time, int, error) {
+func reviewLaneLanded(ctx context.Context, scope reviewScope) (bool, error) {
+	reader := coordinationRefReader{}
+	refs, err := reader.refs(scope.common, nil)
+	if err != nil {
+		return false, err
+	}
+	if lane := refs["refs/heads/wt/"+scope.lane]; lane != "" {
+		_, err := projectGit(ctx, scope.root, "merge-base", "--is-ancestor", lane, refs["refs/heads/main"])
+		return err == nil, ctx.Err()
+	}
+	resource := "lane:" + scope.project + "/" + scope.lane
+	files, err := reviewRangeEntries(filepath.Join(root(), "coordination", "tooling"))
+	if err != nil {
+		return false, err
+	}
+	for _, file := range files {
+		if file.kind.IsDir() || !strings.HasSuffix(file.path, ".json") {
+			continue
+		}
+		value, err := cachedJSONInContext(ctx, file.path)
+		if err != nil {
+			return false, err
+		}
+		for _, event := range arr(field(value, "coordinationPending")) {
+			if field(event, "kind") == "lane.landed" && field(event, "status") == "succeeded" &&
+				slices.Contains(axStrings(field(event, "resources")), resource) {
+				return true, nil
+			}
+		}
+	}
+	return false, nil
+}
+
+func collectReviewRange(ctx context.Context, session string, from, to time.Time) ([]reviewRangeRecord, map[reviewTurn]string, time.Time, int, error) {
 	dispatchRecordsMu.Lock()
 	defer dispatchRecordsMu.Unlock()
 	to = minTime(to, time.Now().UTC().Truncate(time.Millisecond))
 	directories := map[reviewTurn]string{}
 	records := map[string]reviewRangeRecord{}
+	gaps := map[reviewTurn]reviewRangeRecord{}
 	invalid := 0
 	add := func(thread, turn, agent string, review object) {
 		if review == nil {
@@ -157,8 +198,17 @@ func collectReviewRange(ctx context.Context, from, to time.Time) ([]reviewRangeR
 				if cwd := text(row, "cwd"); cwd != "" {
 					directories[reviewTurn{thread, turn}] = cwd
 				}
-				for _, observation := range dispatchReviewObservations(row) {
+				observations := dispatchReviewObservations(row)
+				var oldest time.Time
+				for _, observation := range observations {
 					add(thread, turn, agent, obj(observation))
+					if at, err := time.Parse(time.RFC3339Nano, text(observation, "reviewedAt")); err == nil && (oldest.IsZero() || at.Before(oldest)) {
+						oldest = at
+					}
+				}
+				if row["reviewHistoryGap"] == true && (oldest.IsZero() || from.Before(oldest)) {
+					key := reviewTurn{thread, turn}
+					gaps[key] = reviewRangeRecord{reviewTurn: key, agent: agent}
 				}
 			}
 		}
@@ -183,7 +233,15 @@ func collectReviewRange(ctx context.Context, from, to time.Time) ([]reviewRangeR
 			result := obj(field(value, "result"))
 			switch text(value, "operation") {
 			case "review", "codex_review", "agent_review":
-				if field(value, "state") != "completed" {
+				state := readReceiptState(text(value, "state"), field(value, "backendSession") == session)
+				if state == receiptReserved || state == receiptExecuting {
+					if at, err := time.Parse(time.RFC3339Nano, text(value, "createdAt")); err == nil {
+						to = minTime(to, at)
+					} else {
+						invalid++
+					}
+				}
+				if state != receiptCompleted {
 					continue
 				}
 				thread = str(dispatchFirstString(result["threadId"], result["taskId"], thread, field(value, "taskId")))
@@ -204,9 +262,14 @@ func collectReviewRange(ctx context.Context, from, to time.Time) ([]reviewRangeR
 			}
 		}
 	}
-	result := make([]reviewRangeRecord, 0, len(records))
+	result := make([]reviewRangeRecord, 0, len(records)+len(gaps))
 	for _, record := range records {
-		result = append(result, record)
+		if record.at.Before(to) {
+			result = append(result, record)
+		}
+	}
+	for _, gap := range gaps {
+		result = append(result, gap)
 	}
 	slices.SortFunc(result, func(a, b reviewRangeRecord) int {
 		if order := a.at.Compare(b.at); order != 0 {
@@ -294,14 +357,14 @@ func dispatchReviewRange(ctx context.Context, r operationRequest) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	records, directories, to, invalid, err := collectReviewRange(ctx, from, to)
+	records, directories, to, invalid, err := collectReviewRange(ctx, text(r.service.metadata, "instance"), from, to)
 	if err != nil {
 		return nil, err
 	}
 	if to.Before(from) {
 		return nil, reviewRangeError("REVIEW_RANGE_NOT_READY", "The start of the requested range is ahead of the review watermark.")
 	}
-	rows, bytes, unknown := []object{}, 0, 0
+	rows, bytes, unknown, truncated := []object{}, 0, 0, 0
 	taskDirectories := map[string]string{}
 	for _, record := range records {
 		if err := ctx.Err(); err != nil {
@@ -317,6 +380,12 @@ func dispatchReviewRange(ctx context.Context, r operationRequest) (any, error) {
 				matches, known = scope.match(ctx, record, cwd)
 			}
 		}
+		if record.row == nil {
+			if matches || !known {
+				truncated++
+			}
+			continue
+		}
 		if !known {
 			unknown++
 		}
@@ -330,8 +399,8 @@ func dispatchReviewRange(ctx context.Context, r operationRequest) (any, error) {
 		}
 	}
 	coverage := object{"state": "complete", "from": from.UTC().Format(time.RFC3339Nano), "to": to.UTC().Format(time.RFC3339Nano),
-		"unattributed": unknown, "invalid": invalid, "total": len(rows)}
-	if unknown != 0 || invalid != 0 {
+		"unattributed": unknown, "invalid": invalid, "truncatedTurns": truncated, "total": len(rows)}
+	if unknown != 0 || invalid != 0 || truncated != 0 {
 		coverage["state"] = "partial"
 	}
 	snapshot := reviewRangeSnapshot{id: id(), secret: id(), owner: owner, expires: time.Now().Add(reviewSnapshotTTL),

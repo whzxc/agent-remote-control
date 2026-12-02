@@ -736,15 +736,24 @@ The task panel and agents share operation owners. Local agents use `cli control 
 | Stop | `codex_interrupt` / `agent_interrupt` | Receipt and wait/read ops |
 | Pass or rework | `codex_review` / `agent_review` with `verdict:pass/rework` | `task_reviews` |
 | Undo a local pass | `task_review_undo` with `id`, `turnId`, `reviewRequestId` | `task_reviews` |
+| Retry or continue | `codex_send` / `agent_send` in the same task, with the user's continuation instruction | Receipt and wait/read ops |
+| Open, resize, return, disclose, jump to latest or change follow mode | `task_panel_control` with `agent`, `id` and `action:open/width/back/disclose/latest/follow`; disclose uses a target from `task_panel`; follow requires `following` | `task_panel` or `cli app snapshot` with `modelOnly:true` |
+| Mark a completed homepage bubble read without opening details | `task_mark_read` with `agent` and `id` | `task_bubble` with the same IDs, or `cli app snapshot` with `modelOnly:true` and `model.taskBubbles` |
+
+| Open in the native Agent | `task_open` | Operation result |
+| Inspect/copy a reply, question or tool result | `task_timeline` with `agent`, `id` | Original text and structured entries |
+| Read an image or reveal a file | `task_resource` with `agent`, `id`, `path`, `action:image/reveal` | Operation result |
 
 For a cross-task review feed, use `task_reviews` with
 `range:{project,from,to,root?,lane?}` and an optional `limit`. Select a registered
 project by ID, unique name, or absolute root. Use `root` to select a root in a
 multi-root project. The feed includes archived tasks and work in ARC lanes with
-retained Git attribution. To select one lane, pass its name without `wt/`.
+retained Git attribution. To select a landed lane, pass its name without `wt/`.
+ARC verifies landing from the Git refs or retained lane lifecycle evidence.
 
 The interval is `[from,to)` in RFC3339 review time. ARC caps `to` at the time
-captured when it froze the snapshot. Pages return `reviewId`, `threadId`,
+captured when it froze the snapshot or the start of an in-flight review,
+whichever is earlier. Pages return `reviewId`, `threadId`,
 `turnId`, `reviewedAt`, `verdict`, `foundBy`, `defects`, `defectClasses`,
 `advisory` and `note`, ordered by review time then review ID. The feed includes
 completed review receipts and retained review observations, including previous
@@ -755,14 +764,8 @@ Pass `nextCursor` as `cursor` by itself. Each page uses the same `snapshotId`,
 scope and coverage. Cursors expire after five minutes, Core restart or eviction.
 Restart the original range on `REVIEW_CURSOR_EXPIRED`. Advance a durable consumer
 only to the final page's non-null `advanceTo`. A partial result reports
-unattributed or invalid retained records and leaves `advanceTo` null.
-| Retry or continue | `codex_send` / `agent_send` in the same task, with the user's continuation instruction | Receipt and wait/read ops |
-| Open, resize, return, disclose, jump to latest or change follow mode | `task_panel_control` with `agent`, `id` and `action:open/width/back/disclose/latest/follow`; disclose uses a target from `task_panel`; follow requires `following` | `task_panel` or `cli app snapshot` with `modelOnly:true` |
-| Mark a completed homepage bubble read without opening details | `task_mark_read` with `agent` and `id` | `task_bubble` with the same IDs, or `cli app snapshot` with `modelOnly:true` and `model.taskBubbles` |
-
-| Open in the native Agent | `task_open` | Operation result |
-| Inspect/copy a reply, question or tool result | `task_timeline` with `agent`, `id` | Original text and structured entries |
-| Read an image or reveal a file | `task_resource` with `agent`, `id`, `path`, `action:image/reveal` | Operation result |
+unattributed or invalid retained records, or a range overlapping truncated
+review history, and leaves `advanceTo` null.
 
 Bubble reads require Desktop and share the UI's persisted agent/task acknowledgements in WebView storage. `completed`, `unread`, `readAt` (Unix milliseconds or null), and `retained` are readable even after a marked bubble disappears. `retained` means the renderer still tracks the bubble, not that it fits in the visible slots. Acknowledgements survive renderer reloads, window recreation, app restarts, and Core reconnections. Retain the newest 1000 records for at most 30 days. A new observed turn clears that task's prior acknowledgement. Marking an active or unknown bubble read returns an actionable error. Repeating a completed read is idempotent while the acknowledgement is retained. Mark-read persists the acknowledgement before dismissing the bubble or returning success. This does not acknowledge notification inbox events or change native task history.
 
@@ -1248,8 +1251,8 @@ All linked scopes completing closes a notice. Interrupted scopes remain open and
 follow evidenced resumed successors; late predecessor events cannot end a running
 successor. Six inactive hours withdraw a notice with `closedReason:owner-inactive`.
 Source revocation or explicit closure ends claims. Closed/withdrawn scopes require
-a new notice. Terminal metadata expires after seven days. At capacity, admission
-can reclaim the oldest terminal records whose events have been projected. A
+a new notice. Terminal metadata expires after seven days. At the record or byte limit,
+ARC can reclaim the oldest terminal records whose events have been projected. A
 capacity error names `coordination/state.json` and returns a `next` board query.
 
 Post/update returns advisory `conflicts` containing `noticeId`, `resource`, `state`,
