@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/whzxc/agent-remote-control/internal/platform"
 )
 
 func nativeShell(ctx context.Context) string {
@@ -134,12 +136,53 @@ func shellLocalNetworkHint(value, args any) object {
 		ip := address.Unmap()
 		if ip.IsPrivate() || ip.IsLinkLocalUnicast() {
 			return object{"code": "MACOS_LOCAL_NETWORK_ACCESS",
-				"likelyCause":            "macOS Local Network privacy or the Codex execution host's inherited sandbox may deny third-party binaries even when a system tool reaches the same LAN address.",
-				"responsibleApplication": "Agent Remote Control for the bundled launch chain. Standalone hosts use their own launch identity.",
-				"nextAction":             "Inspect System Settings > Privacy & Security > Local Network for the responsible application and the native command sandbox policy. An enabled ARC entry alone may not resolve this. Compare the same target with /usr/bin/curl and run the authorized command from Terminal if needed."}
+				"likelyCause": "macOS Local Network privacy or the Codex execution host's inherited sandbox may deny third-party binaries even when a system tool reaches the same LAN address.",
+				"nextAction":  "Check System Settings > Privacy & Security > Local Network for the application associated with the command launch chain, and check the native command sandbox policy. Compare access to the same target with /usr/bin/curl."}
 		}
 	}
 	return nil
+}
+
+func addShellExecutionHost(ctx context.Context, hint object, connection *rpcConnection) {
+	pid, start := connection.pid, connection.processStart
+	if connection.host != nil {
+		start = connection.host.processStart
+	}
+	if pid <= 0 || start == "" || platform.ProcessStart(pid) != start {
+		return
+	}
+	probe, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+	output, err := commandOutput(probe, "/bin/ps", "-ww", "-p", strconv.Itoa(pid), "-o", "ppid=", "-o", "comm=")
+	parent, executable, found := strings.Cut(strings.TrimSpace(output), " ")
+	executable = strings.TrimSpace(executable)
+	if err != nil || !found || !filepath.IsAbs(executable) || platform.ProcessStart(pid) != start {
+		return
+	}
+	host := shellHostProcess(pid, executable)
+	hint["executionHost"] = host
+	if bundle := text(host, "appBundlePath"); bundle != "" {
+		hint["responsibleApplication"] = strings.TrimSuffix(filepath.Base(bundle), ".app")
+	}
+	if parentPID, err := strconv.Atoi(parent); err == nil && parentPID > 0 {
+		output, err := commandOutput(probe, "/bin/ps", "-ww", "-p", parent, "-o", "comm=")
+		if executable := strings.TrimSpace(output); err == nil && filepath.IsAbs(executable) {
+			host["parent"] = shellHostProcess(parentPID, executable)
+		}
+	}
+	hint["nextAction"] = "Use the observed execution host and parent to identify the app in System Settings > Privacy & Security > Local Network. macOS determines the permission identity from the launch chain. Check the native command sandbox policy and compare access to the same target with /usr/bin/curl."
+}
+
+func shellHostProcess(pid int, executable string) object {
+	process := object{"pid": pid, "executable": executable}
+	if bundle := appBundle(executable); bundle != "" {
+		if outer := appBundle(filepath.Dir(bundle)); filepath.Base(bundle) == "CodexCLI.app" && outer != "" {
+			process["helperBundlePath"] = bundle
+			bundle = outer
+		}
+		process["appBundlePath"] = bundle
+	}
+	return process
 }
 
 func init() {

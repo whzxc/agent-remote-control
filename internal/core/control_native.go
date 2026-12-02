@@ -411,6 +411,7 @@ func requestCodexNative(ctx context.Context, service *service, method string, ar
 	}
 	if err == nil && method == "command/exec" && operatingSystem == "darwin" {
 		if hint := shellLocalNetworkHint(value, args); hint != nil {
+			addShellExecutionHost(ctx, hint, connection)
 			obj(value)["networkHint"] = hint
 		}
 	}

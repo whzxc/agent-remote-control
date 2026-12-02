@@ -29,35 +29,37 @@ export async function installLocal(candidateArg, testDestination) {
   const cli = path.join(target, 'Contents/Resources/bin/arc');
   const read = (...args) => JSON.parse(run(cli, ['cli', ...args])).result;
   const staging = mkdtempSync(path.join(targetHome, '.arc-install-'));
-  const staged = path.join(staging, desktopName + '.app');
-  run('/usr/bin/ditto', [candidate, staged]);
-  run('/usr/bin/codesign', ['--verify', '--deep', '--strict', staged]);
-  const resources = path.join(staged, 'Contents/Resources/bin');
-  const version = run(path.join(resources, 'arc'), ['--version']).trim();
-  const { build: sourceRevision } = JSON.parse(readFileSync(path.join(resources, 'build-metadata.json'), 'utf8'));
-  const coreBuild = hashBinary(path.join(resources, 'arc'));
-  const desktopBuild = hashBinary(path.join(staged, 'Contents/MacOS', desktopExecutable));
-  const preparation = spawn(path.join(resources, 'arc'), ['front-door-prepare', '--hold'], { env, stdio: ['pipe', 'pipe', 'inherit'] });
-  const preparedExit = new Promise(resolve => preparation.once('close', resolve));
-  const lines = createInterface({ input: preparation.stdout })[Symbol.asyncIterator]();
-  preparation.stdin.on('error', () => {});
-  const waitFor = async expected => {
-    const timer = setTimeout(() => preparation.kill(), 35_000);
-    try {
-      if ((await lines.next()).value !== expected) {
-        throw new Error(`Front-door preparation did not report ${expected}. See the helper output.`);
-      }
-    } finally {
-      clearTimeout(timer);
-    }
-  };
-  const release = async () => {
-    preparation.stdin.end();
-    await preparedExit;
-  };
-  const previous = path.join(staging, 'previous.bundle');
+  let release, directory;
   let quitRequested = false;
+  let retainRecovery = false;
   try {
+    const staged = path.join(staging, desktopName + '.app');
+    run('/usr/bin/ditto', [candidate, staged]);
+    run('/usr/bin/codesign', ['--verify', '--deep', '--strict', staged]);
+    const resources = path.join(staged, 'Contents/Resources/bin');
+    const version = run(path.join(resources, 'arc'), ['--version']).trim();
+    const { build: sourceRevision } = JSON.parse(readFileSync(path.join(resources, 'build-metadata.json'), 'utf8'));
+    const coreBuild = hashBinary(path.join(resources, 'arc'));
+    const desktopBuild = hashBinary(path.join(staged, 'Contents/MacOS', desktopExecutable));
+    const preparation = spawn(path.join(resources, 'arc'), ['front-door-prepare', '--hold'], { env, stdio: ['pipe', 'pipe', 'inherit'] });
+    const preparedExit = new Promise(resolve => preparation.once('close', resolve));
+    const lines = createInterface({ input: preparation.stdout })[Symbol.asyncIterator]();
+    preparation.stdin.on('error', () => {});
+    const waitFor = async expected => {
+      const timer = setTimeout(() => preparation.kill(), 35_000);
+      try {
+        if ((await lines.next()).value !== expected) {
+          throw new Error(`Front-door preparation did not report ${expected}. See the helper output.`);
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+    release = async () => {
+      if (!preparation.stdin.writableEnded) preparation.stdin.end();
+      await preparedExit;
+    };
+    const previous = path.join(staging, 'previous.bundle');
     await once(preparation, 'spawn');
     await waitFor('locked');
     const installed = existsSync(target);
@@ -66,7 +68,7 @@ export async function installLocal(candidateArg, testDestination) {
       if (existing !== identifier || realpathSync(target) !== target) throw new Error('The test destination already contains a different application.');
     }
     mkdirSync(backups, { recursive: true });
-    const directory = mkdtempSync(path.join(backups, '.pending-'));
+    directory = mkdtempSync(path.join(backups, '.pending-'));
     if (installed) {
       const archive = path.join(directory, 'previous-app.zip');
       run('/usr/bin/ditto', ['-c', '-k', '--keepParent', target, archive]);
@@ -85,15 +87,25 @@ export async function installLocal(candidateArg, testDestination) {
       const alive = pid => { try { process.kill(pid, 0); return true; } catch (error) { if (error.code === 'ESRCH') return false; throw error; } };
       const deadline = Date.now() + 10_000;
       while (pids.some(alive)) {
-        if (Date.now() > deadline) throw new Error(`Installed processes did not exit. Candidate retained at ${staged}`);
+        if (Date.now() > deadline) throw new Error('Installed processes did not exit.');
         await new Promise(resolve => setTimeout(resolve, 100));
       }
     }
     preparation.stdin.write('1');
     await waitFor('ready');
-    if (installed) renameSync(target, previous);
-    try { renameSync(staged, target); }
-    catch (error) { if (installed) renameSync(previous, target); throw error; }
+    if (installed) {
+      renameSync(target, previous);
+      retainRecovery = true;
+    }
+    try {
+      renameSync(staged, target);
+    } catch (error) {
+      if (installed) {
+        renameSync(previous, target);
+        retainRecovery = false;
+      }
+      throw error;
+    }
     await release();
     let core, desktop;
     if (!testInstall) {
@@ -116,13 +128,21 @@ export async function installLocal(candidateArg, testDestination) {
       renameSync(directory, completed);
       backup = path.join(completed, 'previous-app.zip');
       console.log(`Backup retained: ${backup}`);
-    } else rmSync(directory, { recursive: true });
-    rmSync(staging, { recursive: true });
+    }
+    retainRecovery = false;
     if (!testInstall) console.log(JSON.stringify(pruneInstallBackups()));
     return { state: 'installed', target, version, sourceRevision, coreBuild, core, desktop, backup };
   } catch (error) {
-    await release();
-    if (quitRequested) run('/usr/bin/open', ['-g', target]);
+    await release?.();
+    if (quitRequested && existsSync(target)) run('/usr/bin/open', ['-g', target]);
     throw error;
+  } finally {
+    if (!retainRecovery) {
+      try {
+        if (directory) rmSync(directory, { recursive: true, force: true });
+      } finally {
+        rmSync(staging, { recursive: true, force: true });
+      }
+    }
   }
 }
