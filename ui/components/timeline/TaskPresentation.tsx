@@ -21,8 +21,6 @@ export function ReviewUnavailable({ children, action }: { children: ReactNode; a
   return <div className="review-unavailable" role="alert"><span>{children}</span>{action}</div>;
 }
 
-export function OwnershipTag(props: ComponentProps<"span">) { return <span {...props} className="ownership-tag" />; }
-
 export function RoutingRow({ as: Element = "div", children, inline = true }: { as?: "div" | "span"; children: ReactNode; inline?: boolean }) {
   return <Element className="request-routing-inline" data-inline={inline || undefined}>{children}</Element>;
 }

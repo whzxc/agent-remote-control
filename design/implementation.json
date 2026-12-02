@@ -3,6 +3,18 @@
   "mappings": [
     {
       "implementation": {
+        "file": "ui/components/timeline/TaskOwnershipView.tsx",
+        "symbol": "DispatchBackendTag"
+      },
+      "design": [
+        {
+          "source": "design/modules/timeline.tsx",
+          "frames": ["desktop-backend-arc", "desktop-backend-shared"]
+        }
+      ]
+    },
+    {
+      "implementation": {
         "file": "ui/components/TaskOwnership.tsx",
         "symbol": "TaskOwnership"
       },
@@ -806,7 +818,7 @@
     },
     {
       "implementation": {
-        "file": "ui/components/timeline/TaskPresentation.tsx",
+        "file": "ui/components/timeline/TaskOwnershipView.tsx",
         "symbol": "OwnershipTag"
       },
       "design": [

@@ -3,12 +3,16 @@ import { t } from "../i18n";
 import type { TaskOwnership as Ownership } from "../types";
 import { Icon } from "./ui";
 
-import { OwnershipTag } from "./timeline/TaskPresentation";
+import { DispatchBackendTag, OwnershipTag } from "./timeline/TaskOwnershipView";
 
 export default function TaskOwnership({ ownership }: { ownership?: Ownership }) {
   const route = ownership?.dispatchBackend;
   return <>
-    {route && <OwnershipTag data-dispatch-backend={route.backend}><Icon icon={Monitor} /><span>{t(route.backend === "arc" ? "detail.backend.arc" : "detail.backend.shared")}{route.reason && ` · ${t(route.reason === "private-start-failed" ? "detail.backend.startFailed" : "detail.backend.unreachable")}`}</span></OwnershipTag>}
+    {route && <DispatchBackendTag
+      backend={route.backend}
+      label={t(`detail.backend.${route.backend}`)}
+      reason={route.reason ? t(route.reason === "private-start-failed" ? "detail.backend.startFailed" : "detail.backend.unreachable") : undefined}
+    />}
     <WriterOwnership ownership={ownership} />
   </>;
 }
