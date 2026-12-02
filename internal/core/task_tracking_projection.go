@@ -187,15 +187,8 @@ func (t *taskTimeline) session(id string, info object, source string, pending ob
 			result["phaseSince"] = currentPending["startedAt"]
 		}
 	}
-	if source == "codex-thread" && taskTrackingNavigation != nil {
-		if value := taskTrackingNavigation(id); value != nil {
-			result["open"] = value
-		}
-	}
 	return result
 }
-
-var taskTrackingNavigation func(string) any
 
 func readTaskTrackingTimeline(ctx context.Context, request operationRequest) (any, error) {
 	result, err := resolveTrackedConversation(ctx, request.service, request.args)

@@ -86,7 +86,3 @@ export interface Service {
   enabled: boolean;
   message?: string;
 }
-export interface Diagnostics {
-  checks: { name: string; status: string; message?: string }[];
-  summary?: string;
-}

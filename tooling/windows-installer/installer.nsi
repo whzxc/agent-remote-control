@@ -145,8 +145,6 @@ Section "Install"
     Abort "请选择完整的本地安装路径。"
   ${EndIf}
   StrCpy $2 0
-  ; Probe both existing executables before writing anything. The updater has
-  ; already asked the old app to quit. Manual installs can retry after it exits.
   ${Do}
     ClearErrors
     IfFileExists "$INSTDIR\${DESKTOP}" 0 +2
@@ -221,7 +219,7 @@ Section "Uninstall"
   ${EndIf}
   FileClose $0
 check_webview:
-  ; MyGo creates this per-user profile at runtime, even for a custom install location.
+  ; Why: MyGo creates this per-user WebView2 profile outside custom install directories.
   InitPluginsDir
   File /oname=$PLUGINSDIR\arc-remove-webview.ps1 "${ARC_REMOVE_WEBVIEW}"
   nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\arc-remove-webview.ps1"'

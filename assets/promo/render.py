@@ -55,7 +55,6 @@ def main():
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', str(silent), '-i', str(OUT / 'audio.wav'),
                     '-af', 'loudnorm=I=-14:TP=-1.0:LRA=11', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000',
                     '-shortest', '-movflags', '+faststart', str(media / 'arc-promo.mp4')], check=True)
-    # README preview: the accelerating Loop and the delivery burst, silent
     bingo = json.load(open(OUT / 'timeline.json'))['marks']['BINGO']
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-ss', f'{bingo - 4.7:.2f}', '-t', '6.6', '-i', str(silent), '-vf',
                     'fps=12,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];'

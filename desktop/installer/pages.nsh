@@ -1,5 +1,4 @@
 !define ARC_PEER_FIREWALL_SCRIPT "${__FILEDIR__}\peer-firewall.ps1"
-; Native installer pages. Included by the Windows NSIS installer.
 Var ConnectorDialog
 Var ConnectorTitleFont
 Var ConnectorIcon
@@ -117,14 +116,12 @@ Function ConnectorWelcomeLeave
     MessageBox MB_ICONEXCLAMATION "请选择安装位置。"
     Abort
   ${EndIf}
-  ; Require a full local path; NSIS validates write access when installing.
   StrCpy $1 $0 2 1
   ${If} $1 != ":\"
     MessageBox MB_ICONEXCLAMATION "请选择完整的本地安装路径，例如 C:\Apps\Agent Remote Control。"
     Abort
   ${EndIf}
-  ; The directory may not exist yet. GetFullPathName clears its output in
-  ; that case, so retain the validated path until SetOutPath creates it.
+  ; Why: NSIS GetFullPathName clears its output for paths that do not exist yet.
   StrCpy $INSTDIR $0
   ${NSD_GetState} $ConnectorDesktopControl $ConnectorDesktopShortcut
 FunctionEnd

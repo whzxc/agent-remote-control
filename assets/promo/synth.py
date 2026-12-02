@@ -37,7 +37,6 @@ def saw(f, t, det=0.0):
     ph = (f * (1 + det)) * t + rng.random()
     return 2 * (ph % 1) - 1
 
-# ---------------- instruments ----------------
 def kick(gain=1.0):
     t = tt(0.45); f = 44 + 120 * np.exp(-t * 28)
     ph = 2 * np.pi * np.cumsum(f) / SR
@@ -93,28 +92,24 @@ def tone_sweep(d, f0, f1, g=0.3):
     s = np.sin(ph) + 0.25 * np.sin(2 * ph)
     return s * np.sin(np.pi * np.linspace(0, 1, len(t))) ** 2 * g
 
-# ---------------- music bed ----------------
-BEAT = 0.5; T0 = 5.25  # logo hit = downbeat
-CH = [  # (pad notes, bass root)
-    ([60, 64, 67, 71, 74], 36),   # Cmaj9
-    ([57, 60, 64, 67, 71], 33),   # Am9
-    ([53, 57, 60, 64, 67], 29),   # Fmaj9
-    ([55, 59, 62, 64, 69], 31),   # G6/9
+BEAT = 0.5; T0 = 5.25
+CH = [
+    ([60, 64, 67, 71, 74], 36),
+    ([57, 60, 64, 67, 71], 33),
+    ([53, 57, 60, 64, 67], 29),
+    ([55, 59, 62, 64, 69], 31),
 ]
-# intro pad
 put(music, 0.0, pad([60, 64, 67, 71], T0 + 0.4, 900), 0.35, 0, 0.3)
-# chords every 2 bars from T0 until the end card
 t = T0; ci = 0
 while t < S5 + 0.4:
     d = min(4.0, S5 + 0.4 - t)
     put(music, t, pad(CH[ci % 4][0], d + 0.6, 2200 if t > BINGO else 1500), 0.32, 0, 0.25)
     ci += 1; t += 4.0
 def chord_at(x): return CH[int(max(0, x - T0) // 4.0) % 4]
-# drums + bass
 nb = int((S5 + 0.3 - T0) / (BEAT / 4))
 for i in range(nb):
-    x = T0 + i * BEAT / 4  # 16th grid
-    if BINGO - 0.26 < x < BINGO: continue        # tiny drop before the bingo
+    x = T0 + i * BEAT / 4
+    if BINGO - 0.26 < x < BINGO: continue
     q = i % 4 == 0; e8 = i % 2 == 0; beat = i // 4
     loop = x >= 9.3; post = x >= BINGO
     dense = loop and x > 9.3 + (BINGO - 9.3) * 0.55
@@ -125,12 +120,10 @@ for i in range(nb):
     if e8 and x >= T0:
         root = chord_at(x)[1]
         put(music, x, bass_note(root + (12 if (i // 2) % 4 == 3 and loop else 0), BEAT / 2 + 0.05), 0.42 if loop else 0.3)
-# riser into bingo
 rd = 2.6
 put(music, BINGO - rd, noise_sweep(rd, 300, 9000, 0.4) * np.linspace(0.2, 1.4, int(rd * SR)) ** 2, 1, 0, 0.3)
 put(music, BINGO - rd, tone_sweep(rd, 220, 880, 0.05), 1, 0)
 
-# ---------------- sfx ----------------
 PENTA = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96, 98, 100, 103, 105, 108]
 for e in tl['sfx']:
     ty, t0 = e['type'], e['t']
@@ -183,11 +176,9 @@ for e in tl['sfx']:
         put(sfx, t0, pad([48, 55, 60, 64, 67, 71, 74], 4.0, 1600), 0.5, 0, 0.6)
         for j, m in enumerate([72, 76, 79, 84]): put(sfx, t0 + 0.09 * j, bell(m, 2.5, 2.0, 0.12), 1, -0.3 + 0.2 * j, 0.7)
 
-# ---------------- reverb + master ----------------
 ir_t = tt(1.8); ir = rng.standard_normal(len(ir_t)) * np.exp(-ir_t / 0.42); ir = lp(ir, 5000); ir /= np.sqrt((ir ** 2).sum())
 wet = np.stack([fftconvolve(verb[:, c], ir)[:N] for c in range(2)], 1)
 mix = music * 0.85 + sfx * 1.0 + wet * 0.55
-# fades
 fi = int(0.05 * SR); mix[:fi] *= np.linspace(0, 1, fi)[:, None]
 fo0 = int((DUR - 1.6) * SR); mix[fo0:] *= np.linspace(1, 0, N - fo0)[:, None] ** 1.5
 mix = hp(mix.T, 30).T

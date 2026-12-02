@@ -7,13 +7,8 @@ export function mergeActivity(current: AgentActivitySnapshot | undefined, next: 
   return current && Date.parse(next.observedAt) < Date.parse(current.observedAt) ? current : next;
 }
 export const activityLayout = { hold: 2000, fade: 300 };
-export const bubbleHeights = { compact: 54, standard: 76, detailed: 100 };
-export const bubbleWidths = { narrow: 232, medium: 264, wide: 304 };
-export type BubbleDensity = keyof typeof bubbleHeights;
-export type BubbleWidth = keyof typeof bubbleWidths;
-export function effectiveBubbleDensity(density: BubbleDensity, autoCompact: boolean, count: number): BubbleDensity {
-  return autoCompact && count > 4 ? density === "detailed" ? "standard" : "compact" : density;
-}
+export type BubbleDensity = "compact" | "standard" | "detailed";
+export type BubbleWidth = "narrow" | "medium" | "wide";
 export type TrackedActivity = AgentActivitySession & { orderAt: number; observed?: boolean; selectedTurnId?: string; endedAt?: number; readAt?: number; conversation?: boolean; status?: string | null };
 export interface ActivityRead {
   agent: string; id: string; readAt: number; turnId?: string; turnStartedAt?: string;
@@ -59,10 +54,6 @@ export function trackActivity(previous: readonly TrackedActivity[], sessions: re
       readAt: s.readAt ?? (s.endedAt !== undefined && s.id === pinnedId ? now : undefined) }))
       .filter(s => s.readAt === undefined || s.id === pinnedId || now < s.readAt + activityLayout.hold + activityLayout.fade),
   ].sort((a, b) => Number(!!b.interaction) - Number(!!a.interaction) || a.orderAt - b.orderAt || a.id.localeCompare(b.id));
-}
-export function activityHierarchy(sessions: readonly TrackedActivity[]) {
-  const ids = new Map(sessions.flatMap(session => [[session.id, session.id], ...(session.nativeSessionId ? [[session.nativeSessionId, session.id]] : [])] as [string, string][]));
-  return taskHierarchy(sessions.map(session => ({ ...session, parentTaskId: session.parentSessionId ? ids.get(session.parentSessionId) : undefined })));
 }
 export function interactionKey(agent: string, session: AgentActivitySession) {
   return JSON.stringify([agent, session.id, session.phaseSince, session.interaction?.respond]);

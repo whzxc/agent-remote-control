@@ -1,6 +1,5 @@
 import type { PairState } from '../modules/device-link';
 
-// Fictional identities and private addresses. The encoded secret is inert fixture data.
 export const controller = {
   fingerprint: 'b10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10cb10c',
 };

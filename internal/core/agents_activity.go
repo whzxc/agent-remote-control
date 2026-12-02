@@ -247,7 +247,7 @@ func sampleCodexActivityFile(ctx context.Context, home, path string, stamp *file
 	if at, ok := clock.turnStarted.(string); ok {
 		timeline.TurnStartedAt = &at
 	}
-	row := timeline.transcriptSession(clock.thread, "codex")
+	row := timeline.transcriptSession(clock.thread)
 	row["startedAt"], row["turnStartedAt"], row["turnCount"], row["turnId"] = clock.started, clock.turnStarted, len(clock.startedTurns), clock.turn
 	row["creatorAccountId"], row["project"] = clock.creator, clock.project
 	if clock.title != "" {
@@ -697,7 +697,7 @@ func sampleClaudeActivityFile(ctx context.Context, path string, stamp *fileStamp
 	if uuid.Validate(id) != nil {
 		return nil
 	}
-	row := timeline.transcriptSession(id, "claude")
+	row := timeline.transcriptSession(id)
 	if metadata := scanNativeAgentConversation(ctx, "claude", path); metadata != nil {
 		row["title"], row["startedAt"] = metadata["title"], metadata["createdAt"]
 	}

@@ -53,7 +53,6 @@ def stroke_paint(role, pal):
     return f'stroke="{color}"{op}'
 
 def alternate(pal, template=False):
-    # Alternative: tapered arcs. Color variants use orange on the left and blue-violet on the right. Templates remain unchanged.
     thin, thick, node, gap = (8, 14, 12, 3) if template else (6, 13, 10.5, 3.5)
     tk = theta(node + gap + thick / 2)
     tn = theta(node + gap + thin / 2)
@@ -64,7 +63,6 @@ def alternate(pal, template=False):
     return top + bottom + nodes
 
 def primary(pal, template=False):
-    # Final: uniform round-ended arcs. The left dot and upper arc use the control-source color.
     w, node, gap = (11, 12, 3) if template else (9, 10, 4)
     t = theta(node + gap + w / 2)
     top = uniform(180 + t, 360 - t, w, stroke_paint("ink", pal))
@@ -102,7 +100,6 @@ def placed(fn, pal, cx, cy, size, template=False):
 
 def app_icon(fn, dark=False, solid=False):
     tile = TILE_D if dark else TILE
-    # Match visible artwork, excluding the mark's viewBox padding, to 80% of the tile.
     mark_width = 84 if fn is primary else 85
     size = 824 * 0.8 * 92 / mark_width
     body = f'<rect x="100" y="100" width="824" height="824" rx="185" fill="{tile}"/>' + placed(fn, ("dark" if dark else "light") + ("-solid" if solid else ""), 512, 512, size)
@@ -185,7 +182,6 @@ def build(name, fn):
     for filename, sizes, mark in [("app.ico", (16,24,32,48,64,128,256), False), ("favicon.ico", (16,32,48), True)]:
         images = [raster(mark_svg(fn, "light-solid" if size <= 32 else "light") if mark else app_icon(fn, solid=size <= 32), size) for size in sizes]
         images[-1].save(os.path.join(base,"icons",filename), sizes=[(s,s) for s in sizes], append_images=images[:-1])
-    # ICNS also carries native small raster representations.
     src.save(os.path.join(base, "icons", "AppIcon.icns"), append_images=[raster(app_icon(fn, solid=True), s) for s in (16,32)])
     light_g = artwork(fn, "light-solid")
     dark_g = artwork(fn, "dark-solid")

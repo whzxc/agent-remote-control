@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv';
+import { checkSourceDirectives } from './check-source-directives.mjs';
 import { vetGo } from './go-vet.mjs';
 
 const cwd = fileURLToPath(new URL('../', import.meta.url));
@@ -36,6 +37,7 @@ function checkMcpSurface() {
 }
 
 try {
+  checkSourceDirectives(cwd);
   console.log('TypeScript: ui/');
   runNode(['node_modules/typescript/bin/tsc', '--noEmit', '-p', 'ui/tsconfig.json']);
   vetGo();

@@ -23,7 +23,7 @@ export function repositoryGoFiles() {
 
 export function vetGo() {
   const directories = [...new Set(repositoryGoFiles().map(file => './' + path.posix.dirname(file)))];
-  for (const [os, arch] of [['darwin', 'arm64'], ['linux', 'amd64'], ['windows', 'amd64']]) {
+  for (const [os, arch] of [['darwin', 'arm64'], ['linux', 'amd64'], ['linux', 'arm64'], ['windows', 'amd64']]) {
     const env = { ...buildEnv(), GOOS: os, GOARCH: arch };
     for (const tag of ['', 'arcfixture']) {
       const tags = tag ? ['-tags', tag] : [];

@@ -301,25 +301,6 @@ func (manager *subscriptionsManager) inventory(agents []object, installed map[st
 	manager.publishLocked()
 }
 
-func (manager *subscriptionsManager) updateStandaloneEligibility() {
-	manager.mu.Lock()
-	defer manager.mu.Unlock()
-	for _, id := range []string{"antigravity", "cursor"} {
-		slot := manager.slots[id]
-		eligible := standaloneSubscriptionAvailable(id)
-		if eligible != slot.view.Eligible {
-			slot.view.Eligible = eligible
-			invalidateSubscription(slot)
-			if eligible {
-				restoreSubscriptionReading(&slot.view)
-			} else {
-				removeSubscriptionReading(id)
-			}
-		}
-	}
-	manager.publishLocked()
-}
-
 func (manager *subscriptionsManager) run(s *service) {
 	var inventoryDue time.Time
 	var installed map[string]bool

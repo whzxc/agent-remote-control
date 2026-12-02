@@ -2,7 +2,6 @@ import type { TaskSnapshotData, OriginStep } from '../components/task-card';
 import type { TaskStep } from '../modules/homepage-scene';
 import { recentSteps, activitySamples } from './task-activity';
 
-// Fictional task content and device identities. Native task storage stays runtime-owned.
 const chatgpt: OriginStep = { label: 'ChatGPT', brand: 'openai' };
 const claude: OriginStep = { label: 'Claude', brand: 'claude' };
 const controller: OriginStep = { label: 'Anchor Mac · controller', icon: 'monitor' };

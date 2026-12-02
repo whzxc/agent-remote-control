@@ -176,7 +176,7 @@ func (t *taskTimeline) transcriptActive() bool {
 	}
 	return len(t.Entries) > 0 || t.Status == "running" || t.Status == "inProgress"
 }
-func (t *taskTimeline) transcriptSession(id, agent string) object {
+func (t *taskTimeline) transcriptSession(id string) object {
 	info := clone(t.Info)
 	if info == nil {
 		info = object{}
@@ -185,11 +185,6 @@ func (t *taskTimeline) transcriptSession(id, agent string) object {
 	result := t.session(id, info, "transcript", nil)
 	if result["phase"] == "idle" {
 		result["phase"] = "thinking"
-	}
-	if agent == "codex" && taskTrackingNavigation != nil {
-		if open := taskTrackingNavigation(id); open != nil {
-			result["open"] = open
-		}
 	}
 	return result
 }
