@@ -41,7 +41,7 @@ export type Params = Record<ParameterKey, number>;
 export const DEFAULTS = Object.fromEntries(PARAMETERS.map(p => [p.key, p.default])) as Params;
 export type Side = -1 | 1;
 export interface Entity { id: string; extent?: number; children?: readonly Entity[]; collapsed?: boolean }
-export interface Scene { vw: number; vh: number; left: readonly Entity[]; right: readonly Entity[]; hubInteraction?: "hub" | "source" | "agent" }
+export interface Scene { vw: number; vh: number; left: readonly Entity[]; right: readonly Entity[]; hubOpen?: boolean }
 export interface Drag extends Point { kind: "node"; side: Side; id: string }
 export interface Point { x: number; y: number }
 export interface NodeGeometry extends Point {
@@ -57,9 +57,9 @@ export interface Layout { portrait?: PortraitGeometry; balance: WingBalance[]; v
 export const deg = (d: number) => d * Math.PI / 180;
 export const NODE_R = 22, LABEL_W = 110;
 export const MIN_HUB_RATIO = 0.6;
-export function hubDots(interaction: Scene["hubInteraction"]) {
-  return { dotSource: interaction === 'source' ? 1.25 : interaction ? 1.1 : 1,
-    dotAgent: interaction === 'agent' ? 1.25 : interaction ? 1.1 : 1 };
+export function hubDots(open?: boolean) {
+  const scale = open ? 1.1 : 1;
+  return { dotSource: scale, dotAgent: scale };
 }
 
 export function distribute(raw: number[], follow: number, sep: number, max: number) {
@@ -196,7 +196,7 @@ export function solve(sc: Scene, p: Params = DEFAULTS, drag: Drag | null = null)
   const minX = leftEdge + e.eL.full, maxX = rightEdge - e.eR.full;
   if (minX <= maxX) hx = Math.max(minX, Math.min(maxX, hx));
   else hx = minX;
-  const hub = { x: hx, y: sceneH / 2, Re, ...hubDots(sc.hubInteraction) };
+  const hub = { x: hx, y: sceneH / 2, Re, ...hubDots(sc.hubOpen) };
   const L = solveWing(sc.left, -1, hub, Re, p, optL, dragOf(-1));
   const R = solveWing(sc.right, 1, hub, Re, p, optR, dragOf(1));
   return { vw, vh, sceneH, hub, wings: [L, R], balance: [

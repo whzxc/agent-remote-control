@@ -1,70 +1,53 @@
 import { ringCopy, recoveryForms } from '../../fixtures/topology-mark';
-import ArcMarkArt from '../../art/arc-mark.svg';
+import { hubMarkGeometry } from '@/topology/geometry';
+import { hubDots } from '@/topology/solve';
 import { IconButton } from '../../components/icon-button';
 import { Dialog } from '../../components/panel';
 import { Button } from '../../components/button';
 
 type ArcHealth = "healthy" | "unhealthy";
 
-type ArcSide = "remote" | "core";
-
-const geometry = {
-  size: 240,
-  sourceX: 36.52,
-  agentX: 203.48,
-  centerY: 120,
-  dotRadius: 3.91,
-  dotGap: 15.65,
-};
-
 export function TopologyMark({
-  size = geometry.size,
+  size = 240,
   remote = "healthy",
   core = "healthy",
-  revealed,
-  sourceAction = true,
-  agentAction = true,
+  revealed = false,
 }: {
   size?: number;
   remote?: ArcHealth;
   core?: ArcHealth;
-  revealed?: ArcSide;
-  sourceAction?: boolean;
-  agentAction?: boolean;
+  revealed?: boolean;
 }) {
-  const g = geometry;
-  const fault = {
-    ...(remote === "unhealthy" ? { "--remote-arc-color": "var(--danger)" } : {}),
-    ...(core === "unhealthy" ? { "--core-arc-color": "var(--danger)" } : {}),
-  };
+  const { dotSource, dotAgent } = hubDots(revealed);
+  const arcs = hubMarkGeometry(dotSource, dotAgent);
   const mark = (
     <svg
-      data-free width={size} height={size} viewBox="0 0 240 240" role="img"
+      data-free width={size} height={size} viewBox="4 4 92 92" fill="none" role="img"
       aria-label={`${ringCopy.remote.status[remote]}. ${ringCopy.core.status[core]}.`}
     >
-      <ArcMarkArt data-brand width={240} height={240} style={fault} />
-      {sourceAction && (
-        <g fill="none" stroke="var(--canvas)" strokeWidth={7.82} strokeLinecap="round">
-          <path d={`M${g.sourceX - 9.333} ${g.centerY}h18.666M${g.sourceX} ${g.centerY - 9.333}v18.666`} />
-        </g>
-      )}
-      {agentAction &&
-        [-1, 0, 1].map((i) => (
-          <circle cx={g.agentX + i * g.dotGap} cy={g.centerY} r={g.dotRadius} fill="var(--canvas)" />
-        ))}
+      <path d={arcs.top} fill="none" stroke={remote === "healthy" ? "var(--role-source)" : "var(--danger)"} strokeWidth={9} strokeLinecap="round" />
+      <path d={arcs.bottom} fill="none" stroke={core === "healthy" ? "var(--role-agent)" : "var(--danger)"} strokeWidth={9} strokeLinecap="round" />
+      <g transform={`translate(18 50) scale(${dotSource})`}>
+        <circle r={10} fill="var(--role-source)" />
+        {revealed && <path d="M-3.6 0H3.6M0-3.6V3.6" stroke="var(--canvas)" strokeWidth={3} strokeLinecap="round" />}
+      </g>
+      <g transform={`translate(82 50) scale(${dotAgent})`}>
+        <circle r={10} fill="var(--role-agent)" />
+        {revealed && [-1, 0, 1].map(i => <circle key={i} cx={i * 6} r={1.5} fill="var(--canvas)" />)}
+      </g>
     </svg>
   );
   if (!revealed) return mark;
-  const upper = revealed === "remote";
-  const actions = upper
-    ? remote === "unhealthy" ? [ringCopy.remote.healthy, ringCopy.remote.unhealthy] : [ringCopy.remote.healthy]
-    : [{ icon: "laptop", label: "Device link" }, ringCopy.core[core]];
+  const remoteActions = remote === "unhealthy" ? [ringCopy.remote.healthy, ringCopy.remote.unhealthy] : [ringCopy.remote.healthy];
+  const coreActions = [{ icon: "laptop", label: "Device link" }, ringCopy.core[core]];
   return (
-    <div className={`relative flex justify-center ${upper ? "pt-4" : "pb-4"}`} style={{ width: size }}>
+    <div className="relative flex justify-center py-4" style={{ width: size }}>
       {mark}
-      <div className={`absolute left-1/2 flex -translate-x-1/2 gap-2 ${upper ? "top-0" : "bottom-0"}`}>
-        {actions.map((action) => <IconButton {...action} compact active />)}
-      </div>
+      {[remoteActions, coreActions].map((actions, index) => (
+        <div key={index} className={`absolute left-1/2 flex -translate-x-1/2 gap-2 ${index === 0 ? "top-0" : "bottom-0"}`}>
+          {actions.map(action => <IconButton key={action.label} {...action} compact active />)}
+        </div>
+      ))}
     </div>
   );
 }

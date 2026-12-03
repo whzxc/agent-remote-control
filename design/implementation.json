@@ -1588,6 +1588,18 @@
     },
     {
       "implementation": {
+        "file": "ui/components/ui/CapsuleRingView.tsx",
+        "symbol": "CapsuleRingView"
+      },
+      "design": [
+        {
+          "source": "design/modules/homepage-scene/node-capsule.tsx",
+          "part": "NodeCapsule"
+        }
+      ]
+    },
+    {
+      "implementation": {
         "file": "ui/components/ui/NodeCapsule.tsx"
       },
       "design": [

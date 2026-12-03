@@ -131,7 +131,6 @@ export default function Topology({ left: localLeft, right: localRight, tasks = n
   }, []);
   const [hover, setHover] = useState<{ side: Side; id: string } | null>(null);
   const [focus, setFocus] = useState<typeof hover>(null);
-  const [hubInteraction, setHubInteraction] = useState<Scene["hubInteraction"]>();
   const [revealed, setRevealed] = useState<string | null>(null);
   const [hubZoneOpen, setHubZoneOpen] = useState(false);
   const hubZoneActive = useRef(false);
@@ -179,7 +178,7 @@ export default function Topology({ left: localLeft, right: localRight, tasks = n
   }, [revealActions, updateHubZone]);
   const clearInteraction = useCallback(() => {
     actionPointer.current = null; pointerActionOwner.current = null;
-    setHover(null); setFocus(null); setRevealed(null); setHubInteraction(undefined);
+    setHover(null); setFocus(null); setRevealed(null);
     setHubZone(false);
     if (hideToggle.current !== null) clearTimeout(hideToggle.current);
     hideToggle.current = null;
@@ -251,8 +250,8 @@ export default function Topology({ left: localLeft, right: localRight, tasks = n
   const lit = accountsEnabled ? highlightedPaths(fullNodes, focus ?? hover) : null;
   const [retainedNodes, setRetainedNodes] = useState<typeof nodes>([]);
   const allNodes = [...new Map([...retainedNodes, ...flatten(left, -1), ...flatten(right, 1), ...dormantGroups, ...nodes].map(n => [nodeKey(n.side, n.id), n])).values()];
-  const latest = useRef({ nodes, fullNodes, allNodes, left, right, groups, compacted, expandedGroups, lit, hover, focus, revealed, hubInteraction, panelKey, panelExpanded, reduced, params, guides, slow, onReorderNodes });
-  latest.current = { nodes, fullNodes, allNodes, left, right, groups, compacted, expandedGroups, lit, hover, focus, revealed, hubInteraction, panelKey, panelExpanded, reduced, params, guides, slow, onReorderNodes };
+  const latest = useRef({ nodes, fullNodes, allNodes, left, right, groups, compacted, expandedGroups, lit, hover, focus, revealed, panelKey, panelExpanded, reduced, params, guides, slow, onReorderNodes });
+  latest.current = { nodes, fullNodes, allNodes, left, right, groups, compacted, expandedGroups, lit, hover, focus, revealed, panelKey, panelExpanded, reduced, params, guides, slow, onReorderNodes };
   useEffect(() => {
     if (!openedGroup) return;
     const outside = (event: globalThis.PointerEvent) => {
@@ -389,7 +388,7 @@ export default function Topology({ left: localLeft, right: localRight, tasks = n
   }, [paint]);
   const wake = useCallback(() => { if (!frame.current) frame.current = requestAnimationFrame(tick); }, [tick]);
   const scene = useCallback((): Scene => {
-    const sc: Scene = { ...size.current!, left: latest.current.left, right: latest.current.right, hubInteraction: latest.current.hubInteraction }, d = drag.current;
+    const sc: Scene = { ...size.current!, left: latest.current.left, right: latest.current.right, hubOpen: hubZoneActive.current }, d = drag.current;
     if (!d?.active) return sc;
     const wing = d.side === -1 ? "left" : "right";
     if (d.kind === "node") {
@@ -579,12 +578,12 @@ export default function Topology({ left: localLeft, right: localRight, tasks = n
     onPointerLeave={event => {
       if (event.pointerType === 'touch') return;
       actionPointer.current = null; pointerActionOwner.current = null;
-      changeHover(null); setHubInteraction(undefined); revealActions(null); updateHubZone();
+      changeHover(null); revealActions(null); updateHubZone();
     }}
     onFocusCapture={event => { if (!ignoreHubFocus.current) updateHubZone(event.target); }}
     onBlurCapture={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) {
-        setHover(null); setFocus(null); setHubInteraction(undefined);
+        setHover(null); setFocus(null);
         if (!pointerActionOwner.current) revealActions(null);
       }
       if (!ignoreHubFocus.current) updateHubZone(event.relatedTarget);
@@ -607,11 +606,7 @@ export default function Topology({ left: localLeft, right: localRight, tasks = n
     } }}>
     <svg ref={svg} className="topology-wires" aria-hidden="true" />
     <svg ref={portraitSvg} className="topology-wires portrait-wires" aria-hidden="true" />
-    <div ref={hub} className="topology-hub" data-hub-open={hubZoneOpen || undefined}
-      onPointerMove={event => setHubInteraction((event.target as Element).closest('.hub-source') ? 'source' : (event.target as Element).closest('.hub-agent') ? 'agent' : 'hub')}
-      onPointerLeave={() => setHubInteraction(undefined)}
-      onFocusCapture={event => setHubInteraction((event.target as Element).closest('.hub-source') ? 'source' : (event.target as Element).closest('.hub-agent') ? 'agent' : 'hub')}
-      onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setHubInteraction(undefined); }}>{brand}</div>
+    <div ref={hub} className="topology-hub" data-hub-open={hubZoneOpen || undefined}>{brand}</div>
     {([-1, 1] as const).map(side => {
       const closed = closedWing === side;
       if (!(side === -1 ? inputLeft : inputRight).length && !closed) return null;

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CapsuleRingView } from '@/components/ui/CapsuleRingView';
 import { type TaskStepKind, TaskActivityIcon } from './task-activity';
 import { type AgentIconReading } from './agent-icon';
 import { Icon } from 'adg';
@@ -8,7 +9,7 @@ export type NodeTaskState = {
   running?: number; attention?: number; unread?: number; exception?: 'failed' | 'interrupted'; steps?: readonly TaskStepKind[];
 };
 
-const height = 48, radius = 21, step = 28, disc = 20;
+const height = 48, step = 28, disc = 20;
 
 const limits = { full: 5, compact: 2 };
 
@@ -28,54 +29,6 @@ export function nodeCapsuleLayout(state?: NodeTaskState, compact = false) {
   for (let index = 0; index < shown; index++) items.push({ kind: 'step', step: state?.steps?.[index] ?? 'running' });
   if (room && running > shown) items.push({ kind: 'overflow' });
   return { width: height + items.length * step, active: items.length > 0, items };
-}
-
-function stadium(width: number, r: number) {
-  const straight = width - height, arc = Math.PI * r, total = 2 * straight + 2 * arc;
-  const at = (d: number): [number, number, number, number] => {
-    d = ((d % total) + total) % total;
-    if (d < straight) return [24 + d, 24 - r, 0, -1];
-    d -= straight;
-    if (d < arc) { const a = d / r; return [width - 24 + r * Math.sin(a), 24 - r * Math.cos(a), Math.sin(a), -Math.cos(a)]; }
-    d -= arc;
-    if (d < straight) return [width - 24 - d, 24 + r, 0, 1];
-    d -= straight;
-    const a = d / r; return [24 - r * Math.sin(a), 24 + r * Math.cos(a), -Math.sin(a), Math.cos(a)];
-  };
-  const path = (from: number, to: number) => {
-    const n = Math.max(2, Math.ceil(Math.abs(to - from) * 2));
-    return Array.from({ length: n + 1 }, (_, i) => at(from + (to - from) * i / n))
-      .map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`).join('');
-  };
-  return { total, at, path };
-}
-
-function CapsuleRing({ width, readings = [], used = false }: {
-  width: number; readings?: readonly AgentIconReading[]; used?: boolean;
-}) {
-  const ring = stadium(width, radius);
-  const ranges = ({ 1: [[0, 360]], 2: [[-8, -172], [8, 172]], 3: [[8, 112], [128, 232], [248, 352]] } as
-    Record<number, number[][]>)[readings.length];
-  const d = (s: { total: number }, angle: number) => s.total * angle / 360;
-  return <svg data-free className="pointer-events-none absolute inset-0" width={width} height={height}
-    viewBox={`0 0 ${width} ${height}`} fill="none" strokeWidth="3" strokeLinecap="round">
-    {!ranges && <path d={ring.path(0, ring.total)} stroke="var(--border-strong)" />}
-    {ranges?.map(([start, end], i) => {
-      const { value, color, elapsed } = readings[i];
-      const single = readings.length === 1;
-      const reverse = readings.length === 2 && !used;
-      const time = elapsed !== undefined && single && !used ? 1 - elapsed : elapsed ?? 0;
-      const tick = start + (end - start) * time;
-                  const [tx, ty, nx, ny] = ring.at(d(ring, tick));
-      return <g>
-        <path d={ring.path(d(ring, start), d(ring, end))} stroke="var(--border-strong)" />
-        <path d={reverse ? ring.path(d(ring, end), d(ring, start)) : ring.path(d(ring, start), d(ring, end))}
-          pathLength="100" stroke={color} strokeDasharray={`${value} 100`} />
-        <path d={`M${tx + nx * 2} ${ty + ny * 2}L${tx - nx * 2} ${ty - ny * 2}`}
-          stroke="var(--text-secondary)" strokeWidth="1.5" />
-      </g>;
-    })}
-  </svg>;
 }
 
 const stepTone: Record<TaskStepKind | 'running', string> = {
@@ -117,7 +70,7 @@ export function NodeCapsule({ state, label, graphic, mark, readings, used, neutr
       style={{ width, transform: mirror ? 'scaleX(-1)' : undefined }}>
       {model.active ? <>
         <span className="absolute inset-[1.5px] rounded-full bg-surface shadow-sm" />
-        <CapsuleRing width={width} readings={readings} used={used} />
+        <CapsuleRingView className="pointer-events-none absolute inset-0" width={width} readings={readings} used={used} mirrored={mirror} />
         <button aria-label={`Open ${label} panel`} aria-expanded={expanded}
           className="absolute left-0 top-0 z-10 flex size-12 items-center justify-center rounded-full"
           style={{ transform: mirror ? 'scaleX(-1)' : undefined }}><span className="flex scale-[.92]">{mark ?? graphic}</span></button>
@@ -128,7 +81,7 @@ export function NodeCapsule({ state, label, graphic, mark, readings, used, neutr
               transform: mirror ? 'scaleX(-1)' : undefined }}><CapsuleItem item={item} /></span>)}
         </button>
       </> : <span className="absolute left-0 top-0 flex size-12" style={{ transform: mirror ? 'scaleX(-1)' : undefined }}>
-        {neutralRing && <CapsuleRing width={48} />}
+        {neutralRing && <CapsuleRingView className="pointer-events-none absolute inset-0" width={48} />}
         {graphic}</span>}
 
     </span>

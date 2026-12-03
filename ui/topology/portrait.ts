@@ -66,7 +66,7 @@ export function solvePortrait(sc: Scene, p: Params = DEFAULTS, drag: Drag | null
   }
   const sourceTop = portraitInset, left = wing(sc.left, -1, sourceTop);
   const sourceBottom = sourceTop + left.H;
-  const hub = { x: vw / 2, y: sourceBottom + sourceClearance, Re, ...hubDots(sc.hubInteraction) };
+  const hub = { x: vw / 2, y: sourceBottom + sourceClearance, Re, ...hubDots(sc.hubOpen) };
   const agentTop = hub.y + agentClearance, agents = wing(right, 1, agentTop);
   const agentBottom = agentTop + agents.H;
   return { vw, vh, sceneH: Math.max(vh, agentBottom + portraitInset), hub, wings: [left, agents],

@@ -42,13 +42,12 @@ export const ringCopy = {
 };
 
 export const markForms = [
-  { name: "topology-mark", note: "Both arcs healthy. Hover or keyboard focus reveals the arc actions." },
-  { name: "topology-mark-remote-hover", revealed: "remote", note: "View connections, including when none are configured." },
-  { name: "topology-mark-core-hover", revealed: "core", note: "Stop Core." },
+  { name: "topology-mark", note: "Both arcs healthy. Hover or keyboard focus reveals the center controls." },
+  { name: "topology-mark-hover", revealed: true, note: "Both center dots stay active across the center trigger area." },
   {
     name: "topology-mark-remote-unhealthy",
     remote: "unhealthy",
-    revealed: "remote",
+    revealed: true,
     note: "An expected remote transport is unavailable. View connections and Recover remote connections remain available.",
   },
   {

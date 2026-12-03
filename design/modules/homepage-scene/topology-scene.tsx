@@ -32,7 +32,7 @@ export function TopologyScene({ scene }: { scene: TopologySceneData }) {
       </g>
     </svg>
     <div className="absolute" style={{ left: scene.hub.x, top: scene.hub.y }}>
-      <TopologyMark size={scene.hub.width} sourceAction={false} agentAction={false} />
+      <TopologyMark size={scene.hub.width} />
     </div>
     {scene.nodes.map(node => {
       const brand = node.brand as Brand;

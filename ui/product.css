@@ -221,7 +221,7 @@
 .hub-dot > svg { display: block; width: 100%; height: 100%; }
 .hub-plus { stroke-width: 5.865; }
 .hub-symbol { transform-box: view-box; transform-origin: 10px 10px; opacity: 0; transform: scale(.3) rotate(-90deg); transition: transform var(--motion-fast) var(--ease-enter), opacity var(--motion-fast) var(--ease-enter); }
-.topology-hub:hover .hub-symbol, .topology-hub:has(.hub-entry:focus-visible) .hub-symbol, .hub-entry[data-empty] .hub-symbol { opacity: 1; transform: none; }
+.topology-hub[data-hub-open] .hub-symbol, .hub-entry[data-empty] .hub-symbol { opacity: 1; transform: none; }
 .hub-entry[data-empty] .hub-dot::after { content: ""; position: absolute; inset: 0; animation: hub-ripple var(--motion-running) var(--ease-enter) 1 forwards; }
 @keyframes hub-ripple { from { transform: scale(1); opacity: .45; } 80%, to { transform: scale(1.7); opacity: 0; } }
 :root[data-reduced-motion="true"] {
