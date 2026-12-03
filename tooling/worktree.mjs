@@ -104,12 +104,16 @@ function list() {
   });
   console.log(JSON.stringify(rows, null, 2));
 }
-function land(name) {
+function land(name, allowBehaviorSpec) {
   mainOnMain();
   const { directory } = lane(name);
   if (dirty(directory)) throw new Error('Commit your lane changes before landing.');
   const checkMain = () => {
     const incoming = new Set(git(main, ['log', '--format=', '--name-only', '--no-renames', '-z', `main..${branch(name)}`]).split('\0').filter(Boolean));
+    const behaviorSpecs = [...incoming].filter(file => /^behavior\/[^/]+\.json$/.test(file)).sort();
+    if (!allowBehaviorSpec && behaviorSpecs.length) {
+      throw new Error(`Cannot land ${branch(name)}: incoming commits change behavior spec files:\n${behaviorSpecs.join('\n')}\nRevert the behavior spec edits in the lane's commits or pass --allow-behavior-spec for an explicitly approved spec change.`);
+    }
     const changed = new Set([
       ...git(main, ['diff', '--name-only', '--no-renames', '-z']).split('\0'),
       ...git(main, ['diff', '--cached', '--name-only', '--no-renames', '-z']).split('\0'),
@@ -140,19 +144,24 @@ function remove(name, force) {
 }
 
 const [command, name, ...options] = process.argv.slice(2);
+const commandOption = { land: '--allow-behavior-spec', remove: '--force' };
+const usage = `Usage: npm run wt -- create <name>
+       npm run wt -- land <name> [${commandOption.land}]
+       npm run wt -- remove <name> [${commandOption.remove}]
+       npm run wt -- list`;
 try {
   if (command === 'list' && !name) list();
   else if (['create', 'land', 'remove'].includes(command) && /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name || '')
-    && options.every(option => command === 'remove' && option === '--force')) {
+    && options.every(option => option === commandOption[command])) {
     const finish = await beginLifecycle(path.join(git(main, ['rev-parse', '--absolute-git-dir']), 'arc-coordination'), {
       kind: { create: 'lane.created', land: 'lane.landed', remove: 'lane.removed' }[command], repository: main, lane: name,
     });
-    try { ({ create, land, remove })[command](name, options.includes('--force')); }
+    try { ({ create, land, remove })[command](name, options.includes(commandOption[command])); }
     catch (error) { await finish(false); throw error; }
     await finish();
   } else if (['--help', '-h'].includes(command)) {
-    console.log('Usage: npm run wt -- <create|land|remove> <name> [--force for remove]\n       npm run wt -- list\nARC_WORKTREE_ROOT overrides the lane parent directory.');
-  } else throw new Error('Usage: npm run wt -- <create|list|land|remove> <name> [--force for remove]');
+    console.log(`${usage}\nARC_WORKTREE_ROOT overrides the lane parent directory.`);
+  } else throw new Error(usage);
 } catch (error) {
   console.error(error.stderr?.toString().trim() || error.message);
   process.exitCode = 1;
