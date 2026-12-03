@@ -1,0 +1,32 @@
+[
+  {
+    "section": "features",
+    "en": "Added Windows support for dispatching to Codex Desktop, recovering its connection, and handing control back after background execution.",
+    "zh-CN": "Windows 现已支持派发到 Codex Desktop、恢复桌面连接，以及在后台执行后交还控制权。"
+  },
+  {
+    "section": "improvements",
+    "en": "Refined the task detail timeline and ownership controls to make current activity and task ownership easier to scan.",
+    "zh-CN": "调整任务详情时间线和接管控件，让当前进度和任务归属更容易查看。"
+  },
+  {
+    "section": "improvements",
+    "en": "Improved coordination lane report recovery and added review snapshots that retain changed-file coverage for large diffs.",
+    "zh-CN": "改进协作通道的报告恢复，并支持导出审查快照，保留大范围改动的文件覆盖信息。"
+  },
+  {
+    "section": "fixes",
+    "en": "Fixed topology capsule quota rings so remaining quota starts at the top center and recedes counterclockwise as it is used. Both hub dots now highlight together throughout the center hover area.",
+    "zh-CN": "修复拓扑胶囊额度环，从顶边正中按比例显示余量，额度消耗时逆时针缩短。指针在中心触发区内时，两侧圆点持续同步高亮。"
+  },
+  {
+    "section": "fixes",
+    "en": "Restored shared quota reporting and delivery of questions from the Codex App Server. Fixed dispatch receipt waits and routing back to the Codex instance that owns a task.",
+    "zh-CN": "恢复共享额度上报和 Codex App Server 的提问通知，修复派发回执等待及后续操作路由到任务所属 Codex 实例的问题。"
+  },
+  {
+    "section": "fixes",
+    "en": "Improved Windows Antigravity event delivery and local device discovery, and released Codex Desktop subscriptions after their turns finish.",
+    "zh-CN": "改善 Windows 下 Antigravity 的事件推送和局域网设备发现，并在 Codex Desktop 的轮次结束后释放订阅。"
+  }
+]
