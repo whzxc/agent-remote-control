@@ -347,7 +347,7 @@ func recoverNotificationObservations(ctx context.Context, s *service, retain boo
 		}
 	}
 	notificationEventOperation.Lock()
-	rows, err := notificationIndexedBindingsInContext(ctx, "active", func(b object) bool {
+	rows, err := notificationIndexedBindingsInContext(ctx, "active-due", func(b object) bool {
 		return b["scopeEnd"] == nil && b["device"] == nil && !notificationObservationReusable(b)
 	})
 	notificationEventOperation.Unlock()
@@ -363,10 +363,12 @@ func recoverNotificationObservations(ctx context.Context, s *service, retain boo
 	recordError := func(err error) { failed.Do(func() { passError = err }) }
 	for _, b := range rows {
 		if text(b, "sourceId") == "" {
+			clearNotificationActiveBinding(b)
 			pass.add("unattributedBindings", 1)
 			continue
 		}
 		if b["scopeEnd"] != nil || b["device"] != nil {
+			clearNotificationActiveBinding(b)
 			continue
 		}
 		select {
@@ -495,19 +497,51 @@ func prepareNotificationRestart() error {
 }
 
 type notificationEvidenceWatch struct {
-	paths  map[string]*fileStamp
-	writer string
+	paths      map[string]*fileStamp
+	writer     string
+	hasHistory bool
+}
+
+func clearNotificationActiveBinding(b object) {
+	path := notificationBindingPath(text(b, "threadId"), text(b, "turnId"))
+	dir := physicalPath(filepath.Dir(path))
+	key := filepath.Join(dir, filepath.Base(path))
+	notificationIndexes.Lock()
+	if index := notificationIndexes.owners[dir]; index != nil {
+		index.removeEvidence(key)
+		delete(index.active, key)
+		delete(index.dirty, key)
+		delete(index.observedAt, key)
+		delete(index.nextObserveAt, key)
+	}
+	notificationIndexes.Unlock()
+}
+
+func notificationObserveInterval(b object, watch notificationEvidenceWatch) time.Duration {
+	if field(b["observation"], "reconciliation") == "pending-after-restart" ||
+		slices.Contains([]string{"scheduled", "submitting"}, text(b["retry"], "status")) {
+		return 2 * time.Second
+	}
+	if notificationAgent(b) == "codex" {
+		if watch.hasHistory {
+			return 15 * time.Second
+		}
+		return 2 * time.Second
+	}
+	return 5 * time.Second
 }
 
 func captureNotificationEvidence(ctx context.Context, s *service, b object) notificationEvidenceWatch {
 	watch := notificationEvidenceWatch{paths: map[string]*fileStamp{}}
 	thread := text(b, "threadId")
-	add := func(path string) {
+	add := func(path string) bool {
 		path = physicalPath(path)
 		stamp, err := readStamp(path)
-		if err == nil {
+		if err == nil && stamp != nil {
 			watch.paths[path] = stamp
+			return true
 		}
+		return false
 	}
 	if notificationAgent(b) == "codex" && routeID.MatchString(thread) && thread != "." && thread != ".." {
 		add(filepath.Join(root(), "execution", thread+".json"))
@@ -520,7 +554,7 @@ func captureNotificationEvidence(ctx context.Context, s *service, b object) noti
 		watch.writer = writer
 		finish()
 		if path != "" {
-			add(path)
+			watch.hasHistory = add(path)
 		}
 	}
 	return watch
@@ -536,6 +570,21 @@ func finishNotificationEvidence(ctx context.Context, s *service, b object, watch
 	}
 	dir := physicalPath(notificationOwnerPath())
 	key := filepath.Join(dir, filepath.Base(notificationBindingPath(thread, turn)))
+	active := notificationBindingActive(current)
+	if active && notificationAgent(current) == "codex" && !watch.hasHistory && ctx.Err() == nil {
+		path, writer := nativeNotificationWatch(ctx, s, current)
+		if watch.writer == "" {
+			watch.writer = writer
+		}
+		if path != "" {
+			path = physicalPath(path)
+			if stamp, err := readStamp(path); err == nil && stamp != nil {
+				watch.paths[path] = stamp
+				watch.hasHistory = true
+			}
+		}
+	}
+	now := time.Now()
 	notificationIndexes.Lock()
 	index := notificationIndexes.owners[dir]
 	if index == nil {
@@ -543,6 +592,15 @@ func finishNotificationEvidence(ctx context.Context, s *service, b object, watch
 		return
 	}
 	index.removeEvidence(key)
+	if !active {
+		delete(index.active, key)
+		delete(index.dirty, key)
+		delete(index.observedAt, key)
+		delete(index.nextObserveAt, key)
+		pass.add("bindingsReused", 1)
+		notificationIndexes.Unlock()
+		return
+	}
 	for path := range watch.paths {
 		keys := index.evidence[path]
 		if keys == nil {
@@ -553,15 +611,20 @@ func finishNotificationEvidence(ctx context.Context, s *service, b object, watch
 		keys[key] = true
 	}
 	index.evidenceByBinding[key] = watch
-	if notificationObservationReusable(current) {
-		delete(index.active, key)
-		pass.add("bindingsReused", 1)
+	index.observedAt[key] = now
+	if !index.dirty[key] {
+		index.nextObserveAt[key] = now.Add(notificationObserveInterval(current, watch))
 	}
 	notificationIndexes.Unlock()
 	for path, previous := range watch.paths {
 		next, err := readStamp(path)
 		if err != nil || !stampSame(next, previous) {
-			wakeNotificationEvidence(path)
+			if wakeNotificationEvidence(path) {
+				select {
+				case notificationNativeWake <- struct{}{}:
+				default:
+				}
+			}
 		}
 	}
 	if watch.writer != "" && ctx.Err() == nil {
@@ -572,14 +635,29 @@ func finishNotificationEvidence(ctx context.Context, s *service, b object, watch
 	}
 }
 
-func wakeNotificationEvidence(path string) {
+func wakeNotificationEvidence(path string) bool {
+	now := time.Now()
+	immediate := false
 	notificationIndexes.Lock()
 	defer notificationIndexes.Unlock()
 	for _, index := range notificationIndexes.owners {
 		for key := range index.evidence[path] {
+			if !notificationBindingActive(index.projections[key]) {
+				continue
+			}
 			index.active[key] = true
+			if last, ok := index.observedAt[key]; ok && now.Sub(last) < time.Second {
+				due := last.Add(time.Second)
+				if next, scheduled := index.nextObserveAt[key]; !scheduled || due.Before(next) {
+					index.nextObserveAt[key] = due
+				}
+			} else {
+				index.dirty[key] = true
+				immediate = true
+			}
 		}
 	}
+	return immediate
 }
 
 func (i *notificationIndex) removeEvidence(key string) {

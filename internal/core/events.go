@@ -4,6 +4,7 @@ import (
 	"context"
 	"maps"
 	"slices"
+	"strings"
 	"sync"
 )
 
@@ -71,11 +72,15 @@ func (e *nativeEvents) observe(session, method string, params any) {
 	if e.threadSequence == nil {
 		e.threadSequence = make(map[string]uint64)
 	}
+	significant := method != "thread/tokenUsage/updated" && method != "item/started" &&
+		!(strings.HasPrefix(method, "item/") && strings.Contains(strings.ToLower(method), "delta"))
 	for _, key := range []string{"threadId", "conversationId"} {
 		if thread, ok := field(params, key).(string); ok {
 			e.threadSequence[thread] = e.sequence
-			for _, listener := range nativeThreadChanged {
-				listener(thread)
+			if significant {
+				for _, listener := range nativeThreadChanged {
+					listener(thread)
+				}
 			}
 		}
 	}

@@ -1,17 +1,22 @@
 package core
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"maps"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
+
+	"github.com/whzxc/agent-remote-control/internal/platform"
 )
 
 const codexStallMs int64 = 3 * 60 * 1000
 const codexProgressHistoryBytes int64 = 1 << 20
+const codexProgressHistoryCacheMax = 256
 
 type codexToolActivity struct {
 	at      int64
@@ -141,54 +146,218 @@ func (a codexProgressActivity) diagnostic(thread, turn string, at int64) object 
 			"hint": "Interrupt this stalled turn. Confirm interruption with codex_read, then redispatch the authorized work with codex_send and a new requestId."}}
 }
 
-func codexProgressHistory(history, selected string) codexProgressActivity {
-	var activity codexProgressActivity
-	var transcript taskCodexTranscript
-	var usage any
-	var current string
-	for line := range strings.SplitSeq(history, "\n") {
-		var row object
-		if decodeObject([]byte(line), &row) != nil || !transcript.include(row) {
-			continue
-		}
-		at := codexActivityTimestamp(row["timestamp"])
-		if at == 0 {
-			continue
-		}
-		p := row["payload"]
-		kind := text(p, "type")
-		if row["type"] == "turn_context" || row["type"] == "event_msg" && kind == "task_started" {
-			if turn, ok := field(p, "turn_id").(string); ok {
-				current = turn
-				if current == selected && activity.started == 0 {
-					activity.usage = usage
-					activity.touch(at, "turn-start")
-				} else if current != selected && activity.started != 0 {
-					activity.ended = true
-				}
+type codexProgressHistoryState struct {
+	stamp      *fileStamp
+	offset     int64
+	current    string
+	transcript taskCodexTranscript
+	usage      any
+	activity   codexProgressActivity
+	usedAt     int64
+}
+
+var codexProgressHistoryCache struct {
+	sync.Mutex
+	entries map[[2]string]*codexProgressHistoryState
+}
+
+func cloneCodexProgressActivity(a codexProgressActivity) codexProgressActivity {
+	copied := a
+	if a.tools != nil {
+		copied.tools = maps.Clone(a.tools)
+	}
+	if a.items != nil {
+		copied.items = maps.Clone(a.items)
+	}
+	return copied
+}
+
+func cloneCodexProgressHistoryState(s *codexProgressHistoryState) codexProgressHistoryState {
+	copied := *s
+	copied.activity = cloneCodexProgressActivity(s.activity)
+	return copied
+}
+
+func (s *codexProgressHistoryState) consumeLine(line []byte, selected string) {
+	line = bytes.TrimSuffix(line, []byte{'\r'})
+	if len(line) == 0 {
+		return
+	}
+	var row object
+	if decodeObject(line, &row) != nil || !s.transcript.include(row) {
+		return
+	}
+	at := codexActivityTimestamp(row["timestamp"])
+	if at == 0 {
+		return
+	}
+	p := row["payload"]
+	kind := text(p, "type")
+	if row["type"] == "turn_context" || row["type"] == "event_msg" && kind == "task_started" {
+		if turn, ok := field(p, "turn_id").(string); ok {
+			s.current = turn
+			if s.current == selected && s.activity.started == 0 {
+				s.activity.usage = s.usage
+				s.activity.touch(at, "turn-start")
+			} else if s.current != selected && s.activity.started != 0 {
+				s.activity.ended = true
 			}
-		}
-		if current == selected {
-			switch row["type"] {
-			case "response_item":
-				activity.touch(at, "response-item")
-				activity.item(p, at, slices.Contains([]string{"completed", "failed", "cancelled"}, text(p, "status")))
-			case "event_msg":
-				switch kind {
-				case "task_complete", "turn_aborted":
-					activity.ended = true
-				case "agent_message", "agent_reasoning":
-					activity.touch(at, "response-item")
-				case "token_count":
-					activity.tokens(field(field(p, "info"), "total_token_usage"), at)
-				}
-			}
-		}
-		if row["type"] == "event_msg" && kind == "token_count" {
-			usage = field(field(p, "info"), "total_token_usage")
 		}
 	}
-	return activity
+	if s.current == selected {
+		switch row["type"] {
+		case "response_item":
+			s.activity.touch(at, "response-item")
+			s.activity.item(p, at, slices.Contains([]string{"completed", "failed", "cancelled"}, text(p, "status")))
+		case "event_msg":
+			switch kind {
+			case "task_complete", "turn_aborted":
+				s.activity.ended = true
+			case "agent_message", "agent_reasoning":
+				s.activity.touch(at, "response-item")
+			case "token_count":
+				s.activity.tokens(field(field(p, "info"), "total_token_usage"), at)
+			}
+		}
+	}
+	if row["type"] == "event_msg" && kind == "token_count" {
+		s.usage = field(field(p, "info"), "total_token_usage")
+	}
+}
+
+func (s *codexProgressHistoryState) consumeLines(data []byte, selected string) {
+	for len(data) > 0 {
+		idx := bytes.IndexByte(data, '\n')
+		if idx < 0 {
+			s.consumeLine(data, selected)
+			return
+		}
+		s.consumeLine(data[:idx], selected)
+		data = data[idx+1:]
+	}
+}
+
+func codexProgressHistory(history, selected string) codexProgressActivity {
+	var state codexProgressHistoryState
+	state.consumeLines([]byte(history), selected)
+	return state.activity
+}
+
+func readCodexProgressHistory(ctx context.Context, home string, thread object, selected string) codexProgressActivity {
+	path := text(thread, "path")
+	if path == "" || selected == "" {
+		return codexProgressActivity{}
+	}
+	file, err := openNativeHistory(home, thread)
+	if err != nil {
+		return codexProgressActivity{}
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return codexProgressActivity{}
+	}
+	identity, birth := platform.FileIdentity(path, info)
+	stamp := &fileStamp{stampTime(info.ModTime()), stampTime(birth), uint64(info.Size()), identity}
+	key := [2]string{path, selected}
+	cost := currentRuntimeCost(ctx)
+	nowNs := time.Now().UnixNano()
+
+	codexProgressHistoryCache.Lock()
+	cached := codexProgressHistoryCache.entries[key]
+	if cached != nil && stampSame(stamp, cached.stamp) {
+		cached.usedAt = nowNs
+		activity := cloneCodexProgressActivity(cached.activity)
+		codexProgressHistoryCache.Unlock()
+		if cost != nil {
+			cost.hits.Add(1)
+		}
+		return activity
+	}
+	var base codexProgressHistoryState
+	incremental := false
+	if cached != nil && stamp.appendsTo(cached.stamp) && cached.offset <= info.Size() && info.Size()-cached.offset <= codexProgressHistoryBytes {
+		base = cloneCodexProgressHistoryState(cached)
+		incremental = true
+	}
+	codexProgressHistoryCache.Unlock()
+
+	var start int64
+	if incremental {
+		start = base.offset
+	} else {
+		start = max(int64(0), info.Size()-codexProgressHistoryBytes)
+		base = codexProgressHistoryState{offset: start}
+	}
+	if _, err := file.Seek(start, io.SeekStart); err != nil {
+		return codexProgressActivity{}
+	}
+	limit := codexProgressHistoryBytes
+	if incremental {
+		limit = info.Size() - start
+	}
+	data, err := io.ReadAll(io.LimitReader(file, limit))
+	if err != nil {
+		return codexProgressActivity{}
+	}
+	if cost != nil {
+		cost.read.Add(uint64(len(data)))
+		if incremental {
+			cost.hits.Add(1)
+		} else {
+			cost.misses.Add(1)
+		}
+	}
+	chunk := data
+	if !incremental && start > 0 {
+		firstNL := bytes.IndexByte(chunk, '\n')
+		if firstNL < 0 {
+			base.offset = start + int64(len(chunk))
+			chunk = nil
+		} else {
+			base.offset = start + int64(firstNL+1)
+			chunk = chunk[firstNL+1:]
+		}
+	}
+	var trailing []byte
+	if lastNL := bytes.LastIndexByte(chunk, '\n'); lastNL >= 0 {
+		base.consumeLines(chunk[:lastNL+1], selected)
+		base.offset += int64(lastNL + 1)
+		trailing = chunk[lastNL+1:]
+	} else {
+		trailing = chunk
+	}
+	base.stamp = stamp
+	base.usedAt = nowNs
+
+	result := cloneCodexProgressActivity(base.activity)
+	if len(trailing) > 0 {
+		preview := cloneCodexProgressHistoryState(&base)
+		preview.consumeLine(trailing, selected)
+		result = preview.activity
+	}
+
+	codexProgressHistoryCache.Lock()
+	if codexProgressHistoryCache.entries == nil {
+		codexProgressHistoryCache.entries = map[[2]string]*codexProgressHistoryState{}
+	}
+	existing := codexProgressHistoryCache.entries[key]
+	if existing == nil || existing.stamp == nil || stamp.Length >= existing.stamp.Length {
+		stored := base
+		codexProgressHistoryCache.entries[key] = &stored
+		if len(codexProgressHistoryCache.entries) > codexProgressHistoryCacheMax {
+			var oldest [2]string
+			var oldestAt int64
+			for candidate, item := range codexProgressHistoryCache.entries {
+				if oldestAt == 0 || item.usedAt < oldestAt {
+					oldest, oldestAt = candidate, item.usedAt
+				}
+			}
+			delete(codexProgressHistoryCache.entries, oldest)
+		}
+	}
+	codexProgressHistoryCache.Unlock()
+	return result
 }
 
 type codexProgressStates map[[2]string]codexProgressActivity
@@ -267,19 +436,7 @@ func applyCodexProgress(ctx context.Context, events *nativeEvents, result, threa
 	activity := codexProgressActivity{}
 	_, home, err := codexInputs()
 	if err == nil {
-		if file, err := openNativeHistory(home, thread); err == nil {
-			if metadata, err := file.Stat(); err == nil {
-				if _, err := file.Seek(max(0, metadata.Size()-codexProgressHistoryBytes), io.SeekStart); err == nil {
-					if bytes, err := io.ReadAll(io.LimitReader(file, codexProgressHistoryBytes)); err == nil {
-						if cost := currentRuntimeCost(ctx); cost != nil {
-							cost.read.Add(uint64(len(bytes)))
-						}
-						activity = codexProgressHistory(string(bytes), selected)
-					}
-				}
-			}
-			_ = file.Close()
-		}
+		activity = readCodexProgressHistory(ctx, home, thread, selected)
 	}
 	events.Lock()
 	if events.codexProgress == nil {

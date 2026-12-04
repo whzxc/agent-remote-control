@@ -32,6 +32,9 @@ type notificationIndex struct {
 	exhausted           map[string]bool
 	resumable           map[string]bool
 	active              map[string]bool
+	dirty               map[string]bool
+	observedAt          map[string]time.Time
+	nextObserveAt       map[string]time.Time
 	threads             map[string]map[string]bool
 	devices             map[string]map[string]bool
 	projections         map[string]object
@@ -88,8 +91,47 @@ func notificationIndexProjection(value any) (any, error) {
 	return object{"binding": row, "scheduled": false}, nil
 }
 
+func notificationBindingActive(row object) bool {
+	return row != nil && text(row, "sourceId") != "" && row["scopeEnd"] == nil && row["device"] == nil &&
+		!notificationObservationReusable(row) && (row["continuationBound"] != true || !notificationTerminal(text(row["observation"], "state")))
+}
+
+func notificationBindingWakeable(row object, includeReusable bool) bool {
+	if row == nil || text(row, "sourceId") == "" || row["scopeEnd"] != nil || row["device"] != nil {
+		return false
+	}
+	if notificationBindingActive(row) {
+		return true
+	}
+	if !includeReusable {
+		return false
+	}
+	return row["continuationBound"] != true && (uintOr(row["continuationUntil"], 0) > 0 || text(row["observation"], "state") == "completed")
+}
+
+func (i *notificationIndex) hasDue(at time.Time) bool {
+	for path := range i.active {
+		if i.dirty[path] {
+			return true
+		}
+		next, ok := i.nextObserveAt[path]
+		if !ok || !at.Before(next) {
+			return true
+		}
+	}
+	return false
+}
+
 func (i *notificationIndex) put(path string, row object) {
+	i.putRecord(path, row, true)
+}
+
+func (i *notificationIndex) putRecord(path string, row object, markDirty bool) {
 	old := i.projections[path]
+	wasActive := i.active[path]
+	wasDirty := i.dirty[path]
+	wasObservedAt, hasObservedAt := i.observedAt[path]
+	wasNextObserveAt, hasNextObserveAt := i.nextObserveAt[path]
 	i.revision++
 	clear(i.statusViews)
 	delete(i.deliveryAt, path)
@@ -108,6 +150,9 @@ func (i *notificationIndex) put(path string, row object) {
 	}
 	delete(i.pending, path)
 	delete(i.active, path)
+	delete(i.dirty, path)
+	delete(i.observedAt, path)
+	delete(i.nextObserveAt, path)
 	delete(i.reconciling, path)
 	delete(i.exhausted, path)
 	delete(i.resumable, path)
@@ -140,8 +185,18 @@ func (i *notificationIndex) put(path string, row object) {
 		i.exhausted[path] = true
 	}
 	if text(row, "sourceId") != "" && row["scopeEnd"] == nil && row["device"] == nil {
-		if !notificationObservationReusable(row) && (row["continuationBound"] != true || !notificationTerminal(text(row["observation"], "state"))) {
+		if notificationBindingActive(row) {
 			i.active[path] = true
+			if markDirty || !wasActive || wasDirty {
+				i.dirty[path] = true
+			} else {
+				if hasObservedAt {
+					i.observedAt[path] = wasObservedAt
+				}
+				if hasNextObserveAt {
+					i.nextObserveAt[path] = wasNextObserveAt
+				}
+			}
 		}
 		if row["continuationBound"] != true && uintOr(row["continuationUntil"], 0) > 0 &&
 			notificationContinuationState(text(row["observation"], "state")) == "interrupted" {
@@ -207,7 +262,7 @@ func persistNotificationBinding(binding object) error {
 	defer notificationIndexes.Unlock()
 	if index = notificationIndexes.owners[key]; index != nil {
 		path = filepath.Join(key, filepath.Base(path))
-		index.put(path, obj(field(projection, "binding")))
+		index.putRecord(path, obj(field(projection, "binding")), old == nil)
 		index.collection.stamps[path] = stamp
 	}
 	return nil
@@ -328,6 +383,24 @@ func notificationIndexedBindingsInContext(ctx context.Context, partition string,
 			slices.Sort(paths)
 		case "active":
 			paths = slices.Sorted(maps.Keys(index.active))
+		case "active-due":
+			now := time.Now()
+			for path := range index.active {
+				if !notificationBindingWakeable(index.projections[path], true) {
+					delete(index.active, path)
+					delete(index.dirty, path)
+					delete(index.observedAt, path)
+					delete(index.nextObserveAt, path)
+					index.removeEvidence(path)
+					continue
+				}
+				next, scheduled := index.nextObserveAt[path]
+				if index.dirty[path] || !scheduled || !now.Before(next) {
+					paths = append(paths, path)
+					delete(index.dirty, path)
+				}
+			}
+			slices.Sort(paths)
 		case "restart":
 			keys := index.latestResumable()
 			maps.Copy(keys, index.active)
@@ -369,7 +442,7 @@ func notificationIndexedBindingsInContext(ctx context.Context, partition string,
 		if err != nil {
 			return nil, err
 		}
-		if row != nil && (filter == nil || filter(row) || partition == "active" && index != nil) {
+		if row != nil && (filter == nil || filter(row) || (partition == "active" || partition == "active-due") && index != nil) {
 			rows = append(rows, row)
 		}
 	}
@@ -468,16 +541,27 @@ func persistNotificationSchedule(ctx context.Context, b object, at int64) error 
 }
 
 func wakeNotificationThread(thread string) {
+	wakeNotificationThreadWith(thread, false)
+}
+
+func wakeNotificationThreadWith(thread string, includeReusable bool) {
+	woke := false
 	notificationIndexes.Lock()
 	for _, index := range notificationIndexes.owners {
 		for path := range index.threads[thread] {
-			index.active[path] = true
+			if notificationBindingWakeable(index.projections[path], includeReusable) {
+				index.active[path] = true
+				index.dirty[path] = true
+				woke = true
+			}
 		}
 	}
 	notificationIndexes.Unlock()
-	select {
-	case notificationNativeWake <- struct{}{}:
-	default:
+	if woke {
+		select {
+		case notificationNativeWake <- struct{}{}:
+		default:
+		}
 	}
 }
 
@@ -485,14 +569,19 @@ func wakeNotificationBinding(thread, turn string) {
 	path := notificationBindingPath(thread, turn)
 	dir := physicalPath(filepath.Dir(path))
 	key := filepath.Join(dir, filepath.Base(path))
+	woke := false
 	notificationIndexes.Lock()
-	if index := notificationIndexes.owners[dir]; index != nil && index.projections[key] != nil {
+	if index := notificationIndexes.owners[dir]; index != nil && notificationBindingWakeable(index.projections[key], true) {
 		index.active[key] = true
+		index.dirty[key] = true
+		woke = true
 	}
 	notificationIndexes.Unlock()
-	select {
-	case notificationNativeWake <- struct{}{}:
-	default:
+	if woke {
+		select {
+		case notificationNativeWake <- struct{}{}:
+		default:
+		}
 	}
 }
 
@@ -505,7 +594,8 @@ func notificationOwnerPath() string {
 func openNotificationOwner(ctx context.Context, _ *service) error {
 	dir := physicalPath(notificationOwnerPath())
 	index := &notificationIndex{
-		pending: map[string]bool{}, active: map[string]bool{}, threads: map[string]map[string]bool{},
+		pending: map[string]bool{}, active: map[string]bool{}, dirty: map[string]bool{},
+		observedAt: map[string]time.Time{}, nextObserveAt: map[string]time.Time{}, threads: map[string]map[string]bool{},
 		reconciling: map[string]bool{}, exhausted: map[string]bool{}, resumable: map[string]bool{}, devices: map[string]map[string]bool{},
 		projections: map[string]object{}, deliveryAt: map[string]int64{}, persistedDeliveryAt: map[string]int64{}, statusViews: map[string]notificationStatusView{},
 		evidence: map[string]map[string]bool{}, evidenceByBinding: map[string]notificationEvidenceWatch{},
@@ -591,16 +681,22 @@ func startNotificationWorkers(ctx context.Context, s *service) error {
 			case <-notificationNativeWake:
 				reason = "event"
 			case <-index.nativeEvidence.wake:
-				reason = "dirty"
 				paths, _ := index.nativeEvidence.drain()
+				immediate := false
 				for _, path := range paths {
-					wakeNotificationEvidence(path)
+					if wakeNotificationEvidence(path) {
+						immediate = true
+					}
 				}
+				if !immediate {
+					continue
+				}
+				reason = "dirty"
 			case <-tick.C:
 				notificationIndexes.Lock()
-				active := len(index.active) != 0
+				due := index.hasDue(time.Now())
 				notificationIndexes.Unlock()
-				if !active {
+				if !due {
 					continue
 				}
 				reason = "deadline"
@@ -636,7 +732,7 @@ func init() {
 	nativeTerminalObserved = append(nativeTerminalObserved, func(method string, params any) {
 		if method == "turn/completed" || method == "turn/started" {
 			if task := text(params, "threadId"); task != "" {
-				wakeNotificationThread(task)
+				wakeNotificationThreadWith(task, true)
 			}
 		}
 	})
