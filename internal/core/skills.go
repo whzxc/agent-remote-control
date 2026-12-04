@@ -17,6 +17,9 @@ func skillSource(name string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = resolved
+	}
 	dir := filepath.Dir(exe)
 	candidates := []string{filepath.Join(dir, "skills", name), filepath.Join(dir, "../skills", name), filepath.Join(dir, "../Resources/skills", name)}
 	if skillSourceCheckout || buildVersion == "0.0.0" {
