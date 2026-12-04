@@ -2824,15 +2824,7 @@
                       "follow",
                       "width",
                       "back",
-                      "disclose",
-                      "purpose"
-                    ]
-                  },
-                  "purpose": {
-                    "enum": [
-                      "inherit",
-                      "task",
-                      "self-test"
+                      "disclose"
                     ]
                   },
                   "following": {
