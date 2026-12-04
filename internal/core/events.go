@@ -73,6 +73,7 @@ func (e *nativeEvents) observe(session, method string, params any) {
 		e.threadSequence = make(map[string]uint64)
 	}
 	significant := method != "thread/tokenUsage/updated" && method != "item/started" &&
+		!(method == "item/completed" && text(field(params, "item"), "type") != "agentMessage") &&
 		!(strings.HasPrefix(method, "item/") && strings.Contains(strings.ToLower(method), "delta"))
 	for _, key := range []string{"threadId", "conversationId"} {
 		if thread, ok := field(params, key).(string); ok {
