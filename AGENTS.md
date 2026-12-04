@@ -35,11 +35,12 @@ Keep this file within 12,000 Unicode characters. Replace or move text to its own
 
 ## UI design
 
-- `design/` TSX is the visual authority and `design/implementation.json` owns counterparts. Preserve the one-line `:root` group comments in `design/tokens.css` used by ADG's Tokens board.
-- Follow [ADG asset rules](https://github.com/whzxc/agent-design-gallery/blob/main/docs/asset-rules.md) (overriding conflicting local guidance) and the [toolkit contract](https://github.com/whzxc/agent-design-gallery/blob/main/docs/design-toolkit.md). Use global `adg` per `adg.config.mjs`; `adg check` MUST pass before committing.
-- Layout/behavior changes MAY be implemented directly. Update owning TSX sources after user acceptance in the same task; delete or rebind counterparts on removal/replacement in the same commit.
-- New directions and redesigns SHOULD start as proposed frames following the [ADG review handoff](https://github.com/whzxc/agent-design-gallery/blob/main/docs/design-toolkit.md#review-handoff); keep proposals until implemented and bound. `adg compare` differences are review notes.
-- People annotate ADG frames. Agents read `adg annotations --json`, edit mapped sources, run `adg check` and report; people resolve annotations. Keep `adg diff --base=<start> --impacted` for before/after frame review.
+- `design/` TSX owns visuals. `design/implementation.json` owns bindings. Keep the ADG Tokens board's one-line `:root` group comments in `design/tokens.css`.
+- Art direction lives in `design/direction.md`. Follow the toolkit's Direction exploration for new directions: `design/studies/`, then expressive tokens and signature moments. Keep everyday changes within the current direction.
+- [ADG asset rules](https://github.com/whzxc/agent-design-gallery/blob/main/docs/asset-rules.md) override local guidance. Follow the [toolkit](https://github.com/whzxc/agent-design-gallery/blob/main/docs/design-toolkit.md) and use global `adg` per `adg.config.mjs`. `adg check` MUST pass before committing.
+- Layout/behavior changes MAY go straight to code. Sync owning TSX after user acceptance in the same task. Delete or rebind removed/replaced counterparts in the same commit.
+- Before production changes to new directions or redesigns, SHOULD propose frames per the toolkit's Review handoff. Keep proposals until implemented and bound. Treat `adg compare` differences as review notes.
+- People open and resolve annotations. Agents read `adg annotations --json`, edit mapped sources, run `adg check` and report. Review frame changes with `adg diff --base=<start> --impacted`.
 
 ## UI implementation
 
