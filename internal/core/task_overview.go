@@ -102,6 +102,15 @@ func (f *taskFeed) read(ctx context.Context, codex, agents []object, sourceLabel
 	return object{"revision": f.revision, "records": f.records}
 }
 
+func promptPreview(prompt string) (string, bool) {
+	first, _, multiple := strings.Cut(prompt, "\n")
+	if multiple {
+		first = strings.TrimSuffix(first, "\r")
+	}
+	preview := runeExcerpt(first, 256)
+	return preview, preview != prompt
+}
+
 func displayTaskRecord(row object) object {
 	result := selectFields(row, "requestId", "agent", "agentAccountId", "taskId", "threadId", "turnId", "origin", "state", "createdAt",
 		"updatedAt", "approval", "executionOwner", "submissionStage", "open", "error")
@@ -124,12 +133,8 @@ func displayTaskRecord(row object) object {
 	task := obj(row["task"])
 	details := selectFields(task, "origin", "agentAccountId", "detailsRecorded", "kind", "title", "project", "directory", "threadId", "model", "effort")
 	prompt := text(task, "prompt")
-	first, _, multiple := strings.Cut(prompt, "\n")
-	if multiple {
-		first = strings.TrimSuffix(first, "\r")
-	}
-	preview := runeExcerpt(first, 256)
-	details["promptTruncated"], details["prompt"] = preview != prompt, preview
+	preview, truncated := promptPreview(prompt)
+	details["promptTruncated"], details["prompt"] = task["promptTruncated"] == true || truncated, preview
 	result["task"] = details
 	return result
 }

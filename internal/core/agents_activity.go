@@ -155,21 +155,35 @@ func (m *codexActivityMonitor) remember(thread, path string) {
 	m.known[thread] = path
 }
 
-func discoverCodexActivityPaths(dir string, paths map[string]bool) {
-	entries, err := cachedEntries(dir)
+func discoverTranscriptPaths(dir string, skipDir func(string) bool, paths map[string]bool) {
+	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return
 	}
 	for _, entry := range entries {
-		if strings.HasPrefix(filepath.Base(entry.path), ".") {
+		name := entry.Name()
+		if strings.HasPrefix(name, ".") {
 			continue
 		}
-		if entry.kind.IsDir() {
-			discoverCodexActivityPaths(entry.path, paths)
-		} else if entry.kind.IsRegular() && filepath.Ext(entry.path) == ".jsonl" {
-			paths[entry.path] = true
+		full := filepath.Join(dir, name)
+		kind := entry.Type()
+		if kind.IsDir() {
+			if skipDir != nil && skipDir(name) {
+				continue
+			}
+			discoverTranscriptPaths(full, skipDir, paths)
+		} else if kind.IsRegular() && filepath.Ext(name) == ".jsonl" {
+			paths[full] = true
 		}
 	}
+}
+
+func skipClaudeProjectDir(name string) bool {
+	return name == "memory" || name == "subagents" || strings.Contains(name, "-arc-quota-")
+}
+
+func discoverCodexActivityPaths(dir string, paths map[string]bool) {
+	discoverTranscriptPaths(dir, nil, paths)
 }
 
 func decodeCodexActivityRecords(ctx context.Context, input io.Reader, consume func(object)) (int64, error) {
@@ -633,7 +647,7 @@ func (m *claudeActivityMonitor) sample(ctx context.Context, nowAt time.Time) []o
 	m.sampled = nowAt
 	paths := map[string]bool{}
 	for _, dir := range nativeAgentTranscriptRoots("claude") {
-		discoverCodexActivityPaths(dir, paths)
+		discoverTranscriptPaths(dir, skipClaudeProjectDir, paths)
 	}
 	next, active := map[string]nativeConversationMetadata{}, []object{}
 	seen := map[string]bool{}

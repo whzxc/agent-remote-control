@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -499,7 +500,7 @@ func startNativeDesktopHandback(ctx context.Context, s *service) error {
 	if nativeDesktopTargetExited == nil || fixtureUsesDesktop != nil {
 		return nil
 	}
-	dir := filepath.Join(root(), "execution")
+	dir := physicalPath(filepath.Join(root(), "execution"))
 	done := make(chan struct{})
 	lifetime, cancel := context.WithCancel(ctx)
 	s.cleanup = append(s.cleanup, func() { cancel(); <-done })
@@ -507,6 +508,9 @@ func startNativeDesktopHandback(ctx context.Context, s *service) error {
 		defer close(done)
 		var workers sync.WaitGroup
 		defer workers.Wait()
+		watch := newFileChanges()
+		defer watch.close()
+		watch.add(filepath.Join(dir, ".index-watch"))
 		ticker := time.NewTicker(2 * time.Second)
 		defer ticker.Stop()
 		type result struct {
@@ -518,7 +522,39 @@ func startNativeDesktopHandback(ctx context.Context, s *service) error {
 		}
 		results := make(chan result, 4)
 		samples := map[string]*desktopHandbackSample{}
+		fileStamps := map[string]*fileStamp{}
+		candidates := map[string]object{}
+		var dirStamp *fileStamp
+		initialized := false
 		startup, discovered, inFlight := true, false, 0
+		refreshFile := func(path string) {
+			name := filepath.Base(path)
+			if len(name) != 41 || filepath.Ext(name) != ".json" {
+				return
+			}
+			thread := name[:36]
+			stamp, err := readStamp(path)
+			if err != nil {
+				return
+			}
+			if stamp == nil {
+				delete(fileStamps, thread)
+				delete(candidates, thread)
+				delete(samples, thread)
+				return
+			}
+			if stampSame(fileStamps[thread], stamp) {
+				return
+			}
+			fileStamps[thread] = stamp
+			binding, err := codexExecutionRecord(thread)
+			if err != nil || binding["desktopInstance"] == nil && binding["pendingPreviousSubtree"] != true {
+				delete(candidates, thread)
+				delete(samples, thread)
+				return
+			}
+			candidates[thread] = binding
+		}
 		scan := func() {
 			if !discovered {
 				if err := discoverLegacyDesktopHandbacks(lifetime, s); err != nil {
@@ -527,7 +563,44 @@ func startNativeDesktopHandback(ctx context.Context, s *service) error {
 					discovered = true
 				}
 			}
-			entries, _ := cachedEntries(dir)
+			changedPaths, failed := watch.drain()
+			currentDirStamp, _ := readStamp(dir)
+			if !initialized || failed || !stampSame(dirStamp, currentDirStamp) {
+				entries, _ := cachedEntries(dir)
+				present := make(map[string]bool, len(entries))
+				for _, entry := range entries {
+					name := filepath.Base(entry.path)
+					if len(name) != 41 || filepath.Ext(name) != ".json" {
+						continue
+					}
+					present[name[:36]] = true
+					refreshFile(entry.path)
+				}
+				for thread := range fileStamps {
+					if !present[thread] {
+						delete(fileStamps, thread)
+						delete(candidates, thread)
+						delete(samples, thread)
+					}
+				}
+				dirStamp = currentDirStamp
+				initialized = true
+			} else if len(changedPaths) > 0 {
+				for _, path := range changedPaths {
+					if filepath.Dir(path) == dir {
+						refreshFile(path)
+					}
+				}
+			}
+			hasSettled := false
+			s.codex.desktopSettled.Range(func(_, _ any) bool {
+				hasSettled = true
+				return false
+			})
+			if !hasSettled && len(candidates) == 0 {
+				startup = !discovered
+				return
+			}
 			_, home, err := codexInputs()
 			if err != nil {
 				return
@@ -555,19 +628,11 @@ func startNativeDesktopHandback(ctx context.Context, s *service) error {
 				})
 				return true
 			})
-			for _, entry := range entries {
+			for _, thread := range slices.Sorted(maps.Keys(candidates)) {
 				if lifetime.Err() != nil || inFlight >= cap(results) {
 					break
 				}
-				thread := filepath.Base(entry.path)
-				if len(thread) != 41 || filepath.Ext(thread) != ".json" {
-					continue
-				}
-				thread = thread[:36]
-				binding, err := codexExecutionRecord(thread)
-				if err != nil || binding["desktopInstance"] == nil && binding["pendingPreviousSubtree"] != true {
-					continue
-				}
+				binding := candidates[thread]
 				digest := wire(binding)
 				sample := samples[thread]
 				if sample != nil && sample.busy {
@@ -613,6 +678,8 @@ func startNativeDesktopHandback(ctx context.Context, s *service) error {
 			select {
 			case <-lifetime.Done():
 				return
+			case <-watch.wake:
+				scan()
 			case <-ticker.C:
 				scan()
 			case returned := <-results:
@@ -631,6 +698,9 @@ func startNativeDesktopHandback(ctx context.Context, s *service) error {
 					continue
 				}
 				sample := samples[returned.thread]
+				if sample == nil {
+					continue
+				}
 				sample.busy, sample.complete, sample.held = false, returned.complete, returned.held
 				at := time.Now()
 				if sample.since.IsZero() {

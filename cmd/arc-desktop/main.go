@@ -9,6 +9,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"sync/atomic"
 	"syscall"
@@ -51,6 +52,12 @@ type DesktopService struct {
 }
 
 func main() {
+	if _, set := os.LookupEnv("GOGC"); !set {
+		debug.SetGCPercent(35)
+	}
+	if _, set := os.LookupEnv("GOMEMLIMIT"); !set {
+		debug.SetMemoryLimit(48 << 20)
+	}
 	service := &DesktopService{requests: make(chan struct{}, 16)}
 	mygo.Bind(service)
 	if os.Getenv("MYGO_GENERATE") != "" {

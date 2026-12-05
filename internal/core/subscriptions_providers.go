@@ -180,11 +180,10 @@ func nativeSubscriptionCLI(ctx context.Context, agent string, args ...string) (s
 	if err := applyNativeAgentProxy(wait, cmd); err != nil {
 		return subscriptionProcessOutput{}, subscriptionError("network-error")
 	}
-	dir := filepath.Join(os.TempDir(), "arc-quota-"+id())
-	if err := os.Mkdir(dir, 0o777); err != nil {
+	dir := filepath.Join(os.TempDir(), "arc-quota-"+agent)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return subscriptionProcessOutput{}, subscriptionError("request-failed")
 	}
-	defer os.RemoveAll(dir)
 	cmd.Dir = dir
 	if agent == "claude" {
 		blocked := []string{"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "NODE_OPTIONS", "BUN_OPTIONS"}

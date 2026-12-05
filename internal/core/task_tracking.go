@@ -1,10 +1,12 @@
 package core
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"maps"
 	"slices"
+	"time"
 
 	"github.com/whzxc/agent-remote-control/internal/canonjson"
 )
@@ -12,6 +14,12 @@ import (
 const taskMaxEntries = 2000
 
 const taskMaxBytes = 8 * 1024 * 1024
+
+const maxEvictableTimelines = 8
+
+const maxEvictableTimelineBytes = 8 * 1024 * 1024
+
+const evictableTimelineIdleTTL = 2 * time.Minute
 
 const taskMaxText = 256 * 1024
 
@@ -41,6 +49,8 @@ type taskTimeline struct {
 	HistoryLoaded           bool              `json:"-"`
 	ObservationLost         bool              `json:"-"`
 	Unsubscribed            bool              `json:"-"`
+	subscribed              bool
+	lastAccessed            time.Time
 	chunk                   *taskTextChunk
 	buffers                 map[string]string
 	transcript              taskCodexTranscript
@@ -430,6 +440,7 @@ func trackedNativeEvents(e *nativeEvents, session, method string, params any, at
 	if timeline == nil {
 		return
 	}
+	timeline.lastAccessed = time.Now()
 	if method == "desktop/thread-stream-state-changed" {
 		change := field(params, "change")
 		if field(change, "type") != "snapshot" {
@@ -467,6 +478,113 @@ func syncTrackedNativeInteractions(events *nativeEvents, at string) {
 	}
 }
 
+func (t *taskTimeline) compact() {
+	t.Entries = nil
+	t.Bytes = 0
+	t.TurnDispatchSummaries = nil
+	t.TurnTimings = nil
+	t.TurnStatuses = nil
+	t.TurnLifecycles = nil
+	t.buffers = nil
+	t.chunk = nil
+	t.transcript = taskCodexTranscript{}
+	t.HistoryLoaded = false
+}
+
+func (e *nativeEvents) timelinePinned(thread string, t *taskTimeline) bool {
+	if e.durable || t == nil {
+		return true
+	}
+	if !t.Unsubscribed && !t.ObservationLost {
+		switch t.Status {
+		case "running", "inProgress", "waiting-permission":
+			return true
+		case "":
+			if t.subscribed {
+				return true
+			}
+		}
+	}
+	for _, request := range e.pending {
+		if text(request["params"], "threadId") == thread {
+			return true
+		}
+	}
+	return false
+}
+
+func (e *nativeEvents) pruneTimelinesLocked(at time.Time) bool {
+	if e.durable || len(e.taskTimelines) == 0 {
+		return false
+	}
+	pruned := false
+	type candidate struct {
+		thread string
+		row    *taskTimeline
+		bytes  int
+	}
+	var evictable []candidate
+	totalBytes := 0
+	for thread, row := range e.taskTimelines {
+		if e.timelinePinned(thread, row) {
+			continue
+		}
+		keepStub := row.subscribed && !row.Unsubscribed && !row.ObservationLost
+		if !row.lastAccessed.IsZero() && at.Sub(row.lastAccessed) >= evictableTimelineIdleTTL {
+			if keepStub {
+				if len(row.Entries) > 0 || row.HistoryLoaded {
+					row.compact()
+					pruned = true
+				}
+			} else {
+				delete(e.taskTimelines, thread)
+				pruned = true
+			}
+			continue
+		}
+		if keepStub && len(row.Entries) == 0 && !row.HistoryLoaded {
+			continue
+		}
+		size := row.Bytes
+		if size <= 0 {
+			size = 4096
+		}
+		evictable = append(evictable, candidate{thread, row, size})
+		totalBytes += size
+	}
+	if len(evictable) <= maxEvictableTimelines && totalBytes <= maxEvictableTimelineBytes {
+		return pruned
+	}
+	slices.SortFunc(evictable, func(a, b candidate) int {
+		if c := a.row.lastAccessed.Compare(b.row.lastAccessed); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.thread, b.thread)
+	})
+	remaining := len(evictable)
+	for _, item := range evictable {
+		if remaining <= maxEvictableTimelines && totalBytes <= maxEvictableTimelineBytes {
+			break
+		}
+		if item.row.subscribed && !item.row.Unsubscribed && !item.row.ObservationLost {
+			item.row.compact()
+		} else {
+			delete(e.taskTimelines, item.thread)
+		}
+		pruned = true
+		remaining--
+		totalBytes -= item.bytes
+	}
+	return pruned
+}
+
+func (e *nativeEvents) pruneTimelines(at time.Time) bool {
+	e.Lock()
+	pruned := e.pruneTimelinesLocked(at)
+	e.Unlock()
+	return pruned
+}
+
 func (e *nativeEvents) taskTrackingTimeline(session string) *taskTimeline {
 	if e.taskTimelines == nil {
 		e.taskTimelines = make(map[string]*taskTimeline)
@@ -480,6 +598,7 @@ func (e *nativeEvents) taskTrackingTimeline(session string) *taskTimeline {
 		timeline = &taskTimeline{Info: info}
 		e.taskTimelines[session] = timeline
 	}
+	timeline.lastAccessed = time.Now()
 	return timeline
 }
 

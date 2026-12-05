@@ -437,9 +437,9 @@ func sampleNotificationPartitions(ctx context.Context, pass *runtimeObservationP
 	pass.add("pendingReconciliations", uint64(len(index.reconciling)))
 	pass.add("reconciliationExhausted", uint64(len(index.exhausted)))
 	if cost := currentRuntimeCost(ctx); cost != nil {
-		cost.retained.Store(uint64(len(index.projections)))
+		cost.retained.Store(uint64(len(index.meta)))
 		cost.observed.Store(uint64(len(index.active)))
-		cost.dormant.Store(uint64(len(index.projections) - len(index.active)))
+		cost.dormant.Store(uint64(len(index.meta) - len(index.active)))
 	}
 }
 
@@ -642,7 +642,7 @@ func wakeNotificationEvidence(path string) bool {
 	defer notificationIndexes.Unlock()
 	for _, index := range notificationIndexes.owners {
 		for key := range index.evidence[path] {
-			if !notificationBindingActive(index.projections[key]) {
+			if !index.meta[key].active {
 				continue
 			}
 			index.active[key] = true

@@ -87,7 +87,7 @@ type coordinationJournal struct {
 	dir              string
 	manifest         coordinationManifest
 	records          []coordinationIndexed
-	transitions      map[string]coordinationIndexed
+	transitions      map[string]uint64
 	resources        map[string]int
 	bytes, tailBytes int
 	readers          map[string]coordinationBucket
@@ -194,7 +194,7 @@ func openCoordinationJournal(dir string, ms int64) (*coordinationJournal, error)
 			return nil, errCoordinationJournalCorrupt
 		}
 	}
-	journal := &coordinationJournal{dir: dir, manifest: manifest, transitions: map[string]coordinationIndexed{}, resources: map[string]int{}, readers: map[string]coordinationBucket{}}
+	journal := &coordinationJournal{dir: dir, manifest: manifest, transitions: map[string]uint64{}, resources: map[string]int{}, readers: map[string]coordinationBucket{}}
 	expected := manifest.Floor + 1
 	for i, segment := range manifest.Segments {
 		last := i == len(manifest.Segments)-1
@@ -300,13 +300,29 @@ func (j *coordinationJournal) index(item coordinationIndexed) error {
 	if _, found := j.transitions[id]; found {
 		return errCoordinationJournalCorrupt
 	}
-	j.transitions[id] = item
+	j.transitions[id] = item.record.Sequence
 	for _, resource := range item.record.Input.Resources {
 		j.resources[resource]++
 	}
 	j.records = append(j.records, item)
 	j.bytes += item.bytes
 	return nil
+}
+
+func (j *coordinationJournal) findSequence(sequence uint64) (coordinationIndexed, bool) {
+	pos, found := slices.BinarySearchFunc(j.records, sequence, func(item coordinationIndexed, target uint64) int {
+		if item.record.Sequence < target {
+			return -1
+		}
+		if item.record.Sequence > target {
+			return 1
+		}
+		return 0
+	})
+	if !found {
+		return coordinationIndexed{}, false
+	}
+	return j.records[pos], true
 }
 func (j *coordinationJournal) prune(ms int64, incoming int) error {
 	count := 0
@@ -376,8 +392,9 @@ func (j *coordinationJournal) emit(input coordinationEventInput, ms int64) (obje
 	if len(data) > coordinationEventBytes || eventBytes > coordinationEventBytes {
 		return nil, errors.New("COORDINATION_CAPACITY: projected event must fit 2 KiB")
 	}
-	if prior, ok := j.transitions[input.TransitionID]; ok {
-		if wire(prior.record.Input) != wire(input) {
+	if seq, ok := j.transitions[input.TransitionID]; ok {
+		prior, found := j.findSequence(seq)
+		if !found || wire(prior.record.Input) != wire(input) {
 			return nil, errors.New("COORDINATION_TRANSITION_CONFLICT: retain the original transition payload")
 		}
 		return object{"eventId": event["eventId"], "sequence": prior.record.Sequence, "duplicate": true}, nil

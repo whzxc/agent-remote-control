@@ -189,11 +189,18 @@ func notificationStatus(_ context.Context, r operationRequest) (any, error) {
 			return nil, err
 		}
 	} else {
+		var rawList [][]byte
 		notificationIndexes.Lock()
-		for _, key := range slices.Sorted(maps.Keys(index.projections)) {
-			bindings = append(bindings, index.projections[key])
+		for _, key := range slices.Sorted(maps.Keys(index.rawProjections)) {
+			rawList = append(rawList, index.rawProjections[key])
 		}
 		notificationIndexes.Unlock()
+		bindings = make([]object, 0, len(rawList))
+		for _, raw := range rawList {
+			if row := decodeReceiptIndexRow(raw); row != nil {
+				bindings = append(bindings, row)
+			}
+		}
 	}
 	targetFilter := text(r.args, "target")
 	if target, err := notificationSessionID(targetFilter); err == nil {
@@ -571,7 +578,7 @@ func controlNotificationState(state, settings object, source string, args object
 		return object{"action": action, "target": name, "enabled": enabled, "previous": previous}, nil
 	}
 	thread := text(args, "threadId")
-	bindings, err := notificationBindings()
+	bindings, err := notificationBindingsForThread(thread)
 	if err != nil {
 		return nil, err
 	}

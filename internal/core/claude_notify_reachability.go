@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/subtle"
 	"errors"
-	"slices"
 )
 
 const notificationReceiptHeader = "⟢ ARC · automated, not from the user · guide topic:notify"
@@ -206,13 +205,11 @@ func readOrSetNotificationAccountRoute(source, target, channel, action string, a
 	}
 	t := findNotificationTarget(state, source, channel, target)
 	if t["registered"] != true {
-		rows, err := notificationBindings()
+		bound, err := notificationHasTargetBinding(source, channel, target)
 		if err != nil {
 			return nil, err
 		}
-		if slices.ContainsFunc(rows, func(b object) bool {
-			return b["sourceId"] == source && b["target"] == target && b["channel"] == channel
-		}) {
+		if bound {
 			t = notificationTarget(state, settings, source, channel, target, notificationClock().Unix())
 		} else {
 			return nil, dispatchObjectError(object{"code": "NOTIFICATION_TARGET_NOT_BOUND_TO_SOURCE", "message": "Bind this target before reading or changing its account route", "next": notificationRouteNext("bind", target)})
@@ -273,13 +270,11 @@ func verifyNotificationTarget(ctx context.Context, source, target, channel strin
 		}
 		t := findNotificationTarget(state, source, channel, target)
 		if t["registered"] != true {
-			rows, err := notificationBindings()
+			bound, err := notificationHasTargetBinding(source, channel, target)
 			if err != nil {
 				return err
 			}
-			if !slices.ContainsFunc(rows, func(b object) bool {
-				return b["sourceId"] == source && b["channel"] == channel && b["target"] == target
-			}) {
+			if !bound {
 				return dispatchObjectError(object{"code": "NOTIFICATION_TARGET_NOT_BOUND_TO_SOURCE",
 					"message": "Call notify_control action:bind with this cloud-session target to register and verify it in one step. Optionally include an existing source-owned threadId to bind its wakeups without resending work. Future dispatches need the returned notify object.",
 					"target":  target, "next": notificationRouteNext("bind", target), "guide": object{"tool": "guide", "arguments": object{"topic": "notify"}}})

@@ -17,9 +17,9 @@ import (
 	"github.com/whzxc/agent-remote-control/internal/platform"
 )
 
-const cacheBytes = 32 * 1024 * 1024
-const cacheFiles = 8192
-const cacheDirs = 8192
+const cacheBytes = 2 * 1024 * 1024
+const cacheFiles = 512
+const cacheDirs = 128
 
 type indexTime struct {
 	Seconds int64 `json:"secs_since_epoch"`
@@ -92,9 +92,25 @@ type fileCache[T any] struct {
 	recency                             list.List
 	dirs                                map[string]*list.Element
 	dirRecency                          list.List
+	byteLimit                           uint64
+	fileLimit                           int
 	dirLimit                            int
 	size, hits, evictions, evictedBytes uint64
 	io                                  cacheIO
+}
+
+func (c *fileCache[T]) maxBytes() uint64 {
+	if c.byteLimit > 0 {
+		return c.byteLimit
+	}
+	return cacheBytes
+}
+
+func (c *fileCache[T]) maxFiles() int {
+	if c.fileLimit > 0 {
+		return c.fileLimit
+	}
+	return cacheFiles
 }
 
 func (c *fileCache[T]) maxDirs() int {
@@ -125,13 +141,15 @@ func (c *fileCache[T]) insertDir(path string, dir cachedDirectory) {
 }
 
 func (c *fileCache[T]) insert(path string, stamp *fileStamp, value T) {
-	if stamp == nil || stamp.Length > cacheBytes {
+	maxBytes := c.maxBytes()
+	maxFiles := c.maxFiles()
+	if stamp == nil || stamp.Length > maxBytes {
 		return
 	}
 	if c.files == nil {
 		c.files = make(map[string]*list.Element)
 	}
-	for c.size+stamp.Length > cacheBytes || len(c.files) >= cacheFiles {
+	for (c.size+stamp.Length > maxBytes || len(c.files) >= maxFiles) && c.recency.Len() > 0 {
 		oldest := c.recency.Back()
 		entry := oldest.Value.(cacheEntry[T])
 		c.remove(entry.path)
@@ -285,7 +303,7 @@ func (c *fileCache[T]) diagnostics(base string) object {
 		summary = append(summary, groups[name])
 	}
 	return object{"files": len(c.files), "directories": len(c.dirs), "sourceBytes": c.size,
-		"sourceByteLimit": cacheBytes, "fileLimit": cacheFiles, "fileOpens": c.io.fileOpens, "directoryReads": c.io.directoryReads,
+		"sourceByteLimit": c.maxBytes(), "fileLimit": c.maxFiles(), "fileOpens": c.io.fileOpens, "directoryReads": c.io.directoryReads,
 		"hits": c.hits, "evictions": c.evictions, "evictedSourceBytes": c.evictedBytes, "groups": summary}
 }
 
@@ -400,32 +418,40 @@ func (c *fileCollection[T]) refresh(decode func(string) (T, error)) ([]string, e
 
 var readCache struct {
 	sync.Mutex
-	values fileCache[any]
+	values fileCache[[]byte]
 }
 
 func cachedJSON(path string) (any, error) {
 	return cachedJSONInContext(nil, path)
 }
 func cachedJSONInContext(ctx context.Context, path string) (any, error) {
+	var decoded any
+	hasDecoded := false
 	readCache.Lock()
-	defer readCache.Unlock()
-	return readCache.values.readInContext(ctx, path, func(data []byte) (any, error) {
-		var value any
-		if err := unmarshalJSON(data, &value); err != nil {
+	raw, err := readCache.values.readInContext(ctx, path, func(data []byte) ([]byte, error) {
+		if err := unmarshalJSON(data, &decoded); err != nil {
 			return nil, fmt.Errorf("INVALID_JSON: %w", err)
 		}
-		return value, nil
+		hasDecoded = true
+		return data, nil
 	})
+	readCache.Unlock()
+	if err != nil {
+		return nil, err
+	}
+	if hasDecoded {
+		return decoded, nil
+	}
+	if err := unmarshalJSON(raw, &decoded); err != nil {
+		return nil, fmt.Errorf("INVALID_JSON: %w", err)
+	}
+	return decoded, nil
 }
 func cachedLoad(path string) (any, error) {
 	return cachedLoadInContext(nil, path)
 }
 func cachedLoadInContext(ctx context.Context, path string) (any, error) {
-	value, err := cachedJSONInContext(ctx, path)
-	if err != nil {
-		return nil, err
-	}
-	return copyBindingJSON(value), nil
+	return cachedJSONInContext(ctx, path)
 }
 func cachedEntries(path string) ([]directoryEntry, error) {
 	readCache.Lock()

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"sync"
@@ -17,7 +18,7 @@ import (
 	"github.com/whzxc/agent-remote-control/internal/platform"
 )
 
-const derivedVersion = 2
+const derivedVersion = 3
 const indexPending = "INDEX_NOT_READY: Background index initialization is pending; retry this owner read."
 
 type indexEntry struct {
@@ -128,6 +129,7 @@ func prepareRuntimeIndexes(s *service) func(context.Context) {
 			if err != nil && work.Err() == nil {
 				recordLog("ERROR", "Index startup failed: "+err.Error(), nil)
 			}
+			debug.FreeOSMemory()
 		}()
 	}
 }

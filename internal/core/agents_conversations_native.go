@@ -281,7 +281,7 @@ func nativeAgentConversationFiles(ctx context.Context, agent string) []nativeCon
 				return nil
 			}
 			if entry.IsDir() {
-				if strings.HasPrefix(entry.Name(), ".") || agent == "claude" && entry.Name() == "subagents" {
+				if strings.HasPrefix(entry.Name(), ".") || agent == "claude" && skipClaudeProjectDir(entry.Name()) {
 					return filepath.SkipDir
 				}
 				return nil

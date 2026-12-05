@@ -180,7 +180,7 @@ func projectAgentTask(receipt object, session string) (object, error) {
 	}
 	out["approval"] = object{"decision": approval, "source": "cloud", "answeredBy": receipt["answeredBy"], "at": receipt["createdAt"]}
 	out["task"] = object{"agentAccountId": receipt["agentAccountId"], "kind": kind, "origin": receipt["origin"], "title": title,
-		"prompt": text(args, "prompt"), "input": []any{}, "directory": cwd, "model": args["model"], "settings": object{}}
+		"prompt": text(args, "prompt"), "promptTruncated": args["promptTruncated"] == true, "input": []any{}, "directory": cwd, "model": args["model"], "settings": object{}}
 	out["runtime"] = object{"runtimeStatus": runtime, "title": task["title"], "observedAt": task["updatedAt"],
 		"stale": receipt["backendSession"] != session && (runtime == "active" || runtime == "waiting")}
 	out["error"] = failure

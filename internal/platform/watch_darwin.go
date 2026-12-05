@@ -142,7 +142,7 @@ func NewFileWatcher() (*FileWatcher, error) {
 	if queue == 0 {
 		return nil, errors.New("could not create FSEvents dispatch queue")
 	}
-	return &FileWatcher{Events: make(chan fsnotify.Event, 4096), Errors: make(chan error, 1), api: api, queue: queue, paths: make(map[string]bool)}, nil
+	return &FileWatcher{Events: make(chan fsnotify.Event, 1024), Errors: make(chan error, 1), api: api, queue: queue, paths: make(map[string]bool)}, nil
 }
 
 func (w *FileWatcher) Add(path string) error {

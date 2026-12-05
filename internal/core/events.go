@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 )
 
 type nativeEvent struct {
@@ -206,12 +207,14 @@ func (e *nativeEvents) rpcObserver() rpcObserver {
 			e.Lock()
 			defer e.Unlock()
 			timeline := e.taskTrackingTimeline(thread)
+			timeline.subscribed = resumed
 			timeline.Unsubscribed = !resumed
 			if resumed {
 				timeline.ObservationLost = false
 				timeline.HistoryLoaded = false
 			} else {
 				timeline.loseObservation()
+				e.pruneTimelinesLocked(time.Now())
 			}
 			e.signal()
 		},
@@ -221,8 +224,10 @@ func (e *nativeEvents) rpcObserver() rpcObserver {
 				return row["owner"] != "desktop" && row["connection"] == c.connection
 			})
 			for _, timeline := range e.taskTimelines {
+				timeline.subscribed = false
 				timeline.loseObservation()
 			}
+			e.pruneTimelinesLocked(time.Now())
 			e.signal()
 			e.Unlock()
 			for _, observe := range nativeRPCDisconnected {

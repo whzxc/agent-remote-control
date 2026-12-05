@@ -550,10 +550,6 @@ func notificationAcknowledge(_ context.Context, request operationRequest) (any, 
 	if err != nil {
 		return nil, err
 	}
-	bindings, err := notificationBindings()
-	if err != nil {
-		return nil, err
-	}
 	ids := dispatchPolicyStrings(request.args["eventIds"])
 	if request.args["all"] == true {
 		ids = nil
@@ -564,11 +560,16 @@ func notificationAcknowledge(_ context.Context, request operationRequest) (any, 
 		}
 	}
 	slices.Sort(ids)
+	ids = slices.Compact(ids)
+	bindings, err := notificationBindingsForEvents(source, ids)
+	if err != nil {
+		return nil, err
+	}
 	marked, already := 0, 0
 	missing := []string{}
 	now := notificationClock().Unix()
 	dirtyState := false
-	for _, id := range slices.Compact(ids) {
+	for _, id := range ids {
 		row := find(rows, "eventId", id)
 		var bind, delivery object
 		for _, b := range bindings {
@@ -1277,31 +1278,33 @@ func notificationCoordinationAttention() (object, error) {
 	if err != nil {
 		return nil, err
 	}
-	bindings, err := notificationBindings()
-	if err != nil {
-		return nil, err
-	}
 	rows := arr(state["targets"])
 	now := notificationClock().Unix()
 	for _, row := range rows {
 		expireNotificationReachability(notificationReachability(obj(row)), now)
 	}
-	problems := []any{}
+	var failed []object
+	var keys [][3]string
 	for _, row := range rows {
 		t := obj(row)
 		r := notificationReachability(t)
 		if r["state"] != "failed" || supersedingNotificationTarget(t, rows) != nil {
 			continue
 		}
-		threads := map[string]bool{}
-		for _, b := range bindings {
-			if b["sourceId"] == t["sourceId"] && (b["channel"] == t["channel"] && b["target"] == t["target"] ||
-				slices.ContainsFunc(arr(b["deliveries"]), func(d any) bool {
-					return field(d, "channel") == t["channel"] && field(d, "target") == t["target"]
-				})) {
-				threads[text(b, "threadId")] = true
-			}
-		}
+		failed = append(failed, t)
+		keys = append(keys, [3]string{text(t, "sourceId"), text(t, "channel"), text(t, "target")})
+	}
+	if len(failed) == 0 {
+		return object{"problems": []any{}, "coverage": "observed"}, nil
+	}
+	threadsByTarget, err := notificationThreadsForTargets(keys)
+	if err != nil {
+		return nil, err
+	}
+	problems := make([]any, 0, len(failed))
+	for i, t := range failed {
+		r := notificationReachability(t)
+		threads := threadsByTarget[keys[i]]
 		args := object{"target": t["target"], "all": false}
 		if len(threads) == 1 {
 			for id := range threads {
@@ -1350,19 +1353,20 @@ func notificationDiagnostics() object {
 
 func (index *notificationIndex) diagnostics() object {
 	retention, delivery := 0, 0
-	scopes := map[[3]string]object{}
-	for path, binding := range index.projections {
-		scope := [3]string{text(binding, "sourceId"), notificationAgent(binding), text(binding, "threadId")}
-		if current := scopes[scope]; current == nil || uintOr(current["createdAt"], 0) < uintOr(binding["createdAt"], 0) {
-			scopes[scope] = binding
+	scopes := map[[3]string]uint64{}
+	for path, m := range index.meta {
+		scope := [3]string{m.sourceID, m.agent, m.threadID}
+		if m.createdAt > scopes[scope] {
+			scopes[scope] = m.createdAt
 		}
 		if index.pending[path] && index.deliveryAt[path] != 0 {
 			delivery++
 		}
 	}
-	for _, binding := range index.projections {
-		scope := [3]string{text(binding, "sourceId"), notificationAgent(binding), text(binding, "threadId")}
-		if expiredNotificationBinding(binding, notificationClock().Unix(), uintOr(scopes[scope]["createdAt"], 0) > uintOr(binding["createdAt"], 0)) {
+	now := notificationClock().Unix()
+	for _, m := range index.meta {
+		scope := [3]string{m.sourceID, m.agent, m.threadID}
+		if expiredNotificationMeta(m, now, scopes[scope] > m.createdAt) {
 			retention++
 		}
 	}
@@ -1374,8 +1378,8 @@ func (index *notificationIndex) diagnostics() object {
 	watch.Lock()
 	dirty := len(watch.paths)
 	watch.Unlock()
-	return object{"retained": len(index.projections), "observing": len(index.active), "reconciliationDue": len(index.reconciling),
-		"reconciliationExhausted": len(index.exhausted), "dormant": len(index.projections) - len(index.active), "pendingBindings": len(index.pending),
+	return object{"retained": len(index.meta), "observing": len(index.active), "reconciliationDue": len(index.reconciling),
+		"reconciliationExhausted": len(index.exhausted), "dormant": len(index.meta) - len(index.active), "pendingBindings": len(index.pending),
 		"deliveryDue": delivery, "retentionDue": retention, "latestScopes": len(scopes), "latestResumable": len(index.latestResumable()),
 		"dirtyKeys": dirty, "watchCoverage": coverage, "revision": index.revision}
 }

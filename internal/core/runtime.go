@@ -9,6 +9,8 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"runtime/debug"
+	"runtime/metrics"
 	"slices"
 	"sync"
 	"time"
@@ -321,6 +323,9 @@ func serveRuntime(parent context.Context, daemon bool) error {
 		<-supervised
 	}()
 	started := time.Now()
+	lastPrune := started
+	startupReleased := false
+	lastGCCycles := currentGCCycles()
 	ticker := time.NewTicker(500 * time.Millisecond)
 	defer ticker.Stop()
 	var empty time.Time
@@ -330,6 +335,18 @@ loop:
 		case <-ctx.Done():
 			break loop
 		case now := <-ticker.C:
+			if !startupReleased && now.Sub(started) >= 8*time.Second {
+				startupReleased = true
+				debug.FreeOSMemory()
+				lastGCCycles = currentGCCycles()
+			}
+			if now.Sub(lastPrune) >= 30*time.Second {
+				if s.events.pruneTimelines(now) || shouldReleaseIdleMemory(&lastGCCycles) {
+					debug.FreeOSMemory()
+					lastGCCycles = currentGCCycles()
+				}
+				lastPrune = now
+			}
 			if daemon || len(s.runtime.clients()) != 0 {
 				empty = time.Time{}
 				continue
@@ -353,6 +370,35 @@ loop:
 	}
 	s.runtime.launches.close()
 	return nil
+}
+
+func currentGCCycles() uint64 {
+	samples := []metrics.Sample{{Name: "/gc/cycles/total:gc-cycles"}}
+	metrics.Read(samples)
+	if samples[0].Value.Kind() == metrics.KindUint64 {
+		return samples[0].Value.Uint64()
+	}
+	return 0
+}
+
+func shouldReleaseIdleMemory(lastGCCycles *uint64) bool {
+	samples := []metrics.Sample{
+		{Name: "/memory/classes/heap/free:bytes"},
+		{Name: "/memory/classes/heap/unused:bytes"},
+		{Name: "/gc/cycles/total:gc-cycles"},
+	}
+	metrics.Read(samples)
+	var freeBytes, unusedBytes, cycles uint64
+	if samples[0].Value.Kind() == metrics.KindUint64 {
+		freeBytes = samples[0].Value.Uint64()
+	}
+	if samples[1].Value.Kind() == metrics.KindUint64 {
+		unusedBytes = samples[1].Value.Uint64()
+	}
+	if samples[2].Value.Kind() == metrics.KindUint64 {
+		cycles = samples[2].Value.Uint64()
+	}
+	return freeBytes >= 4<<20 || (cycles != *lastGCCycles && unusedBytes >= 12<<20)
 }
 
 func (r *runtimeState) closeIfIdle() bool {

@@ -24,6 +24,78 @@ func notificationBindingPathIn(directory, thread, turn string) string {
 	return filepath.Join(directory, "tasks", digest+".json")
 }
 
+type notificationBindingMeta struct {
+	threadID          string
+	turnID            string
+	sourceID          string
+	agent             string
+	deviceID          string
+	obsState          string
+	obsReconciliation string
+	createdAt         uint64
+	continuationUntil uint64
+	scopeEnded        bool
+	deviceOpen        bool
+	continuationBound bool
+	active            bool
+	wakeable          bool
+	wakeableReusable  bool
+	hasPending        bool
+	resumable         bool
+	pendingTargets    [][2]string
+}
+
+func extractNotificationBindingMeta(row object) notificationBindingMeta {
+	obs := obj(row["observation"])
+	obsState := text(obs, "state")
+	obsRec := text(obs, "reconciliation")
+	deviceID := text(row["device"], "id")
+	var pendingTargets [][2]string
+	hasPending := false
+	for _, item := range arr(row["deliveries"]) {
+		d := obj(item)
+		status := text(d, "status")
+		if status == "pending" || status == "sending" {
+			hasPending = true
+			target := [2]string{text(d, "channel"), text(d, "target")}
+			if !slices.Contains(pendingTargets, target) {
+				pendingTargets = append(pendingTargets, target)
+			}
+		}
+	}
+	contBound := row["continuationBound"] == true
+	contUntil := uintOr(row["continuationUntil"], 0)
+	scopeEnded := row["scopeEnd"] != nil
+	sourceID := text(row, "sourceId")
+	resumable := sourceID != "" && !scopeEnded && row["device"] == nil && !contBound && contUntil > 0 && notificationContinuationState(obsState) == "interrupted"
+	return notificationBindingMeta{
+		threadID:          text(row, "threadId"),
+		turnID:            text(row, "turnId"),
+		sourceID:          sourceID,
+		agent:             notificationAgent(row),
+		deviceID:          deviceID,
+		obsState:          obsState,
+		obsReconciliation: obsRec,
+		createdAt:         uintOr(row["createdAt"], 0),
+		continuationUntil: contUntil,
+		scopeEnded:        scopeEnded,
+		deviceOpen:        deviceID != "" && notificationDeviceBindingOpen(row, deviceID),
+		continuationBound: contBound,
+		active:            notificationBindingActive(row),
+		wakeable:          notificationBindingWakeable(row, false),
+		wakeableReusable:  notificationBindingWakeable(row, true),
+		hasPending:        hasPending,
+		resumable:         resumable,
+		pendingTargets:    pendingTargets,
+	}
+}
+
+func expiredNotificationMeta(m notificationBindingMeta, now int64, superseded bool) bool {
+	return (superseded || m.continuationBound || m.scopeEnded) &&
+		notificationTerminal(m.obsState) && !m.hasPending &&
+		now-int64(m.createdAt) > 7*24*60*60
+}
+
 type notificationIndex struct {
 	revision            uint64
 	collection          *fileCollection[object]
@@ -37,7 +109,8 @@ type notificationIndex struct {
 	nextObserveAt       map[string]time.Time
 	threads             map[string]map[string]bool
 	devices             map[string]map[string]bool
-	projections         map[string]object
+	meta                map[string]notificationBindingMeta
+	rawProjections      map[string][]byte
 	workers             sync.WaitGroup
 	deliveryAt          map[string]int64
 	persistedDeliveryAt map[string]int64
@@ -53,28 +126,15 @@ var notificationIndexes struct {
 	owners map[string]*notificationIndex
 }
 
-var notificationBindingCache struct {
+var notificationBindingCache = struct {
 	sync.Mutex
-	values fileCache[any]
-}
-
-func copyBindingJSON(value any) any {
-	switch value := value.(type) {
-	case object:
-		copied := make(object, len(value))
-		for key, item := range value {
-			copied[key] = copyBindingJSON(item)
-		}
-		return copied
-	case []any:
-		copied := make([]any, len(value))
-		for index, item := range value {
-			copied[index] = copyBindingJSON(item)
-		}
-		return copied
-	default:
-		return value
-	}
+	values fileCache[[]byte]
+}{
+	values: fileCache[[]byte]{
+		byteLimit: 1 * 1024 * 1024,
+		fileLimit: 128,
+		dirLimit:  32,
+	},
 }
 
 func notificationIndexProjection(value any) (any, error) {
@@ -82,10 +142,17 @@ func notificationIndexProjection(value any) (any, error) {
 	if row == nil || text(row, "threadId") == "" || text(row, "turnId") == "" {
 		return nil, nil
 	}
+	delete(row, "lifecycle")
+	if retry := obj(row["retry"]); retry != nil {
+		row["retry"] = selectFields(retry, "status", "reason", "notBefore", "successorTurnId")
+	}
 	for _, item := range arr(row["deliveries"]) {
 		d := obj(item)
-		for _, key := range []string{"finalResponse", "externalUserInputs", "changes", "dispatches", "taskError", "reconciliation", "continuation", "recovery"} {
+		for _, key := range []string{"finalResponse", "externalUserInputs", "changes", "dispatches", "taskError", "reconciliation", "continuation", "recovery", "attempts"} {
 			delete(d, key)
+		}
+		if inter := obj(d["interaction"]); inter != nil {
+			d["interaction"] = selectFields(inter, "method", "resolved", "routing")
 		}
 	}
 	return object{"binding": row, "scheduled": false}, nil
@@ -127,7 +194,7 @@ func (i *notificationIndex) put(path string, row object) {
 }
 
 func (i *notificationIndex) putRecord(path string, row object, markDirty bool) {
-	old := i.projections[path]
+	old, hadOld := i.meta[path]
 	wasActive := i.active[path]
 	wasDirty := i.dirty[path]
 	wasObservedAt, hasObservedAt := i.observedAt[path]
@@ -136,16 +203,14 @@ func (i *notificationIndex) putRecord(path string, row object, markDirty bool) {
 	clear(i.statusViews)
 	delete(i.deliveryAt, path)
 	delete(i.persistedDeliveryAt, path)
-	if old != nil {
-		device := text(old["device"], "id")
-		delete(i.devices[device], path)
-		if len(i.devices[device]) == 0 {
-			delete(i.devices, device)
+	if hadOld {
+		delete(i.devices[old.deviceID], path)
+		if len(i.devices[old.deviceID]) == 0 {
+			delete(i.devices, old.deviceID)
 		}
-		thread := text(old, "threadId")
-		delete(i.threads[thread], path)
-		if len(i.threads[thread]) == 0 {
-			delete(i.threads, thread)
+		delete(i.threads[old.threadID], path)
+		if len(i.threads[old.threadID]) == 0 {
+			delete(i.threads, old.threadID)
 		}
 	}
 	delete(i.pending, path)
@@ -156,62 +221,60 @@ func (i *notificationIndex) putRecord(path string, row object, markDirty bool) {
 	delete(i.reconciling, path)
 	delete(i.exhausted, path)
 	delete(i.resumable, path)
+	delete(i.collection.rows, path)
 	if row == nil {
-		delete(i.collection.rows, path)
-		delete(i.projections, path)
+		delete(i.meta, path)
+		delete(i.rawProjections, path)
 		i.removeEvidence(path)
 		return
 	}
-	i.collection.rows[path] = row
-	i.projections[path] = row
-	thread := text(row, "threadId")
-	if i.threads[thread] == nil {
-		i.threads[thread] = map[string]bool{}
+	m := extractNotificationBindingMeta(row)
+	i.meta[path] = m
+	i.rawProjections[path] = []byte(wire(row))
+	if i.threads[m.threadID] == nil {
+		i.threads[m.threadID] = map[string]bool{}
 	}
-	i.threads[thread][path] = true
-	if device := text(row["device"], "id"); device != "" && notificationDeviceBindingOpen(row, device) {
-		if i.devices[device] == nil {
-			i.devices[device] = map[string]bool{}
+	i.threads[m.threadID][path] = true
+	if m.deviceOpen {
+		if i.devices[m.deviceID] == nil {
+			i.devices[m.deviceID] = map[string]bool{}
 		}
-		i.devices[device][path] = true
+		i.devices[m.deviceID][path] = true
 	}
-	if find(row["deliveries"], "status", "pending") != nil || find(row["deliveries"], "status", "sending") != nil {
+	if m.hasPending {
 		i.pending[path] = true
 	}
-	switch field(row["observation"], "reconciliation") {
+	switch m.obsReconciliation {
 	case "pending-after-restart":
 		i.reconciling[path] = true
 	case "unavailable-after-restart":
 		i.exhausted[path] = true
 	}
-	if text(row, "sourceId") != "" && row["scopeEnd"] == nil && row["device"] == nil {
-		if notificationBindingActive(row) {
-			i.active[path] = true
-			if markDirty || !wasActive || wasDirty {
-				i.dirty[path] = true
-			} else {
-				if hasObservedAt {
-					i.observedAt[path] = wasObservedAt
-				}
-				if hasNextObserveAt {
-					i.nextObserveAt[path] = wasNextObserveAt
-				}
+	if m.active {
+		i.active[path] = true
+		if markDirty || !wasActive || wasDirty {
+			i.dirty[path] = true
+		} else {
+			if hasObservedAt {
+				i.observedAt[path] = wasObservedAt
+			}
+			if hasNextObserveAt {
+				i.nextObserveAt[path] = wasNextObserveAt
 			}
 		}
-		if row["continuationBound"] != true && uintOr(row["continuationUntil"], 0) > 0 &&
-			notificationContinuationState(text(row["observation"], "state")) == "interrupted" {
-			i.resumable[path] = true
-		}
+	}
+	if m.resumable {
+		i.resumable[path] = true
 	}
 }
 
 func (i *notificationIndex) latestResumable() map[string]bool {
 	scopes := map[[3]string]string{}
 	for path := range i.resumable {
-		row := i.projections[path]
-		scope := [3]string{notificationAgent(row), text(row, "sourceId"), text(row, "threadId")}
+		m := i.meta[path]
+		scope := [3]string{m.agent, m.sourceID, m.threadID}
 		latest := scopes[scope]
-		oldAt, newAt := uintOr(i.projections[latest]["createdAt"], 0), uintOr(row["createdAt"], 0)
+		oldAt, newAt := i.meta[latest].createdAt, m.createdAt
 		if latest == "" || newAt > oldAt || newAt == oldAt && path > latest {
 			scopes[scope] = path
 		}
@@ -277,10 +340,11 @@ func saveNotificationBindingRecord(path string, binding object) error {
 	if err != nil {
 		return err
 	}
+	encoded := []byte(wire(binding))
 	notificationBindingCache.Lock()
 	defer notificationBindingCache.Unlock()
 	notificationBindingCache.values.remove(path)
-	notificationBindingCache.values.insert(path, stamp, clone(binding))
+	notificationBindingCache.values.insert(path, stamp, encoded)
 	return nil
 }
 
@@ -290,13 +354,15 @@ func loadNotificationBinding(path string) (object, error) {
 
 func loadNotificationBindingInContext(ctx context.Context, path string) (object, error) {
 	path = filepath.Join(physicalPath(filepath.Dir(path)), filepath.Base(path))
+	var decoded any
+	hasDecoded := false
 	notificationBindingCache.Lock()
-	value, err := notificationBindingCache.values.readInContext(ctx, path, func(data []byte) (any, error) {
-		var value any
-		if err := unmarshalJSON(data, &value); err != nil {
+	raw, err := notificationBindingCache.values.readInContext(ctx, path, func(data []byte) ([]byte, error) {
+		if err := unmarshalJSON(data, &decoded); err != nil {
 			return nil, fmt.Errorf("INVALID_JSON: %w", err)
 		}
-		return value, nil
+		hasDecoded = true
+		return data, nil
 	})
 	notificationBindingCache.Unlock()
 	if errors.Is(err, os.ErrNotExist) {
@@ -306,7 +372,17 @@ func loadNotificationBindingInContext(ctx context.Context, path string) (object,
 		recordLog("WARN", "Ignored malformed notification binding", nil)
 		return nil, nil
 	}
-	return obj(copyBindingJSON(value)), err
+	if err != nil {
+		return nil, err
+	}
+	if hasDecoded {
+		return obj(decoded), nil
+	}
+	if err := unmarshalJSON(raw, &decoded); err != nil {
+		recordLog("WARN", "Ignored malformed notification binding", nil)
+		return nil, nil
+	}
+	return obj(decoded), nil
 }
 
 func readNotificationBinding(thread, turn string) (object, error) {
@@ -321,6 +397,34 @@ func pendingNotificationBindings() ([]object, error) {
 	return notificationIndexedBindings("pending", func(b object) bool {
 		return find(b["deliveries"], "status", "pending") != nil || find(b["deliveries"], "status", "sending") != nil
 	})
+}
+
+func pendingNotificationProjectionData(ctx context.Context) ([][]byte, []object, error) {
+	dir := physicalPath(notificationOwnerPath())
+	if err := indexAvailable(ctx, dir); err != nil {
+		return nil, nil, err
+	}
+	notificationIndexes.Lock()
+	index := notificationIndexes.owners[dir]
+	if index == nil {
+		notificationIndexes.Unlock()
+		rows, err := pendingNotificationBindings()
+		return nil, rows, err
+	}
+	if err := index.refreshInContext(ctx); err != nil {
+		notificationIndexes.Unlock()
+		return nil, nil, err
+	}
+	paths := slices.Sorted(maps.Keys(index.pending))
+	raw := make([][]byte, 0, len(paths))
+	for _, path := range paths {
+		if data := index.rawProjections[path]; len(data) > 0 {
+			raw = append(raw, data)
+		}
+	}
+	notificationIndexes.Unlock()
+	recordRuntimeWork(ctx, runtimeWorkCost{Owner: "notification", Reason: "pending", Rows: len(raw), ScanSet: len(raw)})
+	return raw, nil, nil
 }
 func notificationBindingsForThread(thread string) ([]object, error) {
 	dir := physicalPath(notificationOwnerPath())
@@ -347,6 +451,171 @@ func notificationBindingsForThread(thread string) ([]object, error) {
 			return nil, err
 		}
 		if row != nil && row["threadId"] == thread {
+			rows = append(rows, row)
+		}
+	}
+	return rows, nil
+}
+
+func notificationThreadsForTargets(keys [][3]string) (map[[3]string]map[string]bool, error) {
+	result := make(map[[3]string]map[string]bool, len(keys))
+	if len(keys) == 0 {
+		return result, nil
+	}
+	bySource := make(map[string][][3]string)
+	for _, key := range keys {
+		bySource[key[0]] = append(bySource[key[0]], key)
+	}
+	match := func(row object) {
+		targets := bySource[text(row, "sourceId")]
+		if len(targets) == 0 {
+			return
+		}
+		threadID := text(row, "threadId")
+		ch, tgt := text(row, "channel"), text(row, "target")
+		deliveries := arr(row["deliveries"])
+		for _, key := range targets {
+			if ch == key[1] && tgt == key[2] || slices.ContainsFunc(deliveries, func(d any) bool {
+				return text(d, "channel") == key[1] && text(d, "target") == key[2]
+			}) {
+				set := result[key]
+				if set == nil {
+					set = map[string]bool{}
+					result[key] = set
+				}
+				set[threadID] = true
+			}
+		}
+	}
+	dir := physicalPath(notificationOwnerPath())
+	if err := indexAvailable(context.Background(), dir); err != nil {
+		return nil, err
+	}
+	notificationIndexes.Lock()
+	index := notificationIndexes.owners[dir]
+	if index == nil {
+		notificationIndexes.Unlock()
+		rows, err := notificationBindings()
+		if err != nil {
+			return nil, err
+		}
+		for _, row := range rows {
+			match(row)
+		}
+		return result, nil
+	}
+	if err := index.refresh(); err != nil {
+		notificationIndexes.Unlock()
+		return nil, err
+	}
+	var rawList [][]byte
+	for path, m := range index.meta {
+		if len(bySource[m.sourceID]) > 0 {
+			if raw := index.rawProjections[path]; len(raw) > 0 {
+				rawList = append(rawList, raw)
+			}
+		}
+	}
+	notificationIndexes.Unlock()
+	for _, raw := range rawList {
+		if row := decodeReceiptIndexRow(raw); row != nil {
+			match(row)
+		}
+	}
+	return result, nil
+}
+
+func notificationHasTargetBinding(source, channel, target string) (bool, error) {
+	dir := physicalPath(notificationOwnerPath())
+	if err := indexAvailable(context.Background(), dir); err != nil {
+		return false, err
+	}
+	notificationIndexes.Lock()
+	index := notificationIndexes.owners[dir]
+	if index == nil {
+		notificationIndexes.Unlock()
+		rows, err := notificationBindings()
+		if err != nil {
+			return false, err
+		}
+		return slices.ContainsFunc(rows, func(b object) bool {
+			return b["sourceId"] == source && b["channel"] == channel && b["target"] == target
+		}), nil
+	}
+	if err := index.refresh(); err != nil {
+		notificationIndexes.Unlock()
+		return false, err
+	}
+	var rawList [][]byte
+	for path, m := range index.meta {
+		if m.sourceID == source {
+			if raw := index.rawProjections[path]; len(raw) > 0 {
+				rawList = append(rawList, raw)
+			}
+		}
+	}
+	notificationIndexes.Unlock()
+	for _, raw := range rawList {
+		if row := decodeReceiptIndexRow(raw); row != nil && row["sourceId"] == source && row["channel"] == channel && row["target"] == target {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func notificationBindingsForEvents(source string, eventIDs []string) ([]object, error) {
+	if len(eventIDs) == 0 {
+		return nil, nil
+	}
+	want := make(map[string]bool, len(eventIDs))
+	for _, id := range eventIDs {
+		want[id] = true
+	}
+	dir := physicalPath(notificationOwnerPath())
+	if err := indexAvailable(context.Background(), dir); err != nil {
+		return nil, err
+	}
+	notificationIndexes.Lock()
+	index := notificationIndexes.owners[dir]
+	if index == nil {
+		notificationIndexes.Unlock()
+		return notificationBindings()
+	}
+	if err := index.refresh(); err != nil {
+		notificationIndexes.Unlock()
+		return nil, err
+	}
+	type candidate struct {
+		path string
+		raw  []byte
+	}
+	var candidates []candidate
+	for path, m := range index.meta {
+		if m.sourceID == source {
+			if raw := index.rawProjections[path]; len(raw) > 0 {
+				candidates = append(candidates, candidate{path: path, raw: raw})
+			}
+		}
+	}
+	notificationIndexes.Unlock()
+	var paths []string
+	for _, item := range candidates {
+		row := decodeReceiptIndexRow(item.raw)
+		if row == nil {
+			continue
+		}
+		if slices.ContainsFunc(arr(row["deliveries"]), func(d any) bool { return want[text(d, "eventId")] }) {
+			paths = append(paths, item.path)
+		}
+	}
+	slices.Sort(paths)
+	rows := make([]object, 0, len(paths))
+	for _, path := range paths {
+		row, err := loadNotificationBinding(path)
+		if err != nil {
+			return nil, err
+		}
+		if row != nil {
 			rows = append(rows, row)
 		}
 	}
@@ -386,7 +655,7 @@ func notificationIndexedBindingsInContext(ctx context.Context, partition string,
 		case "active-due":
 			now := time.Now()
 			for path := range index.active {
-				if !notificationBindingWakeable(index.projections[path], true) {
+				if !index.meta[path].wakeableReusable {
 					delete(index.active, path)
 					delete(index.dirty, path)
 					delete(index.observedAt, path)
@@ -412,8 +681,12 @@ func notificationIndexedBindingsInContext(ctx context.Context, partition string,
 				paths = slices.Sorted(maps.Keys(index.devices[device]))
 				break
 			}
-			for path, row := range index.collection.rows {
-				if filter == nil || filter(row) {
+			for path, raw := range index.rawProjections {
+				if filter == nil {
+					paths = append(paths, path)
+					continue
+				}
+				if row := decodeReceiptIndexRow(raw); row != nil && filter(row) {
 					paths = append(paths, path)
 				}
 			}
@@ -499,6 +772,25 @@ func invalidateNotificationScheduling() {
 	}
 }
 
+func stageNotificationSchedule(b object, at int64) bool {
+	path := notificationBindingPath(text(b, "threadId"), text(b, "turnId"))
+	dir := physicalPath(filepath.Dir(path))
+	key := filepath.Join(dir, filepath.Base(path))
+	notificationIndexes.Lock()
+	defer notificationIndexes.Unlock()
+	index := notificationIndexes.owners[dir]
+	if index == nil {
+		return false
+	}
+	current, known := index.deliveryAt[key]
+	persisted, hasPersisted := index.persistedDeliveryAt[key]
+	if known && current == at {
+		return false
+	}
+	index.deliveryAt[key] = at
+	return !hasPersisted || persisted != at
+}
+
 func persistNotificationSchedule(ctx context.Context, b object, at int64) error {
 	path := notificationBindingPath(text(b, "threadId"), text(b, "turnId"))
 	dir := physicalPath(filepath.Dir(path))
@@ -509,12 +801,7 @@ func persistNotificationSchedule(ctx context.Context, b object, at int64) error 
 		notificationIndexes.Unlock()
 		return nil
 	}
-	current, known := index.deliveryAt[key]
 	persisted, hasPersisted := index.persistedDeliveryAt[key]
-	if known && current == at {
-		notificationIndexes.Unlock()
-		return nil
-	}
 	if hasPersisted && persisted == at {
 		index.deliveryAt[key] = at
 		notificationIndexes.Unlock()
@@ -549,7 +836,8 @@ func wakeNotificationThreadWith(thread string, includeReusable bool) {
 	notificationIndexes.Lock()
 	for _, index := range notificationIndexes.owners {
 		for path := range index.threads[thread] {
-			if notificationBindingWakeable(index.projections[path], includeReusable) {
+			m := index.meta[path]
+			if m.wakeable || includeReusable && m.wakeableReusable {
 				index.active[path] = true
 				index.dirty[path] = true
 				woke = true
@@ -571,7 +859,7 @@ func wakeNotificationBinding(thread, turn string) {
 	key := filepath.Join(dir, filepath.Base(path))
 	woke := false
 	notificationIndexes.Lock()
-	if index := notificationIndexes.owners[dir]; index != nil && notificationBindingWakeable(index.projections[key], true) {
+	if index := notificationIndexes.owners[dir]; index != nil && index.meta[key].wakeableReusable {
 		index.active[key] = true
 		index.dirty[key] = true
 		woke = true
@@ -597,7 +885,7 @@ func openNotificationOwner(ctx context.Context, _ *service) error {
 		pending: map[string]bool{}, active: map[string]bool{}, dirty: map[string]bool{},
 		observedAt: map[string]time.Time{}, nextObserveAt: map[string]time.Time{}, threads: map[string]map[string]bool{},
 		reconciling: map[string]bool{}, exhausted: map[string]bool{}, resumable: map[string]bool{}, devices: map[string]map[string]bool{},
-		projections: map[string]object{}, deliveryAt: map[string]int64{}, persistedDeliveryAt: map[string]int64{}, statusViews: map[string]notificationStatusView{},
+		meta: map[string]notificationBindingMeta{}, rawProjections: map[string][]byte{}, deliveryAt: map[string]int64{}, persistedDeliveryAt: map[string]int64{}, statusViews: map[string]notificationStatusView{},
 		evidence: map[string]map[string]bool{}, evidenceByBinding: map[string]notificationEvidenceWatch{},
 	}
 	return openIndex(ctx, dir, "notification",
@@ -759,15 +1047,15 @@ func pruneNotificationBindings(ctx context.Context) error {
 		notificationIndexes.Unlock()
 		return nil
 	}
-	for _, b := range index.projections {
-		key := [2]string{text(b, "sourceId"), text(b, "threadId")}
-		latest[key] = max(latest[key], uintOr(b["createdAt"], 0))
+	for _, m := range index.meta {
+		key := [2]string{m.sourceID, m.threadID}
+		latest[key] = max(latest[key], m.createdAt)
 	}
-	var expired []object
-	for _, b := range index.projections {
-		key := [2]string{text(b, "sourceId"), text(b, "threadId")}
-		if expiredNotificationBinding(b, now, latest[key] > uintOr(b["createdAt"], 0)) {
-			expired = append(expired, b)
+	var expired []notificationBindingMeta
+	for _, m := range index.meta {
+		key := [2]string{m.sourceID, m.threadID}
+		if expiredNotificationMeta(m, now, latest[key] > m.createdAt) {
+			expired = append(expired, m)
 		}
 	}
 	notificationIndexes.Unlock()
@@ -778,12 +1066,12 @@ func pruneNotificationBindings(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	for _, b := range expired {
+	for _, m := range expired {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		thread, turn := text(b, "threadId"), text(b, "turnId")
-		key := [2]string{text(b, "sourceId"), thread}
+		thread, turn := m.threadID, m.turnID
+		key := [2]string{m.sourceID, thread}
 		path := notificationBindingPath(thread, turn)
 		current, err := loadNotificationBinding(path)
 		if err != nil {

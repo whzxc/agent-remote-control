@@ -193,9 +193,14 @@ func nativeCodexConversationTimeline(ctx context.Context, s *service, args objec
 func trackedCodexConversation(ctx context.Context, s *service, thread string, after uint64, owner object, loaded bool) (object, error) {
 	var metadata object
 	var timings, configurations map[string]object
+	var baseline, observed uint64
+	existed := false
 	s.events.Lock()
-	timeline := s.events.taskTrackingTimeline(thread)
-	baseline, observed := timeline.Revision, timeline.ObservedEvents
+	if existing := s.events.taskTimelines[thread]; existing != nil {
+		existed = true
+		baseline, observed = existing.Revision, existing.ObservedEvents
+		existing.lastAccessed = time.Now()
+	}
 	s.events.Unlock()
 	if !loaded {
 		var err error
@@ -213,7 +218,7 @@ func trackedCodexConversation(ctx context.Context, s *service, thread string, af
 	}
 	s.events.Lock()
 	defer s.events.Unlock()
-	timeline = s.events.taskTrackingTimeline(thread)
+	timeline := s.events.taskTrackingTimeline(thread)
 	if metadata != nil {
 		timeline.backfillCodex(metadata, timings, configurations, baseline, observed, now())
 		timeline.ObservationLost = timeline.Unsubscribed
@@ -222,8 +227,13 @@ func trackedCodexConversation(ctx context.Context, s *service, thread string, af
 	for _, answer := range answers {
 		timeline.answered(answer["request"], answer["response"])
 	}
-	result := timeline.response(thread, after)
+	effectiveAfter := after
+	if (!existed && effectiveAfter > 0) || (!loaded && effectiveAfter > timeline.Revision) {
+		effectiveAfter = 0
+	}
+	result := timeline.response(thread, effectiveAfter)
 	result["ownership"] = owner
+	s.events.pruneTimelinesLocked(time.Now())
 	return result, nil
 }
 

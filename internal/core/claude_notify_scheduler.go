@@ -626,18 +626,24 @@ func deferredNotificationDeadline(b object, routing any, env appEnvironment, rea
 }
 
 func nextNotificationSchedulerWake(ctx context.Context) (int64, error) {
+	type pendingSchedule struct {
+		binding object
+		at      int64
+	}
 	notificationEventOperation.Lock()
-	defer notificationEventOperation.Unlock()
-	rows, err := pendingNotificationBindings()
+	rawRows, fallbackRows, err := pendingNotificationProjectionData(ctx)
 	if err != nil {
+		notificationEventOperation.Unlock()
 		return 0, err
 	}
 	state, err := readNotificationState()
 	if err != nil {
+		notificationEventOperation.Unlock()
 		return 0, err
 	}
 	settings, err := notificationSettings()
 	if err != nil {
+		notificationEventOperation.Unlock()
 		return 0, err
 	}
 	now := notificationClock().Unix()
@@ -645,12 +651,14 @@ func nextNotificationSchedulerWake(ctx context.Context) (int64, error) {
 	environment, err := loadAppEnvironment(root(), now*1000)
 	appEnvLock.Unlock()
 	if err != nil {
+		notificationEventOperation.Unlock()
 		return 0, err
 	}
 	seen := map[string]bool{}
 	valid := map[string]bool{}
 	var earliest int64
-	for _, b := range rows {
+	var toPersist []pendingSchedule
+	process := func(b object) {
 		routingAt := int64(0)
 		for _, delivery := range arr(b["deliveries"]) {
 			routing := field(field(delivery, "interaction"), "routing")
@@ -668,15 +676,32 @@ func nextNotificationSchedulerWake(ctx context.Context) (int64, error) {
 			}
 			return valid[source]
 		})
-		if err := persistNotificationSchedule(ctx, b, at); err != nil {
-			return 0, err
+		if stageNotificationSchedule(b, at) {
+			toPersist = append(toPersist, pendingSchedule{b, at})
 		}
 		if at != 0 && (earliest == 0 || at < earliest) {
 			earliest = at
 		}
 	}
+	for _, raw := range rawRows {
+		if b := decodeReceiptIndexRow(raw); b != nil {
+			process(b)
+		}
+	}
+	for _, b := range fallbackRows {
+		process(b)
+	}
 	if maintenance := notificationMaintenanceDeadline(ctx, state, settings, now); maintenance != 0 && (earliest == 0 || maintenance < earliest) {
 		earliest = maintenance
+	}
+	notificationEventOperation.Unlock()
+	for _, item := range toPersist {
+		if ctx.Err() != nil {
+			return 0, ctx.Err()
+		}
+		if err := persistNotificationSchedule(ctx, item.binding, item.at); err != nil {
+			return 0, err
+		}
 	}
 	return earliest, nil
 }
@@ -737,15 +762,13 @@ func hasNotificationPendingTarget(source, channel, target string) bool {
 	if index == nil {
 		return false
 	}
+	targetKey := [2]string{channel, target}
 	for path := range index.pending {
-		row := index.projections[path]
-		if row["sourceId"] != source {
+		m := index.meta[path]
+		if m.sourceID != source {
 			continue
 		}
-		if slices.ContainsFunc(arr(row["deliveries"]), func(d any) bool {
-			status := field(d, "status")
-			return field(d, "channel") == channel && field(d, "target") == target && (status == "pending" || status == "sending")
-		}) {
+		if slices.Contains(m.pendingTargets, targetKey) {
 			return true
 		}
 	}

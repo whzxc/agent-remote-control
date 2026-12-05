@@ -45,12 +45,34 @@ func receiptSummary(value any) (any, error) {
 		}
 	}
 	row["result"] = summary
+	if task := obj(row["task"]); task != nil {
+		trimmed := selectFields(task, "origin", "agentAccountId", "detailsRecorded", "kind", "title", "project", "directory", "threadId", "model", "effort", "promptTruncated")
+		if rawPrompt, ok := task["prompt"].(string); ok {
+			preview, truncated := promptPreview(rawPrompt)
+			trimmed["prompt"] = preview
+			if truncated || task["promptTruncated"] == true {
+				trimmed["promptTruncated"] = true
+			}
+		}
+		row["task"] = trimmed
+	}
 	if strings.HasPrefix(text(row, "operation"), "agent_") {
-		row["arguments"] = selectFields(row["arguments"], "approval", "title", "prompt", "cwd", "model")
+		args := selectFields(row["arguments"], "approval", "title", "cwd", "model", "promptTruncated")
+		if rawPrompt, ok := obj(row["arguments"])["prompt"].(string); ok {
+			preview, truncated := promptPreview(rawPrompt)
+			args["prompt"] = preview
+			if truncated || field(row["arguments"], "promptTruncated") == true {
+				args["promptTruncated"] = true
+			}
+		}
+		row["arguments"] = args
 	} else {
 		delete(row, "arguments")
 	}
 	delete(row, "coordinationPending")
+	delete(row, "coordination")
+	delete(row, "turnBaseline")
+	delete(row, "digest")
 	return row, nil
 }
 func isReceiptPath(path string) bool {
@@ -61,10 +83,26 @@ func isReceiptPath(path string) bool {
 	return err == nil
 }
 
+type receiptIndexRow struct {
+	stamp *fileStamp
+	raw   []byte
+}
+
+func decodeReceiptIndexRow(raw []byte) object {
+	if len(raw) == 0 {
+		return nil
+	}
+	var row object
+	if unmarshalJSON(raw, &row) != nil {
+		return nil
+	}
+	return row
+}
+
 type receiptIndex struct {
 	sync.Mutex
 	owner    string
-	rows     map[string]indexEntry
+	rows     map[string]receiptIndexRow
 	changes  []receiptChange
 	revision uint64
 	watch    *fileChanges
@@ -100,9 +138,9 @@ func (i *receiptIndex) initialize(ctx context.Context) error {
 		}
 	}()
 	err := openIndex(ctx, i.owner, "receipts", isReceiptPath, func(value any) bool { return obj(value) != nil }, receiptSummary, func(rows map[string]indexEntry) error {
-		i.rows = make(map[string]indexEntry, len(rows))
+		i.rows = make(map[string]receiptIndexRow, len(rows))
 		for key, entry := range rows {
-			i.rows[filepath.Join(i.owner, key)] = entry
+			i.rows[filepath.Join(i.owner, key)] = receiptIndexRow{stamp: entry.Stamp, raw: []byte(wire(entry.Row))}
 		}
 		i.watch = watch
 		return nil
@@ -118,7 +156,7 @@ func (i *receiptIndex) refresh(ctx context.Context, path string) error {
 	if err != nil {
 		return err
 	}
-	if stampSame(stamp, i.rows[path].Stamp) {
+	if stampSame(stamp, i.rows[path].stamp) {
 		return nil
 	}
 	var candidate *indexEntry
@@ -140,7 +178,7 @@ func (i *receiptIndex) refresh(ctx context.Context, path string) error {
 		return err
 	}
 	if candidate != nil {
-		i.rows[path] = *candidate
+		i.rows[path] = receiptIndexRow{stamp: candidate.Stamp, raw: []byte(wire(candidate.Row))}
 	} else {
 		delete(i.rows, path)
 	}
@@ -216,11 +254,11 @@ func readReceiptProjection(ctx context.Context, path string) (object, error) {
 		return nil, err
 	}
 	recordFileCost(fileCost{Context: ctx, Path: path, CacheHits: 1})
-	row := obj(index.rows[path].Row)
+	row := decodeReceiptIndexRow(index.rows[path].raw)
 	if row == nil {
 		return nil, errors.New("INVALID_RECEIPT")
 	}
-	return clone(row), nil
+	return row, nil
 }
 
 type receiptProjectionUpdate struct {
@@ -261,7 +299,7 @@ func receiptProjectionUpdates(ctx context.Context, owner string, revision *uint6
 	updates := []receiptProjectionUpdate{}
 	for _, path := range slices.Sorted(maps.Keys(selected)) {
 		key := strings.TrimSuffix(filepath.Base(path), ".json")
-		updates = append(updates, receiptProjectionUpdate{key, clone(obj(index.rows[path].Row))})
+		updates = append(updates, receiptProjectionUpdate{key, decodeReceiptIndexRow(index.rows[path].raw)})
 	}
 	return index.revision, reset, updates, nil
 }

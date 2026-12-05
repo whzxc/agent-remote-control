@@ -64,7 +64,7 @@ func removeNotificationSubscription(state object, subscription string) {
 }
 
 func finishNotificationSubscriptionDeliveries(subscription string) error {
-	bindings, err := notificationBindings()
+	bindings, err := pendingNotificationBindings()
 	if err != nil {
 		return err
 	}

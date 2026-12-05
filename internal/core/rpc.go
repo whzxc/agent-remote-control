@@ -461,6 +461,9 @@ func (c *rpcConnection) call(ctx context.Context, method string, params any, tim
 				}
 			case "thread/archive":
 				c.threadSubscriptions.Delete(thread)
+				if c.observer.subscription != nil {
+					c.observer.subscription(c, thread, false)
+				}
 			}
 		}
 		return value.value, rpcSubmissionError(method, value.err)
