@@ -58,23 +58,46 @@ func resolveReviewScope(ctx context.Context, s *service, args object) (reviewSco
 		return reviewScope{}, err
 	}
 	var project, root object
+	var path string
 	if filepath.IsAbs(ref) {
-		path, err := canonicalProjectPath(ref)
+		target, err := canonicalProjectPath(ref)
 		if err != nil {
 			return reviewScope{}, err
 		}
+		var bestRootLen int
+		var nestedAmbiguous bool
 		for _, entry := range projects {
 			for _, candidate := range arr(field(entry, "roots")) {
-				if actual, err := canonicalProjectPath(text(candidate, "path")); err == nil && actual == path {
-					if root != nil {
+				actual, err := canonicalProjectPath(text(candidate, "path"))
+				if err != nil {
+					continue
+				}
+				if actual == target {
+					if path == target {
 						return reviewScope{}, reviewRangeError("PROJECT_AMBIGUOUS", "Select a registered project ID and root.")
 					}
-					project, root = obj(entry), obj(candidate)
+					project, root, path, bestRootLen, nestedAmbiguous = obj(entry), obj(candidate), target, len(actual), false
+				} else if path == "" && projectContains(actual, target) {
+					if len(actual) > bestRootLen {
+						project, root, bestRootLen, nestedAmbiguous = obj(entry), obj(candidate), len(actual), false
+					} else if len(actual) == bestRootLen && bestRootLen > 0 {
+						nestedAmbiguous = true
+					}
 				}
 			}
 		}
+		if path == "" && root != nil {
+			if nestedAmbiguous {
+				return reviewScope{}, reviewRangeError("PROJECT_AMBIGUOUS", "Select a registered project ID and root.")
+			}
+			info, err := os.Stat(target)
+			if err != nil || !info.IsDir() {
+				return reviewScope{}, reviewRangeError("PROJECT_NOT_FOUND", "Use a registered project ID and root, or an existing directory under a registered root.")
+			}
+			path = target
+		}
 		if root == nil || args["root"] != nil {
-			return reviewScope{}, reviewRangeError("PROJECT_NOT_FOUND", "Use a registered project ID and root, or the absolute path of a registered root.")
+			return reviewScope{}, reviewRangeError("PROJECT_NOT_FOUND", "Use a registered project ID and root, or an absolute directory path under a registered root.")
 		}
 	} else {
 		project, err = selectRegisteredProject(projects, ref)
@@ -85,10 +108,10 @@ func resolveReviewScope(ctx context.Context, s *service, args object) (reviewSco
 		if err != nil {
 			return reviewScope{}, err
 		}
-	}
-	path, err := canonicalProjectPath(text(root, "path"))
-	if err != nil {
-		return reviewScope{}, err
+		path, err = canonicalProjectPath(text(root, "path"))
+		if err != nil {
+			return reviewScope{}, err
+		}
 	}
 	if err := checkProtectedPath(path); err != nil {
 		return reviewScope{}, err

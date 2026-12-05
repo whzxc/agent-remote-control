@@ -746,9 +746,10 @@ The task panel and agents share operation owners. Local agents use `cli control 
 
 For a cross-task review feed, use `task_reviews` with
 `range:{project,from,to,root?,lane?}` and an optional `limit`. Select a registered
-project by ID, unique name, or absolute root. Use `root` to select a root in a
-multi-root project. The feed includes archived tasks and work in ARC lanes with
-retained Git attribution. To select a landed lane, pass its name without `wt/`.
+project by ID, unique name, absolute root, or an existing directory nested under
+a registered root (such as a workspace child repository). Use `root` to select a
+root in a multi-root project. The feed includes archived tasks and work in ARC
+lanes with retained Git attribution. To select a landed lane, pass its name without `wt/`.
 ARC verifies landing from the Git refs or retained lane lifecycle evidence.
 
 The interval is `[from,to)` in RFC3339 review time. ARC caps `to` at the time
