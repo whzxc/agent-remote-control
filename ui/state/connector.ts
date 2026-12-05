@@ -95,7 +95,7 @@ export async function refreshHubHealth(fresh = false): Promise<HubHealth> {
 function accept(status: Status) {
   const sources = (status as Status & { sources?: ControlSource[] }).sources;
   if (sources) patch({ sources, sourcesLoaded: true });
-  acceptPreferences((status as Status & {preferences?:Record<string,string>}).preferences || {});
+  acceptPreferences((status as Status & {preferences?:Record<string,string>}).preferences || {}, { remote: true });
   const previous = connector.get().status?.core.appServer.state;
   if (
     previous &&

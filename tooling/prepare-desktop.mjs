@@ -12,6 +12,7 @@ export async function stageBrowserBundle() {
   const destination = path.join(root, 'internal/core/browser_dist');
   await mkdir(destination, { recursive: true });
   await copyFile(path.join(source, 'browser.html'), path.join(destination, 'browser.html'));
+  await copyFile(path.join(source, 'theme-init.js'), path.join(destination, 'theme-init.js'));
   await syncDirectory(path.join(source, 'assets'), path.join(destination, 'assets'));
 }
 

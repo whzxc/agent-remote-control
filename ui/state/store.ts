@@ -25,6 +25,7 @@ export function createStore<T>(initial: T) {
     use: () => useSyncExternalStore(subscribe, get),
   };
 }
+const browserLocalPreferences = new Set(["theme"]);
 const preferenceListeners = new Map<string, (raw: string | null) => void>();
 let applyingPreferences = false;
 let preferencesReady: Promise<void> | undefined;
@@ -33,7 +34,7 @@ export function preparePreferences(): Promise<void> {
     localStorage.removeItem("arc.approved-source-labels");
     localStorage.removeItem("update-announcement");
     const defaults = await api<Record<string,string>>("preferences");
-    if (readOnlyBrowser) { acceptPreferences(defaults); return; }
+    if (readOnlyBrowser) { acceptPreferences(defaults, { remote: true }); return; }
     const values: Record<string,string> = {};
     for (const key of [...Object.keys(defaults),...preferenceListeners.keys()]) {
       const value = localStorage.getItem(key);
@@ -55,10 +56,14 @@ export const preferenceStorage = {
     if (!applyingPreferences && !readOnlyBrowser) void import("../api").then(({api}) => api("preferences","PUT",{values:{[key]:null}})).catch(console.error);
   },
 };
-export function acceptPreferences(values: Record<string,string>) {
+export function acceptPreferences(
+  values: Record<string, string>,
+  { remote = false }: { remote?: boolean } = {},
+) {
   applyingPreferences = true;
   try {
     for (const [key,value] of Object.entries(values)) {
+      if (remote && readOnlyBrowser && browserLocalPreferences.has(key)) continue;
       if (localStorage.getItem(key) === value) continue;
       localStorage.setItem(key,value);
       preferenceListeners.get(key)?.(value);

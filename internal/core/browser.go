@@ -349,7 +349,7 @@ func serveBrowserAsset(w http.ResponseWriter, assets fs.FS, public *url.URL, req
 	if page {
 		file = "browser.html"
 	}
-	if assets == nil || !fs.ValidPath(file) || (!page && !strings.HasPrefix(file, "assets/")) {
+	if assets == nil || !fs.ValidPath(file) || (!page && file != "theme-init.js" && !strings.HasPrefix(file, "assets/")) {
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}

@@ -17,7 +17,10 @@ export function testCoreBinary(target = process.env.ARC_TEST_TARGET_DIR || path.
 }
 
 function buildTestBinary(output: string, entry: string, tags: string[] = []) {
-  if (!existsSync(path.join(project, 'internal/core/browser_dist/browser.html'))) {
+  if (
+    !existsSync(path.join(project, 'internal/core/browser_dist/browser.html')) ||
+    !existsSync(path.join(project, 'internal/core/browser_dist/theme-init.js'))
+  ) {
     execFileSync(process.execPath, ['tooling/prepare-desktop.mjs'], { cwd: project, stdio: 'inherit' });
   }
   execFileSync('go', ['build', '-tags', ['arcbrowser', ...tags].join(','), '-o', output, entry], {

@@ -32,6 +32,7 @@ function applyTheme() {
   const value = theme.get();
   const resolved = envOverrides().colorScheme ? envOverrides().colorScheme === "dark" : value === "system" ? (hostDark ?? system.matches) : value === "dark";
   dark.set(resolved);
+  document.documentElement.dataset.themePreference = value;
   document.documentElement.dataset.theme = resolved ? "dark" : "light";
   document.documentElement.style.colorScheme = resolved ? "dark" : "light";
   document.documentElement.dataset.themeColor = themeColor.get();

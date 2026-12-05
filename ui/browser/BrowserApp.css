@@ -1,0 +1,12 @@
+.browser-theme-control {
+  position: absolute;
+  top: var(--homepage-bar-top);
+  right: 24px;
+  z-index: 3;
+}
+
+@media (max-width: 600px) {
+  .browser-theme-control {
+    right: 16px;
+  }
+}

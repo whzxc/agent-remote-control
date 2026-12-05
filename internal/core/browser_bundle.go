@@ -7,7 +7,7 @@ import (
 	"io/fs"
 )
 
-//go:embed browser_dist/browser.html browser_dist/assets
+//go:embed browser_dist/browser.html browser_dist/theme-init.js browser_dist/assets
 var browserBundle embed.FS
 
 func init() {
