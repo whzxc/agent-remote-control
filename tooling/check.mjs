@@ -48,9 +48,10 @@ try {
   console.log('Go formatting passed.');
   runNode(['tooling/check-ui-styles.mjs']);
   checkMcpSurface();
+  runNode(['tooling/check-repo-docs.mjs']);
   const characters = [...read('../AGENTS.md')].length;
-  assert.ok(characters <= 12000, `AGENTS.md exceeds its 12,000 character budget (${characters}).`);
-  console.log(`AGENTS.md: ${characters} of 12,000 characters.`);
+  assert.ok(characters <= 6000, `AGENTS.md exceeds its 6,000 character budget (${characters}).`);
+  console.log(`AGENTS.md: ${characters} of 6,000 characters.`);
 } catch (error) {
   console.error(error.message);
   process.exitCode = error.status || 1;

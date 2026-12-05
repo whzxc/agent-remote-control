@@ -53,7 +53,7 @@ This directory does not invent a desktop app logo for each CLI or use wordmarks 
 
 ## Runtime mappings
 
-[magpie/manifest.json](magpie/manifest.json) pins the Magpie revision, original filenames, source URLs, SHA-256 values, and Agent/platform/product mappings. These SVG files are copied unchanged from Magpie's bundled GUI resources. [magpie/index.ts](magpie/index.ts) resolves those mappings for the renderer. Magpie's MIT notice is bundled in [licenses/magpie-LICENSE.txt](../../../../licenses/magpie-LICENSE.txt). Brand trademarks remain with their owners.
+[magpie/manifest.json](magpie/manifest.json) pins the Magpie revision, original filenames, source URLs, SHA-256 values, and Agent/platform/product mappings. These SVG files are copied unchanged from Magpie's bundled GUI resources. [magpie/index.ts](magpie/index.ts) resolves those mappings for the renderer. Magpie's MIT notice is bundled in [licenses/magpie-LICENSE.txt](../../../licenses/magpie-LICENSE.txt). Brand trademarks remain with their owners.
 
 Agent artwork distinguishes Codex from OpenAI, Claude Code from Claude, Gemini CLI from Gemini, and GitHub Copilot from Microsoft Copilot. Droid uses Factory's mark; Oh My Pi uses its own mark. Junie retains the existing upstream resource because the pinned Magpie library has no matching icon. Mistral Vibe uses the Mistral mark because that library has no separate Vibe symbol.
 
