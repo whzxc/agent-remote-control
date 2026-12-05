@@ -53,10 +53,10 @@ type DesktopService struct {
 
 func main() {
 	if _, set := os.LookupEnv("GOGC"); !set {
-		debug.SetGCPercent(35)
+		debug.SetGCPercent(50)
 	}
 	if _, set := os.LookupEnv("GOMEMLIMIT"); !set {
-		debug.SetMemoryLimit(48 << 20)
+		debug.SetMemoryLimit(64 << 20)
 	}
 	service := &DesktopService{requests: make(chan struct{}, 16)}
 	mygo.Bind(service)

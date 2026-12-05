@@ -17,9 +17,10 @@ import (
 	"github.com/whzxc/agent-remote-control/internal/platform"
 )
 
-const cacheBytes = 2 * 1024 * 1024
-const cacheFiles = 512
+const cacheBytes = 4 * 1024 * 1024
+const cacheFiles = 1024
 const cacheDirs = 128
+const cacheMaxEntryBytes = 256 * 1024
 
 type indexTime struct {
 	Seconds int64 `json:"secs_since_epoch"`
@@ -143,7 +144,8 @@ func (c *fileCache[T]) insertDir(path string, dir cachedDirectory) {
 func (c *fileCache[T]) insert(path string, stamp *fileStamp, value T) {
 	maxBytes := c.maxBytes()
 	maxFiles := c.maxFiles()
-	if stamp == nil || stamp.Length > maxBytes {
+	entryLimit := min(maxBytes, uint64(cacheMaxEntryBytes))
+	if stamp == nil || stamp.Length > entryLimit {
 		return
 	}
 	if c.files == nil {

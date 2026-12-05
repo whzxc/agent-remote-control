@@ -325,7 +325,6 @@ func serveRuntime(parent context.Context, daemon bool) error {
 	started := time.Now()
 	lastPrune := started
 	startupReleased := false
-	lastGCCycles := currentGCCycles()
 	ticker := time.NewTicker(500 * time.Millisecond)
 	defer ticker.Stop()
 	var empty time.Time
@@ -335,15 +334,13 @@ loop:
 		case <-ctx.Done():
 			break loop
 		case now := <-ticker.C:
-			if !startupReleased && now.Sub(started) >= 8*time.Second {
+			if !startupReleased && now.Sub(started) >= 10*time.Second {
 				startupReleased = true
 				debug.FreeOSMemory()
-				lastGCCycles = currentGCCycles()
 			}
-			if now.Sub(lastPrune) >= 30*time.Second {
-				if s.events.pruneTimelines(now) || shouldReleaseIdleMemory(&lastGCCycles) {
+			if now.Sub(lastPrune) >= 60*time.Second {
+				if s.events.pruneTimelines(now) || shouldReleaseIdleMemory() {
 					debug.FreeOSMemory()
-					lastGCCycles = currentGCCycles()
 				}
 				lastPrune = now
 			}
@@ -372,61 +369,29 @@ loop:
 	return nil
 }
 
-func currentGCCycles() uint64 {
-	samples := []metrics.Sample{{Name: "/gc/cycles/total:gc-cycles"}}
+func shouldReleaseIdleMemory() bool {
+	samples := []metrics.Sample{{Name: "/memory/classes/heap/free:bytes"}}
 	metrics.Read(samples)
-	if samples[0].Value.Kind() == metrics.KindUint64 {
-		return samples[0].Value.Uint64()
-	}
-	return 0
-}
-
-func shouldReleaseIdleMemory(lastGCCycles *uint64) bool {
-	samples := []metrics.Sample{
-		{Name: "/memory/classes/heap/free:bytes"},
-		{Name: "/memory/classes/heap/unused:bytes"},
-		{Name: "/gc/cycles/total:gc-cycles"},
-	}
-	metrics.Read(samples)
-	var freeBytes, unusedBytes, cycles uint64
-	if samples[0].Value.Kind() == metrics.KindUint64 {
-		freeBytes = samples[0].Value.Uint64()
-	}
-	if samples[1].Value.Kind() == metrics.KindUint64 {
-		unusedBytes = samples[1].Value.Uint64()
-	}
-	if samples[2].Value.Kind() == metrics.KindUint64 {
-		cycles = samples[2].Value.Uint64()
-	}
-	return freeBytes >= 4<<20 || (cycles != *lastGCCycles && unusedBytes >= 8<<20)
+	return samples[0].Value.Kind() == metrics.KindUint64 && samples[0].Value.Uint64() >= 8<<20
 }
 
 func startIdleMemoryRelease(ctx context.Context) {
-	started := time.Now()
 	startupReleased := false
-	lastGCCycles := currentGCCycles()
-	ticker := time.NewTicker(8 * time.Second)
+	ticker := time.NewTicker(10 * time.Second)
 	defer ticker.Stop()
-	lastCheck := started
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case now := <-ticker.C:
+		case <-ticker.C:
 			if !startupReleased {
 				startupReleased = true
 				debug.FreeOSMemory()
-				lastGCCycles = currentGCCycles()
-				lastCheck = now
-				ticker.Reset(30 * time.Second)
+				ticker.Reset(60 * time.Second)
 				continue
 			}
-			if now.Sub(lastCheck) >= 30*time.Second {
-				if shouldReleaseIdleMemory(&lastGCCycles) {
-					debug.FreeOSMemory()
-					lastGCCycles = currentGCCycles()
-				}
-				lastCheck = now
+			if shouldReleaseIdleMemory() {
+				debug.FreeOSMemory()
 			}
 		}
 	}
