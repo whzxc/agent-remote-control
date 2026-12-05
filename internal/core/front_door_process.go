@@ -949,6 +949,7 @@ func runFrontDoor(parent context.Context) error {
 		return err
 	}
 	defer ipc.Close()
+	go startIdleMemoryRelease(ctx)
 	httpServer := &http.Server{Handler: localHandler(bridge, port, secret), ReadHeaderTimeout: 5 * time.Second, MaxHeaderBytes: 16384}
 	httpServer.SetKeepAlivesEnabled(false)
 	result := make(chan error, 1)

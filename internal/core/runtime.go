@@ -398,7 +398,38 @@ func shouldReleaseIdleMemory(lastGCCycles *uint64) bool {
 	if samples[2].Value.Kind() == metrics.KindUint64 {
 		cycles = samples[2].Value.Uint64()
 	}
-	return freeBytes >= 4<<20 || (cycles != *lastGCCycles && unusedBytes >= 12<<20)
+	return freeBytes >= 4<<20 || (cycles != *lastGCCycles && unusedBytes >= 8<<20)
+}
+
+func startIdleMemoryRelease(ctx context.Context) {
+	started := time.Now()
+	startupReleased := false
+	lastGCCycles := currentGCCycles()
+	ticker := time.NewTicker(8 * time.Second)
+	defer ticker.Stop()
+	lastCheck := started
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case now := <-ticker.C:
+			if !startupReleased {
+				startupReleased = true
+				debug.FreeOSMemory()
+				lastGCCycles = currentGCCycles()
+				lastCheck = now
+				ticker.Reset(30 * time.Second)
+				continue
+			}
+			if now.Sub(lastCheck) >= 30*time.Second {
+				if shouldReleaseIdleMemory(&lastGCCycles) {
+					debug.FreeOSMemory()
+					lastGCCycles = currentGCCycles()
+				}
+				lastCheck = now
+			}
+		}
+	}
 }
 
 func (r *runtimeState) closeIfIdle() bool {

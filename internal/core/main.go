@@ -72,7 +72,7 @@ func runCommand(ctx context.Context, args []string, stdin io.Reader, stdout, std
 			tuneServerGC(35, 96<<20)
 			return serveRuntime(ctx, args[0] == "daemon")
 		case "front-door":
-			tuneServerGC(35, 48<<20)
+			tuneServerGC(25, 24<<20)
 			return runFrontDoor(ctx)
 		case "start":
 			return printResult(stdout, func() (object, error) { return startHeadless(ctx) })
