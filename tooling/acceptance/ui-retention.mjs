@@ -1,10 +1,6 @@
 import { readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 
-export function screenshotsEnabled(argv) {
-  return argv.includes('--screenshots') && !argv.includes('--no-screenshots');
-}
-
 export function planUiRunRetention(entries, engine, screenshots) {
   const screenshotPattern = new RegExp(`^\\d{4}-\\d{2}-\\d{2}T.*-${engine}$`);
   const layoutPattern = new RegExp(`^\\d{4}-\\d{2}-\\d{2}T.*-${engine}-layout$`);

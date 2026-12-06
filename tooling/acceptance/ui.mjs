@@ -1,31 +1,67 @@
-import { runScenarioChecks, requiresBothThemes } from './families/index.mjs';
-import { representedTopologyRoots } from './topology.mjs';
-import { requireMainCheckout } from '../coding-lane.mjs';
-if (!process.argv.includes('--lane-fixtures')) requireMainCheckout();
-import { chromium, webkit } from 'playwright';
-import { createServer } from 'vite';
 import { mkdir, readFile, writeFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import path from 'node:path';
-import { PNG } from 'pngjs';
-import pixelmatch from 'pixelmatch';
-import { pruneUiRuns, screenshotsEnabled } from './ui-retention.mjs';
+import { representedTopologyRoots } from './topology.mjs';
+import { requireMainCheckout } from '../coding-lane.mjs';
+import { pruneUiRuns } from './ui-retention.mjs';
 import { selectScenarios, caseKey, reusableCases, uiFingerprint } from './ui-plan.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const base = path.resolve(process.argv.find(arg => arg.startsWith('--out='))?.slice('--out='.length) ?? path.join(root, 'output/acceptance/ui'));
-const screenshots = screenshotsEnabled(process.argv);
-const scenarioFilter = process.argv.find(arg => arg.startsWith('--scenario='))?.slice('--scenario='.length)
-  ?? (process.argv.includes('--task-dock') ? 'task-dock-layout' : undefined);
-const all = process.argv.includes('--all');
+const defaultOutput = 'output/acceptance/ui';
+const options = {
+  help: { type: 'boolean', short: 'h', description: 'Show this help and exit' },
+  'lane-fixtures': { type: 'boolean', description: 'Allow an assigned lane to run fixtures on a non-default port' },
+  port: { type: 'string', valueName: 'port', default: '5187', description: 'Set the fixture server port' },
+  scenario: { type: 'string', valueName: 'pattern[,pattern...]', fallback: 'smoke suite', description: 'Select scenarios by name or prefix followed by *' },
+  all: { type: 'boolean', description: 'Run all scenarios' },
+  'task-dock': { type: 'boolean', description: 'Select task-dock-layout when --scenario is omitted' },
+  theme: { type: 'string', valueName: 'light|dark|both', fallback: 'fixture theme, or both with screenshots or when required', description: 'Select themes' },
+  screenshots: { type: 'boolean', default: false, description: 'Capture and compare screenshots' },
+  'no-screenshots': { type: 'boolean', description: 'Disable screenshots even with --screenshots' },
+  out: { type: 'string', valueName: 'directory', fallback: `${defaultOutput} under the checkout`, description: 'Set the output directory' },
+  fresh: { type: 'boolean', description: 'Ignore cached passes' },
+  'keep-going': { type: 'boolean', description: 'Collect failures across all selected cases' },
+  'setup-only': { type: 'boolean', description: 'Limit selected scenarios to setup fixtures' },
+  webkit: { type: 'boolean', description: 'Use WebKit instead of Chromium' },
+};
+const usage = [
+  'Usage: npm run accept:ui -- [options]',
+  '',
+  ...Object.entries(options).map(([name, option]) => {
+    const flag = `${option.short ? `-${option.short}, ` : ''}--${name}${option.valueName ? `=<${option.valueName}>` : ''}`;
+    const defaultValue = option.default ?? option.fallback ?? false;
+    return `  ${flag.padEnd(34)}${option.description} (default: ${defaultValue})`;
+  }),
+].join('\n');
+let flags;
+try {
+  ({ values: flags } = parseArgs({ options }));
+} catch (error) {
+  console.error(`${error.message}\n\n${usage}`);
+  process.exit(1);
+}
+if (flags.help) {
+  console.log(usage);
+  process.exit(0);
+}
+if (!flags['lane-fixtures']) requireMainCheckout();
+
+const base = path.resolve(flags.out ?? path.join(root, defaultOutput));
+const screenshots = flags.screenshots && !flags['no-screenshots'];
+const scenarioFilter = flags.scenario ?? (flags['task-dock'] ? 'task-dock-layout' : undefined);
+const all = flags.all;
 const smoke = !all && !scenarioFilter;
-const fresh = process.argv.includes('--fresh');
-const keepGoing = process.argv.includes('--keep-going');
-const requestedTheme = process.argv.find(arg => arg.startsWith('--theme='))?.slice('--theme='.length);
+const fresh = flags.fresh;
+const keepGoing = flags['keep-going'];
+const requestedTheme = flags.theme;
 if (requestedTheme && !['light', 'dark', 'both'].includes(requestedTheme)) throw new Error('--theme must be light, dark or both');
-const port = Number(process.argv.find(arg => arg.startsWith('--port='))?.slice('--port='.length) ?? 5187);
-const setupOnly = process.argv.includes('--setup-only');
-const engine = process.argv.includes('--webkit') ? 'webkit' : 'chromium';
+const port = Number(flags.port);
+const setupOnly = flags['setup-only'];
+const engine = flags.webkit ? 'webkit' : 'chromium';
+const [{ runScenarioChecks, requiresBothThemes }, { chromium, webkit }, { createServer }, { PNG }, { default: pixelmatch }] = await Promise.all([
+  import('./families/index.mjs'), import('playwright'), import('vite'), import('pngjs'), import('pixelmatch'),
+]);
 await mkdir(base, { recursive: true });
 const previous = await pruneUiRuns(base, engine, screenshots);
 const out = path.join(base, `${new Date().toISOString().replaceAll(':', '-')}-${engine}${screenshots ? '' : '-layout'}`);

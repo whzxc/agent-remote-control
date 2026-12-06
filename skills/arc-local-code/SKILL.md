@@ -23,8 +23,6 @@ Dispatch to Claude Code CLI **only** with the user's explicit authorization for 
 3. Read `arc cli control guide <op>` for each operation's live schema and retry contract (do not embed cached model names, quotas, or criteria).
 4. For Codex, check native pool `credits` alongside subscription windows: an exhausted window or `ordinaryUsageAllowed:false` does not rule out credit-backed work when `credits.hasCredits:true` or `credits.unlimited:true` (preserve `credits.balance` verbatim; if an older ARC omits `credits`, check `codex_query` with `method:"account/rateLimits/read"`).
 
-For an assigned ARC lane, run scoped browser fixtures with `npm run accept:ui -- --lane-fixtures --port=<non-default-port> --scenario=<name>` (screenshots are opt-in).
-
 ## 2. Dispatch and Wait
 
 CLI `--stdin` takes the operation's args object directly (not an MCP envelope). On Windows PowerShell, pipe a single-quoted JSON string (`'{"purpose":"task",...}' | arc ...`) or here-string rather than Unix `printf`. Pass `purpose:"task"` explicitly (local dispatch defaults to self-test), and provide a concise `title` (<=120 chars) on `codex_create` / `agent_create`:
