@@ -13,6 +13,10 @@ The live MCP `guide` tool, `arc cli guide`, and [`shared/core/catalog.json`](../
 
 Discover current operation names, parameter schemas, and examples via `guide` or `arc cli guide --list-sections`.
 
+## Dispatch packs
+
+Read pack hashes with `dispatch_policy` and `view:"full"`. Use `dispatch_pack_update` with the current `expectedPackHash`, or `null` to create a pack. Writes allow up to 1,600 prompt and 600 review characters. Stored packs load with up to 4,000 prompt and 800 review characters. The policy query returns one entry in `packWarnings` per pack above the write budget.
+
 ## Waiting
 
 Long-running Agent dispatches use bounded segmented waits (`agent_wait` / `codex_wait`) rather than unbounded blocking calls. Each dispatch returns a persistent ARC `taskId`, upstream `sessionId` (and `turnId` for Antigravity, Pi, and ACP), and structured receipts. Continue waiting or call `agent_read` / `codex_read` until a terminal state is confirmed. See `guide` topic `waiting` and [`shared/core/catalog.json`](../../shared/core/catalog.json) for exact timeout bounds and cursor fields.

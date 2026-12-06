@@ -37,6 +37,10 @@ configuration, and upstream session IDs remain owned by the Agent.
 
 With **Automatically open Codex tasks** enabled, new Codex tasks execute in Codex Desktop. With it disabled, new tasks execute in ARC's background App Server. Existing tasks retain their owner. On Linux, Codex runs in the background. A task receipt confirms dispatch; read or wait for the task to see the outcome.
 
+## Dispatch packs
+
+A dispatch pack adds a prompt and a review checklist to a task. Pack updates allow up to 1,600 prompt and 600 review characters. Stored packs still load with up to 4,000 prompt and 800 review characters. Check `dispatch_policy` for warnings before updating an older pack.
+
 ## Pending requests
 
 The control source handles ARC-side decisions. If you are watching an open task

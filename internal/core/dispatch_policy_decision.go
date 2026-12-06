@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 var dispatchDecisionFields = []string{"model", "effort", "options", "serviceTier", "serviceTiers"}
@@ -453,6 +454,29 @@ func dispatchPacksView(packs map[string]dispatchPack, stats map[string]string, f
 	return compact
 }
 
+func dispatchPackBudgetWarnings(packs map[string]dispatchPack) []string {
+	schema := operation("dispatch_pack_update")["inputSchema"]
+	fields := obj(field(field(field(schema, "properties"), "pack"), "properties"))
+	warnings := []string{}
+	for _, name := range slices.Sorted(maps.Keys(packs)) {
+		pack := packs[name]
+		var over []string
+		for _, item := range []struct{ field, text string }{
+			{"prompt", pack.Prompt},
+			{"review", pack.Review},
+		} {
+			limit := int(uintOr(field(fields[item.field], "maxLength"), 0))
+			if length := utf8.RuneCountInString(item.text); length > limit {
+				over = append(over, fmt.Sprintf("%s %d/%d", item.field, length, limit))
+			}
+		}
+		if len(over) != 0 {
+			warnings = append(warnings, fmt.Sprintf("%s over budget (%s characters). Shorten before updating.", name, strings.Join(over, ", ")))
+		}
+	}
+	return warnings
+}
+
 func dispatchCodexQuota(value any) object {
 	pools := obj(field(value, "rateLimitsByLimitId"))
 	if pools == nil {
@@ -570,6 +594,9 @@ func queryDispatchPolicy(ctx context.Context, r operationRequest) (any, error) {
 	}
 	facts := object{"observedAt": now(), "policyPath": dispatchPolicyPath(), "criteria": text(policy, "criteria"), "agents": rows,
 		"packs": dispatchPacksView(packs, summarizeDispatchPacks(history, window), full), "packAgents": targeted}
+	if warnings := dispatchPackBudgetWarnings(packs); len(warnings) != 0 {
+		facts["packWarnings"] = warnings
+	}
 	return presentDispatchDecision(facts, r.args), nil
 }
 

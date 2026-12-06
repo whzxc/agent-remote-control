@@ -278,6 +278,11 @@ with that hash. Success returns `scope`, `criteriaHash`, `policyPath`, and
 in `dispatch-policy.json.bak`. Defaults, constraints and other scopes are preserved.
 After an uncertain result, read the policy before attempting another replacement.
 
+Use `arc cli control guide dispatch_pack_update` for the pack update schema.
+The write budget is 1,600 prompt and 600 review characters. Stored packs load
+with up to 4,000 prompt and 800 review characters. Check `packWarnings` in
+`dispatch_policy` for older packs that need shortening before an update.
+
 Dispatch defaults to `purpose:"self-test"` and `notify:null`. Explicit stdin
 values override these defaults. Archiving ended self-test threads is optional and
 is not an acceptance completion step. Keep traces for observation or archive them

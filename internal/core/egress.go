@@ -354,7 +354,7 @@ func validationError(op string, schema any, err *jsonschema.ValidationError) obj
 	case *kind.MinLength:
 		message = fmt.Sprintf("Must contain at least %d characters.", k.Want)
 	case *kind.MaxLength:
-		message = fmt.Sprintf("Must contain at most %d characters.", k.Want)
+		message = fmt.Sprintf("Shorten to at most %d characters (current length: %d).", k.Want, k.Got)
 	case *kind.MinItems:
 		message = fmt.Sprintf("Must contain at least %d items.", k.Want)
 	case *kind.MaxItems:
