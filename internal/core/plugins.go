@@ -191,19 +191,35 @@ func isLegacyAntigravityCommand(command string) bool {
 	if command == "" {
 		return false
 	}
-	switch filepath.Base(command) {
-	case "arc", "arc.exe", "agent-remote-control", "agent-remote-control.exe", "agent-remote-control-desktop", "agent-remote-control-desktop.exe":
+	executable := str(cliExecutable())
+	cleanCommand := filepath.Clean(command)
+	if executable != "" && cleanCommand == filepath.Clean(executable) {
 		return true
 	}
-	executable := str(cliExecutable())
-	if executable == "" {
-		return false
-	}
-	if filepath.Clean(command) == filepath.Clean(executable) {
+	if isInstalledARCExecutable(cleanCommand) {
 		return true
 	}
 	resolved, err := filepath.EvalSymlinks(command)
-	return err == nil && filepath.Clean(resolved) == filepath.Clean(executable)
+	if err != nil {
+		return false
+	}
+	resolved = filepath.Clean(resolved)
+	return executable != "" && resolved == filepath.Clean(executable) || isInstalledARCExecutable(resolved)
+}
+
+func isInstalledARCExecutable(command string) bool {
+	command = filepath.ToSlash(command)
+	switch runtime.GOOS {
+	case "darwin":
+		return strings.HasSuffix(command, "/Agent Remote Control.app/Contents/Resources/bin/arc") ||
+			strings.HasSuffix(command, "/Agent Remote Control Dev.app/Contents/Resources/bin/arc")
+	case "windows":
+		command = strings.ToLower(command)
+		return strings.HasSuffix(command, "/agent remote control/bin/arc.exe") ||
+			strings.HasSuffix(command, "/agent remote control/agent-remote-control-desktop.exe")
+	default:
+		return false
+	}
 }
 
 func legacyAntigravityConfig(file string) (object, error) {
