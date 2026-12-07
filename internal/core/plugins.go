@@ -187,6 +187,25 @@ func requireUnmodifiedPlugin(installed bool, manifest pluginManifest, modified [
 	}
 }
 
+func isLegacyAntigravityCommand(command string) bool {
+	if command == "" {
+		return false
+	}
+	switch filepath.Base(command) {
+	case "arc", "arc.exe", "agent-remote-control", "agent-remote-control.exe", "agent-remote-control-desktop", "agent-remote-control-desktop.exe":
+		return true
+	}
+	executable := str(cliExecutable())
+	if executable == "" {
+		return false
+	}
+	if filepath.Clean(command) == filepath.Clean(executable) {
+		return true
+	}
+	resolved, err := filepath.EvalSymlinks(command)
+	return err == nil && filepath.Clean(resolved) == filepath.Clean(executable)
+}
+
 func legacyAntigravityConfig(file string) (object, error) {
 	info, err := os.Lstat(file)
 	if errors.Is(err, os.ErrNotExist) {
@@ -210,7 +229,8 @@ func legacyAntigravityConfig(file string) (object, error) {
 	if !exists {
 		return nil, nil
 	}
-	if text(current, "command") == "" || wire(field(current, "args")) != wire([]any{"cli", "local-mcp", "local-antigravity"}) {
+	if len(obj(current)) != 2 || wire(field(current, "args")) != wire([]any{"cli", "local-mcp", "local-antigravity"}) ||
+		!isLegacyAntigravityCommand(text(current, "command")) {
 		return nil, errors.New("LOCAL_CONFIG_CONFLICT: A custom Antigravity global MCP server already uses this name")
 	}
 	delete(servers, localServerName)

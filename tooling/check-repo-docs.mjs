@@ -69,7 +69,7 @@ const englishOnlyPattern = /^(?:AGENTS\.md|skills\/.*\.md|docs\/reference\/.*\.m
 for (const file of allFiles) {
   if (!englishOnlyPattern.test(file)) continue;
   const text = readFileSync(path.join(root, file), 'utf8');
-  if (/[\u4e00-\u9fff]/.test(text)) {
+  if (/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/.test(text)) {
     failures.push(`${file}: English-only file must not contain CJK characters.`);
   }
 }
