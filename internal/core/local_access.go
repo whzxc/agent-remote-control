@@ -106,6 +106,10 @@ func localAccessStatus(ctx context.Context, s *service) (object, error) {
 	localInstall.Lock()
 	defer localInstall.Unlock()
 	reply := object{}
+	sources, err := listSourceAuthority()
+	if err != nil {
+		return nil, err
+	}
 	clients := localClients()
 	for _, name := range []string{"code", "desktop", "antigravity"} {
 		client := clients[name]
@@ -133,6 +137,9 @@ func localAccessStatus(ctx context.Context, s *service) (object, error) {
 			}
 			reply["antigravityPluginInstalled"], reply["antigravityPluginVersion"] = pluginInstalled, version
 		}
+		if field(ingressSource(sources, client.id), "state") == "revoked" {
+			installed = false
+		}
 		if installed && name == "antigravity" {
 			rows, err := s.management(ctx, "ingress", http.MethodGet, object{})
 			if err != nil {
@@ -141,8 +148,10 @@ func localAccessStatus(ctx context.Context, s *service) (object, error) {
 			installed = false
 			for _, row := range arr(rows) {
 				if field(row, "transport") == "local" && (field(row, "id") == client.id || field(row, "name") == client.id || field(row, "controlSource") == "gemini" && field(row, "name") == "Antigravity") {
-					installed = true
-					break
+					installed = field(ingressSource(sources, field(row, "id")), "state") != "revoked"
+					if installed {
+						break
+					}
 				}
 			}
 		} else if installed {
@@ -242,17 +251,23 @@ func installLocalAccess(ctx context.Context, s *service, target string) (object,
 	if _, err := s.management(ctx, route+"/start", http.MethodPost, object{}); err != nil {
 		return nil, err
 	}
-	if target == "antigravity" {
-		result, err := s.management(ctx, "source", http.MethodGet, object{})
-		if err != nil {
-			return nil, err
-		}
-		for _, source := range arr(field(result, "sources")) {
-			if field(source, "ingressId") == client.id && (field(source, "product") != "gemini" || field(source, "label") != "Antigravity") {
-				if _, err := s.management(ctx, "source/"+text(source, "id"), http.MethodPut, object{"product": "gemini", "label": "Antigravity"}); err != nil {
-					return nil, err
-				}
+	source, err := authorizeLocalControlSource(input, client.name)
+	if err != nil {
+		return nil, err
+	}
+	if target == "antigravity" && (source["product"] != client.product || source["label"] != client.name) {
+		if _, err := changeSources(false, func(rows *[]any) (object, error) {
+			row, err := sourceFromRows(*rows, text(source, "id"))
+			if err != nil || row["state"] == "revoked" {
+				return nil, err
 			}
+			row["product"], row["platform"] = client.product, sourcePreset(client.product)["platform"]
+			if !activeSourceLabelUsed(*rows, client.name, row["id"]) {
+				row["label"] = client.name
+			}
+			return nil, nil
+		}); err != nil {
+			return nil, err
 		}
 	}
 	reply["installed"], reply["ingressId"] = true, client.id

@@ -100,15 +100,49 @@ func moveSourceConnection(source object, ingress, credential any) {
 	}
 }
 
+func ingressSource(rows []any, ingress any) object {
+	var revoked object
+	for _, value := range rows {
+		row := obj(value)
+		if row["ingressId"] != ingress || field(row["credential"], "type") == "oauth-grant" {
+			continue
+		}
+		if row["state"] != "revoked" {
+			return row
+		}
+		if revoked == nil {
+			revoked = row
+		}
+	}
+	return revoked
+}
+
+func activeSourceLabelUsed(rows []any, label string, exceptID any) bool {
+	return slices.ContainsFunc(rows, func(row any) bool {
+		return field(row, "state") != "revoked" && field(row, "id") != exceptID && field(row, "label") == label
+	})
+}
+
+func authorizeLocalControlSource(entry object, label string) (object, error) {
+	return changeSources(false, func(rows *[]any) (object, error) {
+		if row := ingressSource(*rows, entry["id"]); row != nil && row["state"] != "revoked" {
+			return clone(row), nil
+		}
+		row := newControlSource(*rows, entry, object{"type": "local"}, text(entry, "controlSource"), nil)
+		if !activeSourceLabelUsed(*rows, label, row["id"]) {
+			row["label"] = label
+		}
+		*rows = append(*rows, row)
+		return clone(row), nil
+	})
+}
+
 func ensureIngressSource(entry object, observed bool) (object, error) {
 	repaired := false
 	source, err := changeSources(false, func(rows *[]any) (object, error) {
-		for _, value := range *rows {
-			row := obj(value)
-			if row["ingressId"] == entry["id"] && field(row["credential"], "type") != "oauth-grant" {
-				repaired = repairBuiltinSource(row, text(entry, "transport"))
-				return clone(row), nil
-			}
+		if row := ingressSource(*rows, entry["id"]); row != nil {
+			repaired = repairBuiltinSource(row, text(entry, "transport"))
+			return clone(row), nil
 		}
 		for _, value := range *rows {
 			row := obj(value)

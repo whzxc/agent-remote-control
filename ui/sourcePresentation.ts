@@ -35,6 +35,11 @@ export function localTargetForMethod(method: string): LocalTarget | undefined {
   return (Object.keys(localClients) as LocalTarget[]).find(target => method === `local-${target}`);
 }
 
+export function localSourceRevokedOnly(sources: ControlSource[], ingressId: string) {
+  const hasActiveSource = sources.some(s => s.ingressId === ingressId && s.state !== "revoked");
+  return !hasActiveSource && sources.some(s => s.ingressId === ingressId && s.state === "revoked");
+}
+
 export function connectionDisabledReason(ingress: Ingress, product: string, sources: ControlSource[], localTarget?: LocalTarget) {
   if (localTarget && ingress.id !== localClients[localTarget].ingressId) return t("setup.localOnly");
   if (!localTarget && ingress.transport === "local") return t("setup.localOnly");
@@ -42,7 +47,8 @@ export function connectionDisabledReason(ingress: Ingress, product: string, sour
   const auth = controlSource(product)?.supportedAuth;
   if (ingress.transport !== "local" && auth && !auth.includes(ingress.auth)) return t("setup.authUnsupported", { auth: ingress.auth });
   if (ingress.auth !== "oauth" && sources.some(s => s.retiredIngressIds?.includes(ingress.id))) return t("switch.retiredConnection");
-  if (ingress.auth !== "oauth" && sources.some(s => s.ingressId === ingress.id && (s.state === "revoked" || s.connectedAt !== null || s.lastSeenAt !== null))) return t("setup.connectionOccupied");
+  const local = localTarget && ingress.transport === "local";
+  if (ingress.auth !== "oauth" && sources.some(s => s.ingressId === ingress.id && (s.state === "revoked" ? !local : s.connectedAt !== null || s.lastSeenAt !== null))) return t("setup.connectionOccupied");
   return "";
 }
 

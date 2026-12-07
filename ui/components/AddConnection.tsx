@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { api } from "../api";
 import { controlSource } from "../controlSources";
 import { t } from "../i18n";
-import { connectionKind, isPendingSource, localClients, localTargetForMethod } from "../sourcePresentation";
+import { connectionKind, isPendingSource, localClients, localSourceRevokedOnly, localTargetForMethod } from "../sourcePresentation";
 import { connector, refreshConnector } from "../state/connector";
 import {
   connectionSwitch,
@@ -85,13 +85,7 @@ export default function AddConnection({
   const target = localTargetForMethod(method);
   const available = target && local?.[`${target}Available`];
   const created = status?.ingresses.find((item) => item.id === createdId);
-  const revoked =
-    !!target &&
-    sources.some(
-      (source) =>
-        source.ingressId === localClients[target].ingressId &&
-        source.state === "revoked",
-    );
+  const revoked = !!target && localSourceRevokedOnly(sources, localClients[target].ingressId);
 
   const {
     progress,
@@ -356,7 +350,7 @@ export default function AddConnection({
               variant="primary"
               busy={busy || configBusy}
               disabled={
-                !!reason(method) || (!!target && (!available || revoked))
+                !!reason(method) || (!!target && !available)
               }
             >
               {t(
@@ -514,7 +508,7 @@ export default function AddConnection({
                         : undefined
                     }
                     revokedWarning={
-                      revoked ? t("source.revokedConnection") : undefined
+                      revoked ? t("connect.localRevokedReauthorize", { name: methodName }) : undefined
                     }
                   />
                 )}

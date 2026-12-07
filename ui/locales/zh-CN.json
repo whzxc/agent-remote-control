@@ -951,7 +951,7 @@
   "source.platform.custom": "其他",
   "source.platform.local": "本地",
   "source.bearerHeader": "Authorization 请求头",
-  "source.revokedConnection": "此连接的来源已撤销，请选择其他连接或新建连接。",
+  "connect.localRevokedReauthorize": "{name} 之前的本地来源已撤销。继续将创建新的本地授权。",
   "hosting.feature": "中继托管",
   "hosting.featureDescription": "在设置胶囊中显示中继托管入口。关闭后，已托管的中继继续运行。",
   "hosting.title": "托管的中继",

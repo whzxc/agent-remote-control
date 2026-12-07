@@ -255,7 +255,7 @@ export default function App() {
       {flow && <Onboarding returnFocus={page === "accounts" ? "[data-platform-add]" : undefined} />}
       {newConnection && <AddConnection options={newConnection} onClose={() => connectionSetup.set(undefined)} onAdded={id => {
         if (newConnection.forSwitch) connectionSwitch.set(old => old && { ...old, ingressId: id });
-        if (newConnection.forSource) onboarding.set(old => old?.step === "connection" ? { ...old, step: "address", ingressId: id, baseline: (connector.get().status?.ingresses.find(i => i.id === id)?.oauth?.pending ?? []).map(p => p.id) } : old);
+        if (newConnection.forSource) onboarding.set(old => old && (old.step === "connection" || (old.step === "product" && old.fixedConnection && old.ingressId === id)) ? { ...old, step: "address", ingressId: id, baseline: (connector.get().status?.ingresses.find(i => i.id === id)?.oauth?.pending ?? []).map(p => p.id) } : old);
         if (!newConnection.forSource && !newConnection.forSwitch) navigation.set(old => ({ ...old, page: "overview", connectionsOpen: true, remoteConnectionId: id }));
         connectionSetup.set(undefined);
       }} />}

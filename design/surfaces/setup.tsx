@@ -12,7 +12,8 @@ export default () =>
       width={step.body === "welcome" ? undefined : 592}
       fixture={step.fixture}
       capture={{
-        selector: step.body === "welcome" ? ".welcome-page" : step.name.startsWith("stacked-")
+        selector: step.body === "welcome" ? ".welcome-page" : step.body === "antigravity-revoked"
+          ? ".layer-dialog:has(.setup-steps)" : step.name.startsWith("stacked-")
           ? ".layer-dialog:has(> .layer-content > .setup-return)" : ".layer-dialog:has(> .layer-content > .setup-steps)",
         viewport: step.body === "own" ? "1280x1000" : "1280x800",
       }}

@@ -14,6 +14,7 @@ import {
   connectionKind,
   isPendingSource,
   localClients,
+  localSourceRevokedOnly,
   localTargetForMethod,
 } from "../sourcePresentation";
 import { connector, refreshConnector } from "../state/connector";
@@ -179,6 +180,11 @@ export default function AddControlSource({
         .get()
         .status?.ingresses.find((item) => item.id === id);
       if (!entry) return;
+      if (localTarget && id === localClients[localTarget].ingressId &&
+          localSourceRevokedOnly(sources, id)) {
+        newConnection(`local-${localTarget}`);
+        return;
+      }
       if (entry.auth !== "oauth") {
         const source = sources.find(
           (item) => item.ingressId === id && item.state !== "revoked",

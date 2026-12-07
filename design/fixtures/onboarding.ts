@@ -10,6 +10,7 @@ export type OnboardingStep = {
   action?: string;
   busy?: boolean;
   body: string;
+  locale?: "en" | "zh-CN";
 };
 
 export const maskedAddress = "teatnsestonon.ssthssr.oshranr";
@@ -29,6 +30,17 @@ export const methods = [
 const sourceLabels = ["平台 · Claude", "连接 · My relay", "配置", "批准"];
 const connectionLabels = ["方式 · 创建我的中继", "配置", "就绪"];
 export const onboardingFrames: OnboardingStep[] = [
+  {
+    name: "connection-antigravity-revoked",
+    fixture: "p3-connection-antigravity-revoked@light",
+    title: "Add connection",
+    labels: ["Method · Antigravity", "Configure", "Ready"],
+    active: 1,
+    back: "Back",
+    action: "Continue",
+    body: "antigravity-revoked",
+    locale: "en",
+  },
   { name: "welcome", fixture: "p3-welcome@light", body: "welcome" },
   {
     name: "source-product",

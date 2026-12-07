@@ -104,10 +104,15 @@ export function ConnectionOnboarding({ step }: { step: OnboardingStep }) {
   const [readyStatus, readyCount] = connectionCopy.online.split(" · ");
 
   return (
-    <LocaleProvider locale="zh-CN">
+    <LocaleProvider locale={step.locale ?? "zh-CN"}>
       <PrivacyProvider hidden>
         {step.body === "local" ? (
           <ConnectionLocalStepView description={connectionCopy.localInstall} />
+        ) : step.body === "antigravity-revoked" ? (
+          <ConnectionLocalStepView
+            description="Install the ARC plugin and start the local connection for Antigravity."
+            revokedWarning="A previous local source for Antigravity was revoked. Continuing will create a new local authorization."
+          />
         ) : step.body === "method" ? (
           <ConnectionMethodStepView
             label={connectionCopy.method}

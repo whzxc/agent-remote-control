@@ -951,7 +951,7 @@
   "source.platform.custom": "Other",
   "source.platform.local": "Local",
   "source.bearerHeader": "Authorization header",
-  "source.revokedConnection": "This connection’s source was revoked. Choose another connection or create a new one.",
+  "connect.localRevokedReauthorize": "A previous local source for {name} was revoked. Continuing will create a new local authorization.",
   "hosting.feature": "Relay hosting",
   "hosting.featureDescription": "Show Relay hosting in the navigation capsule. Existing hosted relays keep running when this is off.",
   "hosting.title": "Hosted relays",

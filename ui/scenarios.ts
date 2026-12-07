@@ -29,7 +29,7 @@ import { openSnapshotPanel, settledViewModel, type PanelRequest } from './accept
 import type { AccountsResult, AgentActivitySnapshot, AgentActivitySession, AgentConversation, AgentInteraction, AgentTimeline, AgentTimelineEntry, DispatchSummary } from './types';
 import type { Snapshot } from './subscriptions/types';
 import { selectAgentPanel } from './state/overviewPanels';
-import type { HubHealth, Status } from './state/types';
+import type { ControlSource, HubHealth, Status } from './state/types';
 import { controlSourcePlatform } from './controlSources';
 import config from '../shared/core/ingress-config.json';
 import { acceptTaskExecution, resetTaskExecutions } from './state/taskExecution';
@@ -106,12 +106,21 @@ function respondToScenario(path: string, method: string, body?: unknown): unknow
     return structuredClone(remote);
   }
   if (path === 'local-access/install' && method === 'POST' &&
-      responses.localAntigravity === 'available' && (body as { target?: string }).target === 'antigravity') {
+      (responses.localAntigravity === 'available' || responses.localAntigravity === 'revoked') && (body as { target?: string }).target === 'antigravity') {
     const status = responses.status as Status;
     const ingressId = 'local-antigravity';
     if (!status.ingresses.some(ingress => ingress.id === ingressId)) {
       status.ingresses.push({ ...status.ingresses[0], id: ingressId, name: 'Antigravity', controlSource: 'gemini',
         transport: 'local', auth: 'none', url: '', sources: [], oauth: { pending: [], grants: [] } });
+    }
+    const ingress = status.ingresses.find(entry => entry.id === ingressId)!;
+    const sources = (responses.source as { sources: ControlSource[] }).sources;
+    if (!sources.some(source => source.ingressId === ingressId && source.state !== 'revoked')) {
+      const source: ControlSource = { id: 'fixture-antigravity-authorized', ingressId, credential: { type: 'local' },
+        product: 'gemini', platform: 'google', label: 'Antigravity', state: 'disconnected',
+        createdAt: "2026-01-01T00:00:00Z", connectedAt: null, lastSeenAt: null };
+      ingress.sources = [...(ingress.sources ?? []), source];
+      sources.push(source);
     }
     (responses['local-access/status'] as { antigravityInstalled: boolean }).antigravityInstalled = true;
     return { ingressId, installed: true };
