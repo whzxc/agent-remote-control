@@ -4,7 +4,7 @@
 
 [English](README.md) | **简体中文**
 
-https://github.com/user-attachments/assets/bc58f15f-4d6e-4a0c-a78f-a7661e1ccf33
+https://github.com/user-attachments/assets/1f1510a0-6e35-4d47-986a-6c86952e4693
 
 *30 秒介绍视频 · 支持声音播放。*
 
