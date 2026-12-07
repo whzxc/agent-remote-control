@@ -3,9 +3,14 @@ package core
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/google/uuid"
+	"github.com/whzxc/agent-remote-control/internal/platform"
 )
 
 func wantsTaskSummary(name string, args object) bool {
@@ -31,10 +36,7 @@ func summarizeTaskResult(name string, args, value object) object {
 			summary["pack"] = pack
 		}
 	}
-	response, hasResponse := value["finalResponse"].(string)
-	if !hasResponse {
-		response, hasResponse = field(value["finalResponse"], "text").(string)
-	}
+	response, hasResponse := taskFinalResponse(value)
 	summary["finalResponse"] = nil
 	if hasResponse {
 		summary["finalResponse"] = runeExcerpt(response, 800)
@@ -92,18 +94,7 @@ func addCodexTaskSummaryEvidence(ctx context.Context, thread string, value objec
 	if files := nativeReviewFiles(items); files != nil {
 		value["files"] = files
 	}
-	state, _ := parseTurnWaitState(text(value, "state"))
-	if current, resume := field(value["finalResponse"], "itemId").(string); state.terminal() || resume {
-		value["finalResponse"] = nil
-		for _, item := range slices.Backward(items) {
-			if field(item, "type") != "agentMessage" || state.terminal() && field(item, "phase") == "commentary" ||
-				!state.terminal() && field(item, "id") != current {
-				continue
-			}
-			value["finalResponse"] = field(item, "text")
-			break
-		}
-	}
+	recoverCodexTaskResponse(value, items)
 	turnID := str(dispatchFirstString(field(turn, "id"), value["turnId"]))
 	if turnID == "" {
 		return addTaskSummaryContinuation(value)
@@ -122,12 +113,34 @@ func addCodexTaskSummaryEvidence(ctx context.Context, thread string, value objec
 	return addTaskSummaryContinuation(value)
 }
 
+func recoverCodexTaskResponse(value object, items []any) {
+	state, _ := parseTurnWaitState(text(value, "state"))
+	if current, resume := field(value["finalResponse"], "itemId").(string); state.terminal() || resume {
+		value["finalResponse"] = nil
+		for _, item := range slices.Backward(items) {
+			if field(item, "type") != "agentMessage" || state.terminal() && field(item, "phase") == "commentary" ||
+				!state.terminal() && field(item, "id") != current {
+				continue
+			}
+			value["finalResponse"] = field(item, "text")
+			break
+		}
+	}
+}
+
 func addAgentTaskSummaryEvidence(value object) error {
 	if value["state"] == nil {
 		if status, known := value["status"].(string); known {
 			value["state"], value["recordedStatus"] = status, status
 		}
 	}
+	if err := recoverAgentTaskResponse(value); err != nil {
+		return err
+	}
+	return addTaskSummaryContinuation(value)
+}
+
+func recoverAgentTaskResponse(value object) error {
 	if tail, hasOutput := value["finalResponse"].(string); value["outputTruncated"] == true && hasOutput {
 		turn := value["turnId"]
 		var output strings.Builder
@@ -155,7 +168,7 @@ func addAgentTaskSummaryEvidence(value object) error {
 		}
 		value["finalResponse"] = output.String()
 	}
-	return addTaskSummaryContinuation(value)
+	return nil
 }
 
 func addTaskSummaryContinuation(value object) error {
@@ -167,4 +180,45 @@ func addTaskSummaryContinuation(value object) error {
 		value["finalResponseNext"] = next
 	}
 	return nil
+}
+
+func taskFinalResponse(value object) (string, bool) {
+	if response, ok := value["finalResponse"].(string); ok {
+		return response, true
+	}
+	response, ok := field(value["finalResponse"], "text").(string)
+	return response, ok
+}
+
+type cliFinalResponseKey struct{}
+
+func cliExportsFinalResponse(ctx context.Context) bool {
+	return ctx.Value(cliFinalResponseKey{}) == true
+}
+
+func writeCLIResponse(destination, output string) error {
+	if uuid.Validate(output) != nil {
+		return errors.New("FINAL_RESPONSE_UNAVAILABLE: The operation returned no final response to export")
+	}
+	data, err := os.ReadFile(filepath.Join(root(), "outputs", output+".txt"))
+	if err != nil {
+		return err
+	}
+	if !utf8.Valid(data) {
+		return errors.New("FINAL_RESPONSE_UNAVAILABLE: The final response is not valid UTF-8")
+	}
+	parent := filepath.Dir(destination)
+	if err := os.MkdirAll(parent, 0o700); err != nil {
+		return err
+	}
+	file, err := os.CreateTemp(parent, ".arc-response-")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(file.Name())
+	_, err = file.Write(data)
+	if err := errors.Join(err, file.Close()); err != nil {
+		return err
+	}
+	return platform.ReplaceFile(file.Name(), destination)
 }

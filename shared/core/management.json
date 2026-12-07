@@ -2729,7 +2729,7 @@
       "method": "GET",
       "route": "local-access/status",
       "localOnly": true,
-      "description": "Read local Claude and Antigravity client availability and matching configuration.",
+      "description": "Read local Claude and Antigravity client availability and matching configuration, including antigravityPluginInstalled and antigravityPluginVersion.",
       "inputSchema": {
         "type": "object",
         "properties": {},
@@ -2741,7 +2741,7 @@
       "method": "POST",
       "route": "local-access/install",
       "localOnly": true,
-      "description": "Add a local control source using Claude Code CLI, Claude Desktop, or Antigravity configuration. Antigravity updates the ARC server entry and preserves other keys.",
+      "description": "Add a local control source using Claude Code CLI, Claude Desktop, or the bundled Antigravity plugin. Antigravity returns pluginPath, pluginVersion, and migratedLegacyMcp and preserves unrelated settings.",
       "inputSchema": {
         "type": "object",
         "required": [

@@ -34,7 +34,8 @@ export const connectionCopy = {
   "extraMethods": [
     "OpenAI Secure Tunnel",
     "Claude Code",
-    "Claude 桌面版"
+    "Claude 桌面版",
+    "Antigravity"
   ],
   "relaySteps": [
     "登录 Cloudflare",

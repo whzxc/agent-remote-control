@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -231,6 +232,50 @@ func validateCLIObservationRead(options cliObservationOptions, input object) err
 	return nil
 }
 
+func cliTransientWaitFailure(reason string) (transient, transport bool) {
+	for _, code := range []string{"native-read-timeout", "DESKTOP_SNAPSHOT_TIMEOUT", "native-progress-read-timeout", "DESKTOP_REQUEST_TIMEOUT", "RPC_TIMEOUT"} {
+		if reason == code || strings.HasPrefix(reason, code+":") {
+			return true, false
+		}
+	}
+	reason = strings.ToLower(reason)
+	transport = reason == "eof" || strings.HasSuffix(reason, ": eof") ||
+		strings.HasSuffix(reason, "unexpected eof") || strings.Contains(reason, "connection reset")
+	return transport, transport
+}
+
+func retryCLITaskWait(ctx context.Context, result any, err error) bool {
+	var reason string
+	switch {
+	case err != nil:
+		reason = err.Error()
+	case field(result, "conditionMet") == true:
+		return false
+	case field(result, "state") == "unconfirmed":
+		reason = text(result, "reason")
+	case field(result, "state") == nil && outcomeError(obj(result)) != nil:
+		reason = text(result, "reason")
+	default:
+		return false
+	}
+	transient, transport := cliTransientWaitFailure(reason)
+	if !transient && err == nil && reason == "" {
+		detail := outcomeError(obj(result))
+		transient, transport = cliTransientWaitFailure(text(detail, "code"))
+		if !transient {
+			transient, transport = cliTransientWaitFailure(text(detail, "message"))
+		}
+	}
+	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, syscall.ECONNRESET) {
+		transient, transport = true, true
+	}
+	if transport {
+		_, _, err := discoverLocal(ctx)
+		return err == nil
+	}
+	return transient
+}
+
 func cliWait(ctx context.Context, args []string, _ object, stdin io.Reader) (any, error) {
 	options, err := parseCLIObservationOptions(args)
 	if err != nil {
@@ -250,7 +295,10 @@ func cliWait(ctx context.Context, args []string, _ object, stdin io.Reader) (any
 	deadline := start.Add(options.timeout)
 	wait, cancel := context.WithDeadline(ctx, deadline)
 	defer cancel()
-	blocking := options.control && slices.Contains([]string{"codex_wait", "agent_wait", "inbox_wait"}, options.op)
+	taskWait := options.control && (options.op == "codex_wait" || options.op == "agent_wait")
+	blocking := taskWait || options.control && options.op == "inbox_wait"
+	backoff := time.Second
+	followed := map[string]bool{text(input, "turnId"): true}
 	var last any
 	for wait.Err() == nil {
 		remaining := min(30000, max(1, time.Until(deadline).Milliseconds()-50))
@@ -277,10 +325,31 @@ func cliWait(ctx context.Context, args []string, _ object, stdin io.Reader) (any
 		if wait.Err() != nil {
 			break
 		}
+		if err == nil {
+			last = value
+			if taskWait {
+				successor := str(dispatchFirstString(field(value, "successorTurnId"), field(field(value, "retry"), "successorTurnId")))
+				if successor != "" && successor != field(value, "turnId") && !followed[successor] {
+					followed[text(value, "turnId")] = true
+					followed[successor] = true
+					input["turnId"] = successor
+					backoff = time.Second
+					continue
+				}
+			}
+		}
+		if taskWait && retryCLITaskWait(wait, value, err) {
+			select {
+			case <-time.After(min(backoff, time.Until(deadline))):
+			case <-wait.Done():
+			}
+			backoff = min(5*time.Second, backoff*2)
+			continue
+		}
 		if err != nil {
 			return nil, err
 		}
-		last = value
+		backoff = time.Second
 		if options.control {
 			if row := obj(last); row != nil {
 				if err := validateCLIControlWaitPointers(options.conditions, row); err != nil {

@@ -35,6 +35,13 @@ export const localProductRows: {
     "description": "仅本机客户端可用"
   },
   {
+    "value": "antigravity",
+    "label": "Antigravity",
+    "brand": "antigravity",
+    "disabled": true,
+    "description": "仅本机客户端可用"
+  },
+  {
     "value": "other",
     "label": "其他 MCP 客户端",
     "icon": "plug"

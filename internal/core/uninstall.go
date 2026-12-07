@@ -298,6 +298,14 @@ func runUninstall(ctx context.Context, purge bool) (object, error) {
 		}
 		paths = append(paths, filepath.Join(cache, "agent-remote-control"), filepath.Join(uninstallConfigDir(home), "agent-remote-control"))
 	}
+	config := filepath.Join(home, ".gemini", "config")
+	if checkPluginParents(config) == nil {
+		plugin := antigravityPluginPath(config)
+		installed, manifest, modified, err := inspectPlugin(plugin)
+		if installed && requireUnmodifiedPlugin(installed, manifest, modified, err) == nil {
+			paths = append(paths, plugin)
+		}
+	}
 	paths = append(paths, root())
 	if app != "" {
 		paths = append(paths, app)

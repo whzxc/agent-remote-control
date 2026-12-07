@@ -132,7 +132,12 @@ curl --proto '=https' --proto-redir '=https' -fsSL "$url/SHA256SUMS.txt" -o "$st
 awk -v asset="$asset" '$2 == asset {print}' "$stage/SHA256SUMS.txt" > "$stage/checksum"
 [ "$(wc -l < "$stage/checksum" | tr -d ' ')" = 1 ] || { echo 'Missing or duplicate checksum' >&2; exit 1; }
 (cd "$stage" && sha256sum -c checksum)
-tar -xzf "$stage/$asset" -C "$stage" arc skills/arc-setup
+tar -xzf "$stage/$asset" -C "$stage"
+if [ -d "$stage/plugins/antigravity/agent-remote-control" ]; then
+  mkdir -p "$destination/plugins/antigravity"
+  rm -rf "$destination/plugins/antigravity/agent-remote-control"
+  cp -R "$stage/plugins/antigravity/agent-remote-control" "$destination/plugins/antigravity/agent-remote-control"
+fi
 [ "$("$stage/arc" --version)" = "${version#v}" ] || { echo 'Version mismatch' >&2; exit 1; }
 mkdir -p "$destination/skills"
 rm -rf "$destination/skills/arc-setup"

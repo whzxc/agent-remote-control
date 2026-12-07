@@ -24,10 +24,8 @@ func waitInitialResult(args object) object {
 }
 
 func waitResponseText(value object) string {
-	if response, ok := value["finalResponse"].(string); ok {
-		return response
-	}
-	return text(value["finalResponse"], "text")
+	response, _ := taskFinalResponse(value)
+	return response
 }
 
 func waitTextHash(value object) string {

@@ -3,7 +3,7 @@ export const welcomeOptions = [
   {
     icon: "monitor",
     title: "在这台电脑上",
-    description: "Claude Code · Claude 桌面版",
+    description: "Claude Code · Claude 桌面版 · Antigravity",
     meta: "约 1 分钟 · 无需配置网络",
   },
   {

@@ -163,7 +163,7 @@ try {
       resolve();
     });
   });
-  for (const relative of ['cmd', 'internal', 'shared', 'skills']) {
+  for (const relative of ['cmd', 'internal', 'shared', 'skills', 'plugins']) {
     watchers.push(watch(path.join(root, relative), { recursive: true }, (_, file) => {
       if (!file || !file.toString().includes('browser_dist')) schedule();
     }));

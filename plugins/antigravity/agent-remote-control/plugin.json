@@ -1,0 +1,11 @@
+{
+  "name": "agent-remote-control",
+  "displayName": "Agent Remote Control",
+  "description": "Dispatch and review local coding work through ARC.",
+  "logo": "assets/logo.svg",
+  "version": "0.0.0",
+  "suggestedPrompts": [
+    "/arc Implement this change in the assigned repository lane.",
+    "/arc Verify this change independently and report the evidence."
+  ]
+}

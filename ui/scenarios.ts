@@ -39,7 +39,7 @@ import { taskPanelSnapshot } from './state/taskPanel';
 
 type TimelineRow = Pick<AgentTimelineEntry, 'type' | 'status'> & Partial<AgentTimelineEntry>;
 
-type Fixture = { coldTaskPreviews?: boolean; homepage?: { mode: 'topology' | 'tasks'; check?: string; remoteTaskCount?: number };  deviceLink?: DeviceFixture; expandedSources?: string[]; claudeQuota?: boolean; sourceProducts?: string[]; dispatchModels?: CatalogModel[]; agentInventory?: Agent[]; agentDiscoveryError?: string; platformAgent?: string; mcpHub?: McpFixture; coordination?: CoordinationFixture; ingressStates?: string[]; hubCore?: HubHealth["core"]; hubRemoteFailure?: boolean; hubRemoteCheckFailed?: boolean; statusUnavailable?: boolean; relayHosting?: boolean; topologyTuning?: boolean; settingsExperimental?: boolean; bothThemes?: boolean; historyRows?: number; historyDelayMs?: number; slowDock?: 'accounts' | 'dispatches'; metadataOnlyHistory?: boolean; maxVisibleAgents?: number; topologyAccounts?: boolean | 'dense' | 'device-portrait'; reviewUnavailable?: boolean; dispatchHistory?: boolean; update?: Partial<UpdateView>; updatePanel?: boolean; panelHistory?: boolean; quota?: boolean | 'session-week-month' | 'single-ring-pace' | 'antigravity'; quotaDisplay?: 'remaining' | 'used'; resetDisplay?: 'countdown' | 'time' } & { timeline?: 'multi-turn'; previousTurnOutcomes?: ('failed' | 'cancelled' | null)[]; detailTask?: number; bubbles?: { density?: 'compact' | 'standard' | 'detailed'; width?: 'narrow' | 'medium' | 'wide'; autoCompact?: boolean }; theme: 'light' | 'dark'; language: 'en' | 'zh-CN'; agents: string[]; tasks: { originController?: boolean; originSource?: boolean; agent: string; spec?: Pick<DispatchSummary, 'model' | 'effort' | 'serviceTier'>; parent?: number; relationKind?: AgentActivitySession["relationKind"]; direct?: boolean; assignment?: string; previewFailure?: boolean; previewDelayMs?: number; unconfirmed?: boolean; phase: AgentActivitySession['phase']; title: string; headline: string; approval?: boolean; question?: boolean; interaction?: AgentInteraction; completed?: boolean; historyDate?: string; projectName?: string; turnCount?: number; outcome?: 'failed' | 'cancelled'; finalAnswer?: AgentTimelineEntry['text']; entries?: TimelineRow[]; elapsedSeconds?: number; ownership?: AgentTimeline['ownership']; requestRouting?: RequestRouting['state'] }[]; panel?: PanelRequest; remoteLink?: { url?: string; empty?: boolean; pending?: boolean; connected?: boolean; joined?: boolean; local?: boolean }; remoteSourceId?: string; sourceSetup?: SourceSetup; connectionSetup?: ConnectionSetup; page?: Page; connectionsOpen?: boolean; remoteConnectionId?: string; relayProgress?: RelayProgress };
+type Fixture = { coldTaskPreviews?: boolean; homepage?: { mode: 'topology' | 'tasks'; check?: string; remoteTaskCount?: number };  deviceLink?: DeviceFixture; expandedSources?: string[]; claudeQuota?: boolean; sourceProducts?: string[]; dispatchModels?: CatalogModel[]; agentInventory?: Agent[]; agentDiscoveryError?: string; platformAgent?: string; mcpHub?: McpFixture; coordination?: CoordinationFixture; ingressStates?: string[]; hubCore?: HubHealth["core"]; hubRemoteFailure?: boolean; hubRemoteCheckFailed?: boolean; statusUnavailable?: boolean; relayHosting?: boolean; topologyTuning?: boolean; settingsExperimental?: boolean; bothThemes?: boolean; historyRows?: number; historyDelayMs?: number; slowDock?: 'accounts' | 'dispatches'; metadataOnlyHistory?: boolean; maxVisibleAgents?: number; topologyAccounts?: boolean | 'dense' | 'device-portrait'; reviewUnavailable?: boolean; dispatchHistory?: boolean; update?: Partial<UpdateView>; updatePanel?: boolean; panelHistory?: boolean; quota?: boolean | 'session-week-month' | 'single-ring-pace' | 'antigravity'; quotaDisplay?: 'remaining' | 'used'; resetDisplay?: 'countdown' | 'time' } & { timeline?: 'multi-turn'; previousTurnOutcomes?: ('failed' | 'cancelled' | null)[]; detailTask?: number; bubbles?: { density?: 'compact' | 'standard' | 'detailed'; width?: 'narrow' | 'medium' | 'wide'; autoCompact?: boolean }; theme: 'light' | 'dark'; language: 'en' | 'zh-CN'; agents: string[]; tasks: { originController?: boolean; originSource?: boolean; agent: string; spec?: Pick<DispatchSummary, 'model' | 'effort' | 'serviceTier'>; parent?: number; relationKind?: AgentActivitySession["relationKind"]; direct?: boolean; assignment?: string; previewFailure?: boolean; previewDelayMs?: number; unconfirmed?: boolean; phase: AgentActivitySession['phase']; title: string; headline: string; approval?: boolean; question?: boolean; interaction?: AgentInteraction; completed?: boolean; historyDate?: string; projectName?: string; turnCount?: number; outcome?: 'failed' | 'cancelled'; finalAnswer?: AgentTimelineEntry['text']; entries?: TimelineRow[]; elapsedSeconds?: number; ownership?: AgentTimeline['ownership']; requestRouting?: RequestRouting['state'] }[]; panel?: PanelRequest; localAntigravity?: 'available' | 'unavailable' | 'revoked'; remoteLink?: { url?: string; empty?: boolean; pending?: boolean; connected?: boolean; joined?: boolean; local?: boolean }; remoteSourceId?: string; sourceSetup?: SourceSetup; connectionSetup?: ConnectionSetup; page?: Page; connectionsOpen?: boolean; remoteConnectionId?: string; relayProgress?: RelayProgress };
 const fixtures = import.meta.glob('../tooling/acceptance/scenarios/*.json', { import: 'default' });
 let responses: Record<string, unknown> = {};
 let motionOverride: boolean | undefined;
@@ -104,6 +104,17 @@ function respondToScenario(path: string, method: string, body?: unknown): unknow
     remote.running = true;
     remote.error = '';
     return structuredClone(remote);
+  }
+  if (path === 'local-access/install' && method === 'POST' &&
+      responses.localAntigravity === 'available' && (body as { target?: string }).target === 'antigravity') {
+    const status = responses.status as Status;
+    const ingressId = 'local-antigravity';
+    if (!status.ingresses.some(ingress => ingress.id === ingressId)) {
+      status.ingresses.push({ ...status.ingresses[0], id: ingressId, name: 'Antigravity', controlSource: 'gemini',
+        transport: 'local', auth: 'none', url: '', sources: [], oauth: { pending: [], grants: [] } });
+    }
+    (responses['local-access/status'] as { antigravityInstalled: boolean }).antigravityInstalled = true;
+    return { ingressId, installed: true };
   }
   if (path === 'app/env' && method === 'GET') {
     const now = Date.now();
@@ -291,6 +302,12 @@ export async function installScenario(name: string) {
       { ...base, id: 'secure-tunnel', name: 'ChatGPT tunnel', transport: 'openai-tunnel', controlSource: 'chatgpt', auth: 'openai', url: '', sources: [] },
     ];
     if (remote.local) status.ingresses = [{ ...base, id: 'local-claude-code', name: 'Claude Code', sources: [{ ...base.sources![0], id: 'local-source', ingressId: 'local-claude-code', connectedAt: null, lastSeenAt: null }] }];
+  }
+  if (fixture.localAntigravity === 'revoked') {
+    const base = status.ingresses[0];
+    status.ingresses = [{ ...base, id: 'local-antigravity', name: 'Antigravity', controlSource: 'gemini',
+      sources: [{ ...base.sources![0], id: 'fixture-antigravity', ingressId: 'local-antigravity',
+        product: 'gemini', platform: 'google', label: 'Antigravity', state: 'revoked' }] }];
   }
   if (fixture.ingressStates) {
     const base = status.ingresses[0];
@@ -501,7 +518,7 @@ export async function installScenario(name: string) {
   const initialActivity = { ...observed, agents: Object.fromEntries(Object.entries(observed.agents).map(([agent, group]) => [agent, {
     sessions: group.sessions.filter(session => { const task = fixture.tasks[Number(session.id.replace('fixture-task-', ''))]; return !task?.outcome && !task?.unconfirmed; }),
   }])) };
-  responses = { dispatchModels: fixture.dispatchModels, reviewUnavailable: fixture.reviewUnavailable, ...timelines, status, source: { sources }, agents: { agents: inventory }, 'agents/activity': initialActivity, tasks: { records }, permissions: permissionData, subscriptions: subscriptionData, preferences, 'relay/list': { relays: fixture.remoteLink && !fixture.remoteLink.empty && !fixture.remoteLink.local ? [{ id: 'relay-host', ingressId: 'relay-main', name: 'My relay', url: 'https://relay.example.com', owner: !fixture.remoteLink.joined, workerVersion: 'fixture' }] : [], version: 'fixture' }, 'relay/progress': fixture.relayProgress ?? { phase: 'idle' }, 'codex/login': { state: 'authenticated' }, 'local-access/status': { codeAvailable: true, desktopAvailable: true } };
+  responses = { dispatchModels: fixture.dispatchModels, reviewUnavailable: fixture.reviewUnavailable, ...timelines, status, source: { sources }, agents: { agents: inventory }, 'agents/activity': initialActivity, tasks: { records }, permissions: permissionData, subscriptions: subscriptionData, preferences, 'relay/list': { relays: fixture.remoteLink && !fixture.remoteLink.empty && !fixture.remoteLink.local ? [{ id: 'relay-host', ingressId: 'relay-main', name: 'My relay', url: 'https://relay.example.com', owner: !fixture.remoteLink.joined, workerVersion: 'fixture' }] : [], version: 'fixture' }, 'relay/progress': fixture.relayProgress ?? { phase: 'idle' }, 'codex/login': { state: 'authenticated' }, 'local-access/status': { codeAvailable: true, desktopAvailable: true, antigravityAvailable: fixture.localAntigravity !== 'unavailable', antigravityInstalled: false }, localAntigravity: fixture.localAntigravity };
   responses.historyDelayMs = fixture.historyDelayMs;
   responses.slowDock = fixture.slowDock;
   responses.timelineRecent = name === 'timeline-recent';

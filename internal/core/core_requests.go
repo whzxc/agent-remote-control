@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -225,6 +226,13 @@ func callToolInner(ctx context.Context, service *service, source requestSource, 
 	if waitLimit != nil {
 		value["waitLimit"] = waitLimit
 	}
+	cliResponse := source.origin["controlTransport"] == "cli"
+	exportResponse := cliResponse && cliExportsFinalResponse(ctx)
+	var fullResponse string
+	var hasResponse bool
+	if cliResponse {
+		fullResponse, hasResponse = taskFinalResponse(value)
+	}
 	if name == "codex_wait" || name == "agent_wait" {
 		compactNativeWaitResponse(value, args)
 	}
@@ -270,7 +278,22 @@ func callToolInner(ctx context.Context, service *service, source requestSource, 
 	nextControl(value, name, args, push)
 	compactOutcomeError(value)
 	if summary {
+		raw := value
 		value = summarizeTaskResult(name, args, value)
+		if cliResponse {
+			for _, key := range []string{"successorTurnId", "retry"} {
+				if raw[key] != nil {
+					value[key] = raw[key]
+				}
+			}
+			if !exportResponse && value["finalResponseTruncated"] == true {
+				file := filepath.Join(root(), "responses", hash([]byte(wire([]any{value["threadId"], value["taskId"], value["turnId"], hash([]byte(fullResponse))})))+".md")
+				if err := saveBytes(file, []byte(fullResponse)); err != nil {
+					return egressFailure(name, controlFailure(err))
+				}
+				value["finalResponseFile"] = file
+			}
+		}
 	}
 	if !failed && !summary && value["view"] != "digest" && name != "inbox_wait" &&
 		(name != "codex_read" || args["view"] != "review") &&
@@ -288,6 +311,17 @@ func callToolInner(ctx context.Context, service *service, source requestSource, 
 		value = page
 	}
 	response := egressTool(value, failed)
+	if exportResponse && !failed && hasResponse {
+		output := text(field(value["finalResponseNext"], "args"), "outputId")
+		if output == "" {
+			var err error
+			output, err = reserveOutput(fullResponse, ".txt")
+			if err != nil {
+				return egressFailure(name, controlFailure(err))
+			}
+		}
+		response["cliResponseOutputId"] = output
+	}
 	if !failed && len(images) != 0 {
 		response["content"] = append(arr(response["content"]), images...)
 	}
@@ -469,6 +503,9 @@ func init() {
 		}
 		source.origin = maps.Clone(source.origin)
 		source.origin["controlTransport"] = "cli"
+		if body["exportFinalResponse"] == true {
+			ctx = context.WithValue(ctx, cliFinalResponseKey{}, true)
+		}
 		return localControl(ctx, s, source, body), nil
 	})
 }

@@ -2,10 +2,10 @@ import { desktopExecutable, desktopIdentifier, desktopName, desktopScheme, devel
 import { verifyMacosReleaseSignature } from './macos-signing.mjs';
 import { requireXcode } from './macos-icons.mjs';
 import { buildVersion } from './version.mjs';
-import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { toolFingerprint } from './catalog.mjs';
-import { readdir, stat } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 const root = process.argv[2] || `dist/desktop/${buildVersion()}/darwin-arm64/${desktopName}.app`;
 const adhoc = process.argv.includes('--adhoc');
@@ -30,6 +30,20 @@ for (const name of ['arc-setup', 'arc-local-code']) {
     if (actual !== expected) throw new Error(`Packaged skill resource differs from source: ${name}/${file}`);
   }
 }
+async function verifyResourceTree(source, destination) {
+  const entries = await readdir(source, { withFileTypes: true });
+  const packaged = await readdir(destination);
+  if (entries.length !== packaged.length) throw new Error(`Packaged resource inventory differs from source: ${destination}`);
+  for (const entry of entries) {
+    const from = path.join(source, entry.name);
+    const to = path.join(destination, entry.name);
+    if (entry.isDirectory()) await verifyResourceTree(from, to);
+    else if (!(await readFile(from)).equals(await readFile(to))) throw new Error(`Packaged resource differs from source: ${to}`);
+  }
+}
+const plugin = 'plugins/antigravity/agent-remote-control';
+await verifyResourceTree(fileURLToPath(new URL(`../${plugin}`, import.meta.url)),
+  path.join(root, ...(root.endsWith('.app') ? ['Contents', 'Resources'] : []), plugin));
 if (process.platform === 'darwin' && root.endsWith('.app')) {
   requireXcode(process.env);
   const plist = path.join(root, 'Contents/Info.plist');

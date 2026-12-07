@@ -46,7 +46,7 @@ export async function buildLinux({ sourceSha, version, output, env, timer }) {
       await copyFile(path.join(source, 'LICENSE'), path.join(stage, 'LICENSE'));
       await cp(path.join(source, 'licenses'), path.join(stage, 'licenses'), { recursive: true });
       const file = `agent-remote-control-v${version}-linux-${arch}.tar.gz`;
-      await runCommand('tar', ['-czf', path.join(output, file), '-C', stage, 'arc', 'LICENSE', 'skills', 'licenses'],
+      await runCommand('tar', ['-czf', path.join(output, file), '-C', stage, 'arc', 'LICENSE', 'skills', 'plugins', 'licenses'],
         { env: { ...buildOnlyEnv(env), COPYFILE_DISABLE: '1' } });
       const digest = await fileDigest(path.join(output, file));
       const receipt = { version, sourceSha, arch, file, sha256: digest.slice(7), glibcBaseline: '2.28', linkage: 'static' };

@@ -1,0 +1,9 @@
+{
+  "language": "en",
+  "agents": ["codex"],
+  "tasks": [],
+  "localAntigravity": "available",
+  "connectionSetup": {
+    "method": "local-antigravity"
+  }
+}

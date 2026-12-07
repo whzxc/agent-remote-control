@@ -12,6 +12,7 @@ const resources = [
   macos ? "desktop/icons/menubar-18Template@2x.png" : "desktop/icons/tray-logo.png",
   "dist/mygo-input/bin",
   "skills",
+  "plugins",
   "licenses",
 ];
 if (macos) resources.push("dist/mygo-input/icon/Assets.car");

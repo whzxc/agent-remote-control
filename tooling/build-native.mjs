@@ -20,7 +20,9 @@ export async function buildNative({
   await mkdir(directory, { recursive: true });
   const binary = path.join(directory, 'arc' + platform.suffix);
   run('go', ['build', ...coreFlags(env.ARC_BUILD_VERSION, release), ...(bundled ? ['-tags', 'arcbrowser'] : []), '-o', binary, './cmd/arc']);
-  if (!pack) await syncDirectory(path.join(root, 'skills'), path.join(directory, 'skills'));
+  if (!pack) {
+    for (const resource of ['skills', 'plugins']) await syncDirectory(path.join(root, resource), path.join(directory, resource));
+  }
   const helper = path.join(directory, 'arc-screen');
   await rm(helper, { force: true });
   if (pack && platform.os === 'darwin') {

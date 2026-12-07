@@ -243,7 +243,7 @@ read with `{body:{device}}`; it returns the member's controller-scoped activity.
 
 ## Local control and condition waits
 
-`cli control <op> [--stdin]` acts as the built-in `local-cli` control source.
+`cli control <op> [--stdin] [--output-file <path>]` acts as the built-in `local-cli` control source.
 Create/send dispatches capture `caller: {agent, conversationId}` from `CLAUDE_CODE_SESSION_ID` (Claude Code), `CODEX_THREAD_ID` (Codex), or `PI_SESSION_ID` (Pi); missing, unknown or ambiguous identities are omitted.
 The persisted caller appears in `dispatchSummary.caller` for display attribution only and does not affect authorization, source identity, notification binding or task ownership.
 Stdin is the op's **args object**, not the MCP envelope. `requestId` can be
@@ -315,6 +315,8 @@ explicit null; missing pointers match neither equality nor inequality. Repeated
 Flags may appear in any order; repeat only `--until`. Timeout is 1–1800 seconds
 (default 60). Management stdin uses the same shape as `cli call`, including
 `body` where required; control stdin uses the op args directly.
+Task waits retry transient read and transport failures with backoff within the
+original timeout. When ARC reports a successor turn, the wait follows that turn.
 
 Waits accept read-only operations, plus `receipt` with omitted action or
 `action:"read"`. Native `codex_wait`, `agent_wait`, `inbox_wait` and `state.wait`
@@ -569,19 +571,32 @@ model, reasoning effort and execution ownership use existing defaults. It return
 reuses its durable receipt; unconfirmed or failed creation reports an error and
 retains the requestId. Prompts specify ARC_STATE_DIR to keep the same instance.
 
-`cli skill install --target codex|claude-code|antigravity` installs the bundled `arc-setup`
-and `arc-local-code` skills under `~/.codex/skills/`, `~/.claude/skills/`, or
-`~/.gemini/config/skills/`, replacing those skill directories with the current version. This command and playbook reads
-work offline without starting Core. macOS loads Resources/skills/arc-setup;
-Windows loads skills/arc-setup under the installation directory; Linux loads
-skills/arc-setup beside arc. Debug builds fall back to the repository sources.
-These targets install control-source skills. Executable Agent configuration remains
-in Agent management; Pi has no control-source skill target.
+`cli skill install --target codex|claude-code|antigravity` installs the bundled
+`arc-setup` skill under `~/.codex/skills/`, `~/.claude/skills/`, or
+`~/.gemini/config/skills/`. Codex and Claude Code also receive `arc-local-code`.
+The command and playbook reads work offline. macOS loads skills from Resources,
+Windows from the installation directory, and Linux from beside arc. Debug builds
+fall back to the repository sources. Configure executable Agents in Agent management.
 
 Permissions require Full Disk Access and applicable command Full Disk Access.
 Accessibility, screen recording, and notifications are optional. Claude delivery
 records expose `taskState` (raw task state, e.g. `completed`) independently of the
 localized `state` display label and delivery `status`.
+
+Manage the built-in Antigravity plugin with `cli plugin status|install|uninstall --target antigravity`.
+These commands work offline. Status reports the bundled resource availability,
+installation path, managed version, modified paths, and legacy MCP and skill presence.
+Install stamps the current build version and migrates the old ARC global MCP entry
+when its arguments identify `local-antigravity`. A custom MCP entry returns
+`LOCAL_CONFIG_CONFLICT`. An unmanaged plugin returns `PLUGIN_CONFLICT`.
+Edited, missing, or unexpected plugin files return `PLUGIN_MODIFIED` with their
+paths. Uninstall removes an unchanged ARC plugin directory. The legacy
+Antigravity skill and global `config.json` remain in place.
+
+For a working Antigravity control connection, use Desktop's Add control source
+flow or `cli call local-access.install --stdin` with
+`{"body":{"target":"antigravity"}}`. This installs the plugin and starts the
+`local-antigravity` ingress. Restart Antigravity and open a new session.
 
 The local setup agent prepares and sends the loop-test prompt through ARC from
 a Claude Code cloud session or ChatGPT conversation, using the available UI
@@ -748,6 +763,13 @@ Sequences group calls from the same source with gaps of at most five minutes. Wa
 
 
 ## Control result text
+
+For task responses, `cli control <op> --output-file <path> [--stdin]` writes the
+complete UTF-8 final response and returns the absolute `outputFile` path.
+`--output-file` may appear before or after `--stdin`. By default, truncated
+local CLI summaries from `control` and `wait --control` keep their preview and
+`completeEvidence`, and include `finalResponseFile` under the active state
+directory's `responses/` folder.
 
 Control-source tools return the complete result as JSON in one text block with `isError` on the tool envelope. ARC omits `structuredContent`. Read and parse the text block for both successful and failed calls. Non-text content such as images remains alongside it.
 

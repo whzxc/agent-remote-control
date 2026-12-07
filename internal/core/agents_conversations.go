@@ -78,6 +78,10 @@ func readNativeAgentOperation(ctx context.Context, r operationRequest) (any, err
 		if err := addAgentTaskSummaryEvidence(out); err != nil {
 			return nil, err
 		}
+	} else if cliExportsFinalResponse(ctx) {
+		if err := recoverAgentTaskResponse(out); err != nil {
+			return nil, err
+		}
 	}
 	return out, nil
 }

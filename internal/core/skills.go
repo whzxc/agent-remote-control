@@ -101,7 +101,10 @@ func installSkills(target string) (object, error) {
 	if agent == "" {
 		return nil, errors.New("INVALID_ARGUMENT: target must be codex, claude-code or antigravity")
 	}
-	names := []string{"arc-setup", "arc-local-code"}
+	names := []string{"arc-setup"}
+	if target != "antigravity" {
+		names = append(names, "arc-local-code")
+	}
 	paths := make([]string, len(names))
 	for i, name := range names {
 		var err error

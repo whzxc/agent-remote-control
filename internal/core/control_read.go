@@ -39,7 +39,11 @@ func readCodexControl(ctx context.Context, r operationRequest) (any, error) {
 	if _, home, err := codexInputs(); err == nil && probeWriter(home, id)["state"] == "held" {
 		external = s.nativeWriterOwnership(ctx, home, id)["owner"] == "external"
 	}
+	var exportedResponse any
 	project := func(result object) object {
+		if exportedResponse != nil {
+			result["finalResponse"] = exportedResponse
+		}
 		if external {
 			result["readObservation"] = object{"source": "native-app-server", "degraded": true, "staleness": "unknown", "reason": "external-writer-held", "observedAt": now()}
 		}
@@ -85,6 +89,13 @@ func readCodexControl(ctx context.Context, r operationRequest) (any, error) {
 			recordLog("WARN", "Notification conflict: "+err.Error(), nil)
 		}
 		delete(status, "_turnLifecycle")
+	}
+	if cliExportsFinalResponse(ctx) && !summary {
+		turn := find(raw, "id", text(status, "turnId"))
+		if turn != nil {
+			recoverCodexTaskResponse(status, arr(field(turn, "items")))
+			exportedResponse = status["finalResponse"]
+		}
 	}
 	if statusOnly || summary {
 		if summary {

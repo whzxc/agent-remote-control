@@ -65,12 +65,54 @@ for (const file of allFiles) {
   }
 }
 
-const englishOnlyPattern = /^(?:AGENTS\.md|skills\/.*\.md|docs\/reference\/.*\.md|design\/.*\.md)$/;
+const englishOnlyPattern = /^(?:AGENTS\.md|skills\/.*\.md|docs\/reference\/.*\.md|design\/.*\.md|plugins\/antigravity\/.*\.md)$/;
 for (const file of allFiles) {
   if (!englishOnlyPattern.test(file)) continue;
   const text = readFileSync(path.join(root, file), 'utf8');
   if (/[\u4e00-\u9fff]/.test(text)) {
     failures.push(`${file}: English-only file must not contain CJK characters.`);
+  }
+}
+
+const pluginManifest = 'plugins/antigravity/agent-remote-control/plugin.json';
+const pluginPath = path.join(root, pluginManifest);
+try {
+  const plugin = JSON.parse(readFileSync(pluginPath, 'utf8'));
+  const required = { name: 'agent-remote-control', displayName: 'Agent Remote Control', logo: 'assets/logo.svg', version: '0.0.0' };
+  for (const [key, expected] of Object.entries(required)) {
+    if (plugin[key] !== expected) failures.push(`${pluginManifest}: expected ${key} to be ${expected}.`);
+  }
+  if (typeof plugin.description !== 'string' || !plugin.description.trim()) {
+    failures.push(`${pluginManifest}: description is required.`);
+  }
+  if (!statSync(path.join(path.dirname(pluginPath), required.logo), { throwIfNoEntry: false })?.isFile()) {
+    failures.push(`${pluginManifest}: missing ${required.logo}.`);
+  }
+  if (!Array.isArray(plugin.suggestedPrompts) || plugin.suggestedPrompts.length !== 2 ||
+      plugin.suggestedPrompts.some(prompt => typeof prompt !== 'string' || !/^\/arc\s+\S/.test(prompt)) ||
+      new Set(plugin.suggestedPrompts).size !== 2) {
+    failures.push(`${pluginManifest}: suggestedPrompts must contain two distinct /arc prompts.`);
+  }
+} catch (error) {
+  failures.push(`${pluginManifest}: ${error.message}`);
+}
+for (const [name, limit] of [['rules/AGENTS.md', 1500], ['skills/arc/SKILL.md', 3500]]) {
+  const asset = path.join(path.dirname(pluginPath), name);
+  const size = statSync(asset, { throwIfNoEntry: false })?.size;
+  if (!size || size > limit) failures.push(`${asset}: expected 1 to ${limit} bytes.`);
+}
+
+const cliSource = readFileSync(path.join(root, 'internal/core/cli.go'), 'utf8');
+const commandList = cliSource.match(/var cliCommands = \[\]string\{([\s\S]*?)^\}/m)?.[1] ?? '';
+const commands = [...commandList.matchAll(/"([^"]+)"/g)].map(([, command]) => command.split(' '));
+for (const file of allFiles.filter(file => /^(?:skills|plugins\/antigravity)\/.*\.md$/.test(file))) {
+  const content = readFileSync(path.join(root, file), 'utf8');
+  for (const [, command, subcommand] of content.matchAll(/\barc cli ([a-z][a-z0-9-]*)(?: ([a-z][a-z0-9-]*))?/g)) {
+    const matches = commands.filter(parts => parts[0] === command);
+    if (!matches.length || subcommand && !matches.some(([, slot]) =>
+      !slot || /^[<[\-]/.test(slot) || slot === subcommand)) {
+      failures.push(`${file}: unknown ARC CLI command ${command}${subcommand ? ` ${subcommand}` : ''}.`);
+    }
   }
 }
 

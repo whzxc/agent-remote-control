@@ -32,11 +32,14 @@ var cliCommands = []string{
 	"device revoke <deviceId>",
 	"device configure --stdin",
 	"control <op> [--stdin]",
+	"control <op> --output-file <path> [--stdin]",
+	"control <op> --stdin --output-file <path>",
 	"install-shim",
 	"schema <operation>",
 	"call <operation> [--stdin]",
 	"mcp",
 	"local-mcp <id>",
+	"wait --op <operation> [--control] [--stdin] --until <condition> [--timeout <seconds>]",
 	"watch",
 	"logs --stdin",
 	"logs --follow",
@@ -47,6 +50,7 @@ var cliCommands = []string{
 	"app status",
 	"app quit",
 	"app restart",
+	"app snapshot [--out <directory>] [--stdin]",
 	"storage compact",
 	"storage status",
 	"storage archive [--apply]",
@@ -84,6 +88,9 @@ var cliCommands = []string{
 	"setup playbook <id>",
 	"setup reset",
 	"skill install --target <target>",
+	"plugin status --target <target>",
+	"plugin install --target <target>",
+	"plugin uninstall --target <target>",
 	"uninstall [--purge]",
 	"doctor",
 	"logs",
@@ -126,9 +133,10 @@ const cliHelpJSON = `{"version":"0.0.0",
             "usage":"arc cli [--state-dir <absolute-directory>] <command>",
             "targeting":"--state-dir selects only that instance and never falls back to the installed app. Start a side-by-side development instance with npm run dev:isolated.",
             "groups":[
-                {"commands":"control <op> [--stdin]; control guide [op]; wait --op <op> [--control] [--stdin] --until <condition> [--until <condition>] [--timeout <seconds>]","description":"Local-only control dispatch and bounded condition waiting. Read cli schema control and cli schema wait."},
+                {"commands":"control <op> [--stdin] [--output-file <path>]; control guide [op]; wait --op <op> [--control] [--stdin] --until <condition> [--until <condition>] [--timeout <seconds>]","description":"Local-only control dispatch and bounded condition waiting. Read cli schema control and cli schema wait."},
                 {"commands":"app snapshot [--out <directory>] [--stdin]; install-shim","description":"Export the live UI and a macOS WebView PNG; install the macOS CLI symlink."},
                 {"commands":"setup next|apply|wait|playbook|reset; skill install --target codex|claude-code|antigravity","description":"Configure a Codex, Claude or Antigravity control source; follow step and nextAction. Configure executable Agents in Agent management, then use agent_* ops."},
+                {"commands":"plugin status|install|uninstall --target antigravity","description":"Inspect, install, update, or remove the bundled Antigravity plugin."},
                 {"commands":"status; doctor; onboarding; context --stdin","description":"Read current state, diagnostics and onboarding evidence."},
                 {"commands":"source list; source update <id> --stdin; source disconnect <id>; source claim <pending-source-id> --stdin; source switch <sourceId> <ingressId>; source switch <sourceId> --cancel","description":"Manage source identity; claim accepts sourceId=new or an existing source ID; a switch request can only claim its bound source."},
                 {"commands":"ingress list|presets|add|update|remove|start|stop|restart|probe|doctor|verify","description":"Manage and diagnose a selected connection; add/update accept JSON on stdin."},
@@ -174,9 +182,7 @@ func runCLI(ctx context.Context, arguments []string, stdin io.Reader, stdout, st
 	}
 	if len(args) > 1 && args[len(args)-1] == "--help" {
 		commands := []string{}
-		extra := []string{"wait --op <operation> [--control] [--stdin] --until <condition> [--timeout <seconds>]",
-			"app snapshot [--out <directory>] [--stdin]", "control guide [op] [--stdin]"}
-		for _, command := range append(slices.Clone(cliCommands), extra...) {
+		for _, command := range append(slices.Clone(cliCommands), "control guide [op] [--stdin]") {
 			slots := strings.Fields(command)
 			prefix := args[:len(args)-1]
 			if len(prefix) > len(slots) {
@@ -625,7 +631,23 @@ func executeCLI(ctx context.Context, args []string, stdin io.Reader) (any, error
 		if len(args) == 3 && args[1] == "guide" && args[2] != "--stdin" {
 			body["op"] = args[2]
 		}
-		value, err := forwardRequest(ctx, "cli/control", http.MethodPost, cliDispatchRequest(args[1], body))
+		request := cliDispatchRequest(args[1], body)
+		var output string
+		if index := slices.Index(args, "--output-file"); index >= 2 {
+			if args[index+1] == "" {
+				return nil, errors.New("INVALID_ARGUMENT: --output-file requires a path")
+			}
+			if op := operation(args[1]); op != nil && via(op) != "query" {
+				return nil, errors.New("INVALID_ARGUMENT: --output-file requires a read operation")
+			}
+			var err error
+			output, err = filepath.Abs(args[index+1])
+			if err != nil {
+				return nil, err
+			}
+			request["exportFinalResponse"] = true
+		}
+		value, err := forwardRequest(ctx, "cli/control", http.MethodPost, request)
 		if err != nil {
 			return nil, err
 		}
@@ -633,7 +655,17 @@ func executeCLI(ctx context.Context, args []string, stdin io.Reader) (any, error
 		if err != nil {
 			return nil, err
 		}
-		if row := obj(result); row != nil && field(value, "isError") == true && outcomeError(row) == nil {
+		row := obj(result)
+		if output != "" && field(value, "isError") != true {
+			if row == nil {
+				return nil, errors.New("FINAL_RESPONSE_UNAVAILABLE: The operation returned no final response to export")
+			}
+			if err := writeCLIResponse(output, text(value, "cliResponseOutputId")); err != nil {
+				return nil, err
+			}
+			row["outputFile"] = output
+		}
+		if row != nil && field(value, "isError") == true && outcomeError(row) == nil {
 			if detail := obj(row["error"]); detail != nil {
 				op := args[1]
 				if op == "guide" {

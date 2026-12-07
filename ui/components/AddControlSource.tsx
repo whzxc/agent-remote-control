@@ -13,6 +13,8 @@ import {
   connectionDisabledReason,
   connectionKind,
   isPendingSource,
+  localClients,
+  localTargetForMethod,
 } from "../sourcePresentation";
 import { connector, refreshConnector } from "../state/connector";
 import {
@@ -54,6 +56,7 @@ const products = [
   "grok-bot",
   "local-code",
   "local-desktop",
+  "local-antigravity",
   "custom",
 ];
 
@@ -81,15 +84,16 @@ export default function AddControlSource({
     bearerToken: string;
   }>();
 
+  const { localTarget } = flow;
   const product = flow.source ?? "custom";
   const info = controlSource(product);
-  const name = info?.shortName ?? t("connect.other");
+  const name = flow.localTarget ? t(localClients[flow.localTarget].label) : (info?.shortName ?? t("connect.other"));
   const settingsUrl = info?.setup?.url;
   const entries = status?.ingresses ?? [];
   const current = entries.find((item) => item.id === flow.ingressId);
   const visible = entries.filter(
     (item) =>
-      (!flow.localTarget || item.id === `local-claude-${flow.localTarget}`) &&
+      (!flow.localTarget || item.id === localClients[flow.localTarget].ingressId) &&
       (item.transport !== "openai-tunnel" || product === "chatgpt"),
   );
   const existing = visible.filter(
@@ -271,14 +275,13 @@ export default function AddControlSource({
     : (flow.source ?? "");
 
   function chooseProduct(value: string) {
+    const localTarget = localTargetForMethod(value);
     onboarding.set(
       (old) =>
         old && {
           ...old,
-          source: value.startsWith("local-") ? "claude" : value,
-          localTarget: value.startsWith("local-")
-            ? (value.slice(6) as "code" | "desktop")
-            : undefined,
+          source: localTarget ? localClients[localTarget].product : value,
+          localTarget,
           ingressId: old.fixedConnection ? old.ingressId : undefined,
           requestId: undefined,
           sourceId: undefined,
@@ -295,16 +298,12 @@ export default function AddControlSource({
     });
   }
 
-  const productName = (id: string) =>
-    id === "custom"
-      ? t("setup.otherClient")
-      : id === "local-code"
-        ? "Claude Code"
-        : id === "local-desktop"
-          ? t("setup.claudeDesktop")
-          : id === "microsoft-copilot"
-            ? "Copilot"
-            : controlSource(id)!.displayName;
+  function productName(id: string) {
+    const target = localTargetForMethod(id);
+    if (target) return t(localClients[target].label);
+    if (id === "custom") return t("setup.otherClient");
+    return id === "microsoft-copilot" ? "Copilot" : controlSource(id)!.displayName;
+  }
 
   const title = selectedProduct
     ? t("setup.addProduct", { name: productName(selectedProduct) })
@@ -463,14 +462,13 @@ export default function AddControlSource({
                       (group === "local"),
                   )
                   .map((id) => {
-                    const localTarget = id.startsWith("local-")
-                      ? (id.slice(6) as "code" | "desktop")
-                      : undefined;
+                    const localTarget = localTargetForMethod(id);
+                    const client = localTarget && localClients[localTarget];
                     const disabledReason =
                       flow.fixedConnection && current
                         ? connectionDisabledReason(
                             current,
-                            localTarget ? "claude" : id,
+                            client ? client.product : id,
                             sources,
                             localTarget,
                           )
@@ -480,17 +478,7 @@ export default function AddControlSource({
                       label: productName(id),
                       disabled: Boolean(disabledReason),
                       description: disabledReason || undefined,
-                      icon: (
-                        <SourceIcon
-                          platform={
-                            id === "local-code"
-                              ? "claude-code"
-                              : id === "local-desktop"
-                                ? "claude"
-                                : id
-                          }
-                        />
-                      ),
+                      icon: <SourceIcon platform={client ? client.platform : id} />,
                     };
                   }),
               }))}
@@ -549,20 +537,16 @@ export default function AddControlSource({
                 name: productName(selectedProduct || "custom"),
               })}
               emptyActions={
-                flow.localTarget ? (
+                localTarget ? (
                   <Button
                     disabled={readOnlyBrowser}
                     onClick={() =>
-                      newConnection(
-                        flow.localTarget === "code"
-                          ? "local-code"
-                          : "local-desktop",
-                      )
+                      newConnection(`local-${localTarget}`)
                     }
                   >
-                    {t("connection.localSetup", {
-                      name: productName(selectedProduct),
-                    })}
+                    {flow.localTarget === "antigravity"
+                      ? t("connect.installAntigravity")
+                      : t("connection.localSetup", { name: productName(selectedProduct) })}
                   </Button>
                 ) : (
                   <div className="grid grid-cols-3 gap-2.5 max-[540px]:grid-cols-1">
@@ -604,7 +588,7 @@ export default function AddControlSource({
             (current ? (
               <SourceAddressStepView
                 isLocal={current.transport === "local"}
-                localRestartText={t("connect.restartClaude")}
+                localRestartText={t(current.id === localClients.antigravity.ingressId ? "connect.restartAntigravity" : "connect.restartClaude")}
                 copyStepTitle={t("source.copyAddress")}
                 address={current.url || current.config.tunnelId}
                 copyAddressLabel={t("source.copyAddress")}

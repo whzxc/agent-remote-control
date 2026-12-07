@@ -110,6 +110,29 @@ func localAccessStatus(ctx context.Context, s *service) (object, error) {
 	for _, name := range []string{"code", "desktop", "antigravity"} {
 		client := clients[name]
 		installed := localServerInstalled(client, localServerConfig(client))
+		if name == "antigravity" {
+			reply["antigravityPluginInstalled"], reply["antigravityPluginVersion"] = false, ""
+		}
+		if name == "antigravity" && client.path != "" {
+			config := filepath.Dir(client.path)
+			dir := antigravityPluginPath(config)
+			plugin := client
+			plugin.path = filepath.Join(dir, "mcp_config.json")
+			pluginInstalled := false
+			version := ""
+			if guard, err := pluginLock(config, true); err == nil {
+				present, manifest, _, err := inspectPlugin(dir)
+				if err == nil && present && manifest.Version != 0 {
+					pluginInstalled = true
+					version = manifest.ARCVersion
+					installed = installed || localServerInstalled(plugin, localServerConfig(client))
+				}
+				if guard != nil {
+					_ = guard.Close()
+				}
+			}
+			reply["antigravityPluginInstalled"], reply["antigravityPluginVersion"] = pluginInstalled, version
+		}
 		if installed && name == "antigravity" {
 			rows, err := s.management(ctx, "ingress", http.MethodGet, object{})
 			if err != nil {
@@ -153,7 +176,7 @@ func writeLocalRegistration(client localClient, expected object) error {
 	if servers == nil {
 		return errors.New("Invalid client server configuration")
 	}
-	if current, exists := servers[localServerName]; exists && client.id != "local-antigravity" && wire(current) != wire(expected) {
+	if current, exists := servers[localServerName]; exists && wire(current) != wire(expected) {
 		return errors.New("LOCAL_CONFIG_CONFLICT")
 	}
 	servers[localServerName] = expected
@@ -168,7 +191,18 @@ func installLocalAccess(ctx context.Context, s *service, target string) (object,
 		return nil, errors.New("LOCAL_CLIENT_UNAVAILABLE")
 	}
 	expected := localServerConfig(client)
-	if target != "code" {
+	reply := object{}
+	if target == "antigravity" {
+		if client.path == "" {
+			return nil, errors.New("HOME_UNAVAILABLE")
+		}
+		plugin, err := installAntigravityPlugin(client)
+		if err != nil {
+			return nil, err
+		}
+		reply = selectFields(plugin, "pluginPath", "pluginVersion", "migratedLegacyMcp")
+		client.path = filepath.Join(text(plugin, "pluginPath"), "mcp_config.json")
+	} else if target != "code" {
 		if err := writeLocalRegistration(client, expected); err != nil {
 			return nil, err
 		}
@@ -221,7 +255,8 @@ func installLocalAccess(ctx context.Context, s *service, target string) (object,
 			}
 		}
 	}
-	return object{"installed": true, "ingressId": client.id}, nil
+	reply["installed"], reply["ingressId"] = true, client.id
+	return reply, nil
 }
 
 func localMCP(ctx context.Context, ingress string, input io.Reader, output io.Writer) error {

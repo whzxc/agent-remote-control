@@ -1,6 +1,7 @@
 import { Globe, Link, Monitor, Shield } from "lucide-react";
 import { controlSource, controlSourcePlatform } from "./controlSources";
 import { locale, t } from "./i18n";
+import type { LocalTarget } from "./state/onboarding";
 import type { ControlSource, Ingress } from "./state/types";
 
 export function sourceDate(value?: number | null) {
@@ -24,8 +25,18 @@ export function sourceCandidates(sources: ControlSource[], ingresses: Ingress[],
     && (s.state === "revoked" || s.connectedAt !== null || ingresses.find(i => i.id === ingressId)?.oauth?.grants.some(g => g.id === s.credential.grantId)));
 }
 
-export function connectionDisabledReason(ingress: Ingress, product: string, sources: ControlSource[], localTarget?: "code" | "desktop") {
-  if (localTarget && ingress.id !== `local-claude-${localTarget}`) return t("setup.localOnly");
+export const localClients = {
+  code: { ingressId: "local-claude-code", product: "claude", platform: "claude-code", label: "connect.claudeCode" },
+  desktop: { ingressId: "local-claude-desktop", product: "claude", platform: "claude", label: "setup.claudeDesktop" },
+  antigravity: { ingressId: "local-antigravity", product: "gemini", platform: "antigravity", label: "connect.antigravity" },
+} as const;
+
+export function localTargetForMethod(method: string): LocalTarget | undefined {
+  return (Object.keys(localClients) as LocalTarget[]).find(target => method === `local-${target}`);
+}
+
+export function connectionDisabledReason(ingress: Ingress, product: string, sources: ControlSource[], localTarget?: LocalTarget) {
+  if (localTarget && ingress.id !== localClients[localTarget].ingressId) return t("setup.localOnly");
   if (!localTarget && ingress.transport === "local") return t("setup.localOnly");
   if (ingress.transport === "openai-tunnel" && product !== "chatgpt") return t("setup.chatgptOnly");
   const auth = controlSource(product)?.supportedAuth;

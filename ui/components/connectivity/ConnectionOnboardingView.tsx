@@ -57,7 +57,10 @@ export function ConnectionMethodStepView({
         />
       ))}
       {secondary.length > 0 && (
-        <div className="mt-4 grid grid-cols-3 gap-2.5 max-[520px]:grid-cols-1">
+        <div className={cn(
+          "mt-4 grid gap-2.5 max-[520px]:grid-cols-1",
+          secondary.length === 4 ? "grid-cols-2" : "grid-cols-3",
+        )}>
           {secondary.map((option) => (
             <RadioCard
               key={option.value}

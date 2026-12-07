@@ -1,6 +1,6 @@
 {
   "control": {
-    "description": "CLI-only loopback control; stdin is the op args object. Same guide/query/act catalog and errors; default purpose=self-test, notify=null for dispatch. Never exposed via management MCP.",
+    "description": "CLI-only loopback control; stdin is the op args object. Use --output-file to export the full final response. Truncated summaries otherwise include finalResponseFile. Same guide/query/act catalog and errors; default purpose=self-test, notify=null for dispatch. Never exposed via management MCP.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -9,6 +9,10 @@
         },
         "args": {
           "type": "object"
+        },
+        "outputFile": {
+          "type": "string",
+          "description": "Optional destination for the full UTF-8 final response."
         }
       },
       "additionalProperties": false,
@@ -19,7 +23,7 @@
     "guide": "cli control guide [op]"
   },
   "wait": {
-    "description": "CLI-only bounded read: JSON Pointers address the unwrapped result; == and != require JSON literals; exists matches present null too. Missing pointers never match !=. Conditions are AND. Native wait ops use their event waits; other reads poll every 500ms.",
+    "description": "CLI-only bounded read: JSON Pointers address the unwrapped result; == and != require JSON literals; exists matches present null too. Missing pointers never match !=. Conditions are AND. Task waits retry transient reads within the same deadline and follow reported successor turns. Other reads poll every 500ms.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -52,6 +56,23 @@
         "op",
         "until"
       ]
+    }
+  },
+  "plugin": {
+    "description": "Inspect, install, update, or uninstall the bundled local plugin. Install and uninstall refuse unmanaged or modified plugin directories.",
+    "usage": "arc cli plugin status|install|uninstall --target antigravity",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "enum": ["status", "install", "uninstall"]
+        },
+        "target": {
+          "const": "antigravity"
+        }
+      },
+      "required": ["action", "target"],
+      "additionalProperties": false
     }
   },
   "install-shim": {

@@ -460,10 +460,14 @@ func nativeCodexWait(ctx context.Context, r operationRequest) (any, error) {
 	if progress := obj(result["progress"]); result["state"] == "timeout" && progress != nil {
 		enrichNativeReviewProgress(ctx, thread, progress)
 	}
-	if wantsTaskSummary(r.name, r.args) {
+	if wantsTaskSummary(r.name, r.args) || cliExportsFinalResponse(ctx) {
 		turn := find(nativeTurns, "id", text(result, "turnId"))
-		if err := addCodexTaskSummaryEvidence(ctx, thread, result, turn); err != nil {
-			return nil, err
+		if wantsTaskSummary(r.name, r.args) {
+			if err := addCodexTaskSummaryEvidence(ctx, thread, result, turn); err != nil {
+				return nil, err
+			}
+		} else if turn != nil {
+			recoverCodexTaskResponse(result, arr(field(turn, "items")))
 		}
 	}
 	return result, nil

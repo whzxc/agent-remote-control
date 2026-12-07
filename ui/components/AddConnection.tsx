@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { api } from "../api";
 import { controlSource } from "../controlSources";
 import { t } from "../i18n";
-import { connectionKind, isPendingSource } from "../sourcePresentation";
+import { connectionKind, isPendingSource, localClients, localTargetForMethod } from "../sourcePresentation";
 import { connector, refreshConnector } from "../state/connector";
 import {
   connectionSwitch,
@@ -11,6 +11,7 @@ import {
   openOnboarding,
   type ConnectionMethod,
   type ConnectionSetup,
+  type LocalTarget,
 } from "../state/onboarding";
 import { usePrivacy } from "../state/privacy";
 import {
@@ -34,7 +35,7 @@ import { useDialogCompletion } from "./ui/Dialog";
 import { SetupFlow } from "./ui/SetupFlow";
 import { useSubmittedDirty } from "./ui/useSubmittedDirty";
 
-type LocalAccess = { codeAvailable: boolean; desktopAvailable: boolean };
+type LocalAccess = Record<`${LocalTarget}Available`, boolean>;
 const steps = ["method", "address", "success"] as const;
 
 export default function AddConnection({
@@ -81,18 +82,14 @@ export default function AddConnection({
   const [operation, setOperation] = useState<"create" | "join" | "redeploy">();
   const [local, setLocal] = useState<LocalAccess>();
   const formId = useId();
-  const target =
-    method === "local-code"
-      ? "code"
-      : method === "local-desktop"
-        ? "desktop"
-        : undefined;
+  const target = localTargetForMethod(method);
+  const available = target && local?.[`${target}Available`];
   const created = status?.ingresses.find((item) => item.id === createdId);
   const revoked =
     !!target &&
     sources.some(
       (source) =>
-        source.ingressId === `local-claude-${target}` &&
+        source.ingressId === localClients[target].ingressId &&
         source.state === "revoked",
     );
 
@@ -152,10 +149,13 @@ export default function AddConnection({
     try {
       await action();
     } catch (e) {
+      const failure = String(e);
       setError(
-        String(e).includes("LOCAL_CONFIG_CONFLICT")
-          ? t("connect.localConflict")
-          : String(e),
+        target === "antigravity" && /LOCAL_CONFIG_CONFLICT|PLUGIN_(CONFLICT|MODIFIED)/.test(failure)
+          ? t("connect.antigravityConflict")
+          : failure.includes("LOCAL_CONFIG_CONFLICT")
+            ? t("connect.localConflict")
+            : failure,
       );
       completion.feedback(String(e), true);
     } finally {
@@ -228,42 +228,31 @@ export default function AddConnection({
       : "";
   }
 
-  const methods = (
-    [
-      "create",
-      "join",
-      "https",
-      "openai-tunnel",
-      "local-code",
-      "local-desktop",
-    ] as const
-  ).map((value) => ({
-    value,
-    label:
-      value === "create"
-        ? t("source.createRelay")
-        : value === "join"
-          ? t("source.pasteRelay")
-          : value === "https"
-            ? t("setup.ownAddress")
-            : value === "openai-tunnel"
-              ? "OpenAI Secure Tunnel"
-              : value === "local-code"
-                ? "Claude Code"
-                : t("setup.claudeDesktop"),
-    description:
-      reason(value) ||
-      (value === "create"
-        ? t("setup.relayRecommended")
-        : value === "https"
-          ? t("setup.ownAddressHint")
-          : value === "join"
-            ? t("setup.joinHint")
-            : undefined),
-    disabled: !!reason(value),
-  }));
+  const methodLabels = {
+    create: t("source.createRelay"),
+    join: t("source.pasteRelay"),
+    https: t("setup.ownAddress"),
+    "openai-tunnel": "OpenAI Secure Tunnel",
+    "local-code": t(localClients.code.label),
+    "local-desktop": t(localClients.desktop.label),
+    "local-antigravity": t(localClients.antigravity.label),
+  } satisfies Record<ConnectionMethod, string>;
+  const methodDescriptions: Partial<Record<ConnectionMethod, string>> = {
+    create: t("setup.relayRecommended"),
+    join: t("setup.joinHint"),
+    https: t("setup.ownAddressHint"),
+  };
+  const methods = (Object.keys(methodLabels) as ConnectionMethod[]).map((value) => {
+    const disabledReason = reason(value);
+    return {
+      value,
+      label: methodLabels[value],
+      description: disabledReason || methodDescriptions[value],
+      disabled: !!disabledReason,
+    };
+  });
 
-  const methodName = methods.find((item) => item.value === method)!.label;
+  const methodName = methodLabels[method];
   const editing =
     step === "address" &&
     !operation &&
@@ -300,12 +289,9 @@ export default function AddConnection({
       : flow?.source
         ? t("setup.addProduct", {
             name:
-              flow.localTarget === "code"
-                ? "Claude Code"
-                : flow.localTarget === "desktop"
-                  ? t("setup.claudeDesktop")
-                  : (controlSource(flow.source)?.shortName ??
-                    t("setup.otherClient")),
+              flow.localTarget
+                ? t(localClients[flow.localTarget].label)
+                : (controlSource(flow.source)?.shortName ?? t("setup.otherClient")),
           })
         : t("addControlSource");
 
@@ -370,13 +356,7 @@ export default function AddConnection({
               variant="primary"
               busy={busy || configBusy}
               disabled={
-                !!reason(method) ||
-                (!!target &&
-                  (!local ||
-                    !local[
-                      target === "code" ? "codeAvailable" : "desktopAvailable"
-                    ] ||
-                    revoked))
+                !!reason(method) || (!!target && (!available || revoked))
               }
             >
               {t(
@@ -512,9 +492,9 @@ export default function AddConnection({
                 )}
                 {target && (
                   <ConnectionLocalStepView
-                    description={t("connection.localSetup", {
-                      name: methodName,
-                    })}
+                    description={target === "antigravity"
+                      ? t("connection.antigravitySetup")
+                      : t("connection.localSetup", { name: methodName })}
                     loading={!local && !error}
                     retryLabel={!local && error ? t("retry") : undefined}
                     retryBusy={busy}
@@ -529,10 +509,7 @@ export default function AddConnection({
                         : undefined
                     }
                     unavailableWarning={
-                      local &&
-                      !local[
-                        target === "code" ? "codeAvailable" : "desktopAvailable"
-                      ]
+                      local && !available
                         ? t("connect.unavailable")
                         : undefined
                     }
@@ -570,7 +547,7 @@ export default function AddConnection({
                     }
                   : undefined
               }
-              restartHint={target ? t("connect.restartClaude") : undefined}
+              restartHint={target ? t(target === "antigravity" ? "connect.restartAntigravity" : "connect.restartClaude") : undefined}
               error={created?.error ? protect(created.error) : undefined}
               retryLabel={
                 !created || created.state !== "ready" ? t("retry") : undefined
