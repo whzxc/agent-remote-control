@@ -1,7 +1,7 @@
 {
   "name": "agent-remote-control",
   "version": "0.0.0",
-  "description": "Connect Claude and ChatGPT to local coding agents through MCP and remote control",
+  "description": "Connect Claude, ChatGPT and Gemini to local coding agents through MCP and remote control",
   "license": "MIT",
   "type": "module",
   "engines": {

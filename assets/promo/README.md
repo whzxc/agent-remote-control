@@ -1,12 +1,12 @@
 # ARC promotional video maintenance
 
-The finished video is `docs/media/arc-promo.mp4` (30 seconds, 1080p, with audio). The English and Chinese READMEs use a GitHub video attachment at the top for inline playback. `docs/media/arc-loop.gif` is a separate silent preview.
+The finished video is `docs/media/arc-promo.mp4` (about 31 seconds, 1080p, with audio). The English and Chinese READMEs use a GitHub video attachment at the top for inline playback. `docs/media/arc-loop.gif` is a separate silent preview.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `promo.html` | All visuals. `render(t)` deterministically draws each frame by time. Copy lives in `CAPS` and `BL`/`BR`. `buildLoop(...)` parameters set the loop count and duration. |
+| `promo.html` | All visuals. `render(t)` deterministically draws each frame by time. The signature loop uses `LOOP`, `CAPS` and `BL`/`BR`. The parallel scene uses `ROUTES` for timing and copy. |
 | `synth.py` | Synthesizes music and effects from the page's exported event timeline (`SFX`, `MARKS`), synchronized with visuals. |
 | `render.py` | Captures frames, encodes with ffmpeg, mixes audio, normalizes to -14 LUFS, and exports a silent preview GIF. |
 

@@ -1,6 +1,6 @@
 # Agent Remote Control (ARC)
 
-**Plan in Claude. Let local Codex execute. Close the loop without relaying messages yourself.**
+**Plan in Claude, ChatGPT or Gemini. Execute with Codex, Antigravity or DeepSeek Harness on your own computer. ARC closes the loop between them.**
 
 **English** | [简体中文](README.zh-CN.md)
 
@@ -10,43 +10,64 @@ https://github.com/user-attachments/assets/1f1510a0-6e35-4d47-986a-6c86952e4693
 
 [Download ARC](https://github.com/whzxc/agent-remote-control/releases) · [Getting started](docs/getting-started.md) · [Documentation](#documentation)
 
-## Claude + Codex: the Loop
+## The Loop
 
-Discuss and plan in a Claude Code session on claude.ai, accessible from the web, phone, or desktop app. Through ARC, Claude reads current files, Git changes, and Codex tasks, then sends a concrete job to Codex on your computer. After verifying notification delivery with a code received in that session, Claude can end its turn after dispatch; ARC’s notification brings it back to review and continue. Until then, follow the receipt’s revisit or wait guidance.
-
-Connect Claude with a remote link and approve it locally. Automatic follow-ups additionally need the initiating Claude Code cloud session ID and a signed-in local Claude Code CLI. [Set up the Loop](docs/guides/claude.md).
-
-## ChatGPT Chat + Codex
-
-GPT-6 Astra Pro is available in ChatGPT Chat mode, but not in Codex. ARC connects them: Chat handles deep reasoning, and Codex executes. Use a ChatGPT Pro, Business, or Enterprise account with that option enabled. A remote link with local approval is the default connection. [Connect ChatGPT](docs/guides/chatgpt.md).
-
-[Read a real recovery story](docs/stories/codex-client-login-recovery.md). When the desktop client could not load its account, ChatGPT in the browser used ARC to diagnose the failure and help restore access.
+Discuss and plan in a control source on the web, phone or desktop, depending on the client. Through ARC, it reads current files, Git state and tasks, then dispatches a concrete round to an Agent on your computer. With a verified notification target or an active subscription, ARC signals when an observed turn finishes, fails or needs input. Other sources check back. The source reads the result, reviews the changes and sends the next round. Claude Code cloud → Codex is the signature loop: once delivery is verified, Claude can end its turn and ARC brings it back to continue. Plans and results travel through ARC.
 
 <details>
 <summary>Explore the ARC app</summary>
 
-![ARC home: Claude and ChatGPT connected to local Agents](docs/images/home-overview.png)
+![ARC home: Claude, ChatGPT and Gemini connected to Codex, Antigravity and DeepSeek Harness](docs/images/home-overview.png)
 
 </details>
 
+## Control sources
+
+| Source | Connect | Result comes back |
+| --- | --- | --- |
+| Claude | Claude Code on claude.ai via a remote link (web, mobile, desktop); Claude Code or Claude Desktop locally | ARC wakes the initiating Claude Code cloud session after notification delivery is verified |
+| ChatGPT | Chat or Work via a remote link or OpenAI Secure Tunnel, where available | Work can subscribe to task events; Chat checks back with bounded waits |
+| Gemini | Gemini app via a custom app and an OAuth remote link, where available | The Gemini app checks back. Local Antigravity can connect as its own control source and receive results in its verified native conversation |
+
+Grok, Notion, Slack, Cursor, GitHub Copilot, Raycast, Microsoft Copilot and custom MCP clients connect with their supported transport and authentication and share ARC's project and task namespace, subject to connection permissions.
+
+[Claude](docs/guides/claude.md) · [ChatGPT](docs/guides/chatgpt.md) · [Gemini and others](docs/guides/other-clients.md)
+
+## Local Agents
+
+| Agent | Integration |
+| --- | --- |
+| Codex | Native: Codex Desktop on macOS and Windows, or ARC's background App Server (also on headless Linux) |
+| Antigravity | Native: `agy` CLI with streamed results, or Antigravity Desktop with native conversation readback |
+| DeepSeek Harness | ACP: the `dsh` CLI, standalone or bundled with the desktop app |
+
+Pi also runs alongside them, as do 19 other built-in ACP Agents including Claude Code, Gemini CLI, Cursor Agent, OpenCode, Kimi and Qwen. ARC reuses each Agent's native installation and login. [Local Agents](docs/reference/agents.md)
+
+## Built for everyday use
+
+- **Routing policy** provides per-Agent model and effort criteria, dispatch packs and outcome history. [Dispatch packs](docs/reference/tools.md#dispatch-packs)
+- **Reviews** record pass or rework on a finished turn, with optional defect counts and notes. [Local Agents](docs/reference/agents.md)
+- **Agent Board** surfaces notices and blockers on shared resources. Agents can also exchange coordination messages. [Agent Board](docs/guides/event-center.md)
+- **Device Link** (experimental) pairs ARC computers and dispatches to authorized Agents on linked devices. [Connections](docs/guides/connections.md#homepage-modes-and-paired-devices)
+- **Quota rings** show available usage readings for Codex, Claude Code, Antigravity and more on the home topology. [Subscriptions](docs/reference/subscriptions.md)
+- **MCP hub** (experimental) shares configured MCP servers with connected control sources. [MCP hub](docs/guides/mcp-hub.md)
+
 ## Get started
 
-[Install ARC](docs/installation.md) on Apple Silicon with macOS 13.0 or later, or on Windows x64. Open it, sign in to Codex, and choose where to use it.
+[Install ARC](docs/installation.md) on Apple Silicon with macOS 13.0 or later, or on Windows x64. Open it, sign in to Codex, and choose where to use it. For a server without a desktop, see [headless Linux](docs/reference/linux.md).
 
-- **Local mode:** choose **On this computer**. ARC adds an installed Claude Code automatically. For Claude Desktop, click **Install extension**, then restart Claude.
-- **Create a relay:** choose **On your phone and the web → Create my relay**, sign in to a free Cloudflare account, and wait for the remote link.
-- **Shared relay:** choose **Have a shared link?** and paste it. The deployer only sees a computer list in ARC, but can technically inspect relayed traffic in the Cloudflare dashboard. Only join someone you trust.
+- **Local mode:** add a **Claude Code** or **Claude Desktop** connection, install its configuration, then restart Claude.
+- **Create a relay:** choose **Add connection → Create my relay**, sign in to Cloudflare and wait for the remote link.
+- **Shared relay:** choose **Add connection → Paste relay link** and paste the invite. The relay host can inspect relayed traffic in Cloudflare. Only join someone you trust.
 
 ### Add a control source in three steps
-
-1. Choose Claude, ChatGPT, or another control source and copy the remote link.
+1. Choose Claude, ChatGPT, Gemini or another control source. Select a compatible connection and copy its remote link.
 2. Follow the panel’s path to add the link in that control source’s settings.
-3. Return to ARC, compare the four-character pairing codes in your browser and approval card, and approve.
+3. For OAuth, return to ARC, compare the four-character pairing codes in your browser and approval card, and approve.
 
-Copy the suggested prompt to have Codex reply “Connected.” [Step-by-step guide](docs/getting-started.md). Own addresses and OpenAI Secure Tunnel are under **Remote link → Advanced**.
+Copy the suggested prompt to have Codex reply “Connected.” [Step-by-step guide](docs/getting-started.md). Find own addresses and OpenAI Secure Tunnel under **Add connection**.
 
-**Local Agents:** install Antigravity or Pi and sign in natively. In ARC,
-refresh Agent discovery, enable the Agent, then use the `agent_*` ops.
+**Local Agents:** install Antigravity, DeepSeek Harness or another Agent and sign in natively. In ARC, refresh Agent discovery, enable the Agent, then check `guide` for the available `agent_*` ops.
 
 For help from a local Agent with installation or setup:
 
@@ -55,12 +76,12 @@ For help from a local Agent with installation or setup:
 ## Documentation
 
 - **Start:** [Getting started](docs/getting-started.md) · [Concepts](docs/concepts.md) · [Automatic setup](docs/auto-setup.md)
-- **Connect:** [Claude](docs/guides/claude.md) · [ChatGPT](docs/guides/chatgpt.md) · [Other clients](docs/guides/other-clients.md) · [HTTPS providers](docs/guides/connections.md)
-- **Use:** [FAQ](docs/faq.md) · [Install, update, uninstall](docs/installation.md) · [Why ARC](docs/story.md)
+- **Connect:** [Claude](docs/guides/claude.md) · [ChatGPT](docs/guides/chatgpt.md) · [Gemini and others](docs/guides/other-clients.md) · [HTTPS providers](docs/guides/connections.md)
+- **Use:** [FAQ](docs/faq.md) · [Install, update, uninstall](docs/installation.md) · [Agent Board](docs/guides/event-center.md) · [MCP hub](docs/guides/mcp-hub.md)
+- **Stories:** [Why ARC](docs/story.md) · [Recovering a Codex client login](docs/stories/codex-client-login-recovery.md)
 - **Reference (English):** [Tools](docs/reference/tools.md) · [Agents](docs/reference/agents.md) · [CLI](docs/reference/cli.md) · [OAuth](docs/reference/oauth.md) · [Subscriptions](docs/reference/subscriptions.md) · [Linux](docs/reference/linux.md)
 - **Contribute:** [Development conventions](AGENTS.md)
 
-Also supports Notion, Slack, Cursor, GitHub Copilot, Raycast, Microsoft Copilot, Grok and custom MCP clients; Antigravity, Pi, OpenCode and other ACP Agents run alongside Codex.
 
 Local ChatGPT Desktop panels live in the independent [Usage](https://github.com/whzxc/chatgpt-usage-plugin) and [Kanban](https://github.com/whzxc/chatgpt-kanban-plugin) plugin repositories.
 

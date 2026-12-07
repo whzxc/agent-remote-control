@@ -2,15 +2,9 @@
 
 [English](../../guides/chatgpt.md) | **简体中文**
 
-在 Chat 模式用 GPT-6 Astra Pro 深度推理，再让本机 Codex 实现方案。ARC 让 Chat 先读取当前项目事实，再决定如何派发工作。
+在 ChatGPT 里梳理问题，再让本机的 Codex 或其他 Agent 实现方案。通过 ARC，ChatGPT 可以先查看项目现状，再派发工作。
 
 先调用 `guide` 读取当前入口的编排指南、可用 op 和调用示例；`guide({"op":"codex_create"})` 可查看完整参数。所有操作通过 `query({"op":"…","args":{…}})` 或 `act({"op":"…","args":{…}})` 调用；结果中的 `arcVersion` 变化时重新读取 `guide`。
-
-## 选择 Chat 模型
-
-使用已开放 Chat Pro 选项的 ChatGPT Pro、Business 或 Enterprise 账号。在 Chat 的模型或思考档位中选择 GPT-6 Astra Pro（也可能显示为由 Astra 驱动的 GPT-6 Pro）。先确认自己的账号能选择该选项，再将其用于工作流程。
-
-Codex 提供普通 `gpt-6-astra`，其模型列表没有独立的 Astra Pro 选项。Chat 的推理模型和 Codex 的执行模型分别选择。ARC 转发任务模型设置，不会把 Chat 模型加入 Codex。当前 Codex 选择见 OpenAI [模型指南](https://learn.chatgpt.com/docs/models)。
 
 ## 通过远程链接连接
 

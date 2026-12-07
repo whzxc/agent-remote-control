@@ -1,5 +1,5 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>ARC Promo v2</title>
+<html><head><meta charset="utf-8"><title>Agent Remote Control</title>
 <style>
 @font-face{font-family:Geist;src:url(fonts/Geist-Regular.woff2);font-weight:400}
 @font-face{font-family:Geist;src:url(fonts/Geist-Medium.woff2);font-weight:500}
@@ -28,8 +28,8 @@ html,body{margin:0;background:#111}
 .ghost{color:transparent}
 .composer{flex:none;margin:10px 16px 26px;border:1px solid #E5E3DF;border-radius:26px;min-height:58px;padding:16px 20px;font-size:19px;box-sizing:border-box;color:#222;line-height:1.35}
 .caret{display:inline-block;width:2px;height:22px;background:var(--o);vertical-align:-4px;margin-left:1px}
-.mac{position:absolute;width:360px;height:120px;border-radius:30px;background:linear-gradient(180deg,#FFFFFF,#E9E6E1);box-shadow:0 30px 60px rgba(60,40,20,.14),inset 0 -6px 0 rgba(0,0,0,.04);border:1px solid #E2DED7}
-.mac .led{position:absolute;right:34px;bottom:30px;width:12px;height:12px;border-radius:50%;background:#C9C6C0}
+.computer{position:absolute;width:360px;height:120px;border-radius:30px;background:linear-gradient(180deg,#FFFFFF,#E9E6E1);box-shadow:0 30px 60px rgba(60,40,20,.14),inset 0 -6px 0 rgba(0,0,0,.04);border:1px solid #E2DED7}
+.computer .led{position:absolute;right:34px;bottom:30px;width:12px;height:12px;border-radius:50%;background:#C9C6C0}
 .lbl{position:absolute;text-align:center;font-size:24px;font-weight:600}
 .lbl small{display:block;font-family:GeistMono;font-weight:400;font-size:16px;color:var(--mut);margin-top:6px}
 .node{position:absolute;width:84px;height:84px;text-align:center}
@@ -40,7 +40,6 @@ html,body{margin:0;background:#111}
 .bub{position:absolute;width:290px;background:#fff;border:1px solid #E7E4DE;border-radius:18px;padding:14px 18px;box-sizing:border-box;box-shadow:0 18px 40px rgba(60,40,20,.10)}
 .bub .hd{font-family:GeistMono;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a8a90;margin-bottom:6px;display:flex;align-items:center;gap:8px}
 .bub .tx{font-size:20px;font-weight:500;line-height:1.3;letter-spacing:-0.01em}
-.bub .pill{font-family:Geist;letter-spacing:0;text-transform:none;font-size:13px;font-weight:600;background:#1d1d1f;color:#fff;border-radius:999px;padding:3px 9px}
 .plabel{position:absolute;font-family:GeistMono;font-size:16px;padding:7px 11px;border-radius:9px;color:#fff;white-space:nowrap}
 .tag{display:inline-flex;align-items:center;font-size:20px;font-weight:500;padding:9px 16px;border-radius:999px;background:#fff;border:1px solid #E7E4DE;color:#3a3a3c}
 #done{position:absolute;left:610px;width:700px;top:818px;height:118px;background:#fff;border-radius:26px;border:1px solid #E7E4DE;box-shadow:0 30px 70px rgba(60,40,20,.16);display:flex;align-items:center;gap:22px;padding:0 30px;box-sizing:border-box}
@@ -56,8 +55,8 @@ html,body{margin:0;background:#111}
   </svg>
 
   <div id="s1">
-    <div class="abs h1" id="s1a" style="top:96px">Plans happen anywhere.</div>
-    <div class="abs h1" id="s1b" style="top:172px;color:var(--mut)">Code runs on your Mac.</div>
+    <div class="abs h1" id="s1a" style="top:96px">Plans happen in any chat.</div>
+    <div class="abs h1" id="s1b" style="top:172px;color:var(--mut)">Work runs on your computer.</div>
     <div class="phone" id="ph1" style="left:380px;top:300px;width:340px;height:690px">
       <div class="screen">
         <div class="appbar"><span class="dot"></span>Claude</div>
@@ -68,8 +67,8 @@ html,body{margin:0;background:#111}
         <div class="composer" id="p1comp"></div>
       </div>
     </div>
-    <div class="mac" id="mac" style="left:1190px;top:540px"><div class="led"></div></div>
-    <div class="lbl" id="maclbl" style="left:1190px;width:360px;top:690px">Your Mac<small>codex · waiting for work</small></div>
+    <div class="computer" id="computer" style="left:1190px;top:540px"><div class="led"></div></div>
+    <div class="lbl" id="computerlbl" style="left:1190px;width:360px;top:690px">Your computer<small>local agents · waiting for work</small></div>
     <div class="abs mono" id="s1relay" style="left:760px;width:400px;top:700px;text-align:center;font-size:21px;color:#8a857d">copy · paste · wait · check</div>
   </div>
 
@@ -85,26 +84,24 @@ html,body{margin:0;background:#111}
 
   <svg id="ov2" class="abs" width="1920" height="1080" viewBox="0 0 1920 1080" style="left:0;top:0;overflow:visible">
     <defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter></defs>
-    <g id="cometO"><path class="cg" fill="none" stroke="#D97757" stroke-width="16" stroke-linecap="round" filter="url(#glow)"/><path class="cc" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle class="h1g" r="20" fill="#D97757" filter="url(#glow)"/><circle class="h1c" r="8" fill="#fff" stroke="#D97757" stroke-width="3"/></g>
-    <g id="cometB"><path class="cg" fill="none" stroke="#5B5FF5" stroke-width="16" stroke-linecap="round" filter="url(#glow)"/><path class="cc" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle class="h1g" r="20" fill="#5B5FF5" filter="url(#glow)"/><circle class="h1c" r="8" fill="#fff" stroke="#5B5FF5" stroke-width="3"/></g>
+    <g id="comets"></g>
   </svg>
 
   <div id="s2">
     <div class="abs" id="wm" style="left:0;right:0;top:700px;text-align:center">
       <div style="font-size:88px;font-weight:700;letter-spacing:-0.02em">Agent Remote Control</div>
-      <div class="mono" style="font-size:22px;letter-spacing:.14em;color:var(--mut);margin-top:14px">ARC · CLOUD CHATS ⟷ LOCAL AGENTS</div>
+      <div class="mono" style="font-size:22px;letter-spacing:.14em;color:var(--mut);margin-top:14px">ARC · CONTROL SOURCES ⟷ LOCAL AGENTS</div>
     </div>
     <div id="nodes"></div>
     <div class="abs" id="sideL" style="left:350px;width:300px;top:150px;text-align:center;font-family:GeistMono;font-size:18px;letter-spacing:.12em;color:#B4644A">CONTROL SOURCES</div>
     <div class="abs" id="sideR" style="left:1270px;width:300px;top:150px;text-align:center;font-family:GeistMono;font-size:18px;letter-spacing:.12em;color:#3F55D8">LOCAL AGENTS</div>
     <div class="abs mono" id="counter" style="left:900px;width:120px;top:525px;text-align:center;font-size:24px;font-weight:500;color:#3a3a3c"></div>
-    <div class="bub" id="bubL"><div class="hd" id="bubLh">Claude</div><div class="tx" id="bubLt"></div></div>
-    <div class="bub" id="bubR"><div class="hd">Codex · your Mac</div><div class="tx" id="bubRt"></div></div>
+    <div class="bub" id="bubL"><div class="hd">Claude</div><div class="tx" id="bubLt"></div></div>
+    <div class="bub" id="bubR"><div class="hd">Codex · your computer</div><div class="tx" id="bubRt"></div></div>
   </div>
 
   <canvas id="fx" class="abs" width="1920" height="1080" style="left:0;top:0"></canvas>
-  <div class="plabel" id="lblO" style="background:#D97757"></div>
-  <div class="plabel" id="lblB" style="background:#5B5FF5"></div>
+  <div id="comet-labels"></div>
 
   <div id="done">
     <div class="ck"><svg width="34" height="34" viewBox="0 0 14 14"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
@@ -113,18 +110,19 @@ html,body{margin:0;background:#111}
   </div>
 
   <div id="s4">
-    <div class="abs h1" id="s4a" style="top:40px;font-size:56px">Need deeper reasoning first?</div>
-    <div class="abs sub" id="s4b" style="top:116px">GPT-6 Astra Pro lives in ChatGPT Chat, not in Codex. ARC connects them.</div>
-    <div class="abs" id="also" style="left:0;right:0;top:880px;text-align:center">
+    <div class="abs h1" id="s4a" style="top:40px;font-size:56px">Any source. Any agent.</div>
+    <div class="abs sub" id="s4b" style="top:116px">Claude, ChatGPT and Gemini dispatch to Codex, Antigravity and DeepSeek Harness.<br>Each source can pick up its result.</div>
+    <div id="route-bubbles"></div>
+    <div class="abs" id="also" style="left:0;right:0;top:842px;text-align:center">
       <div class="mono" style="font-size:17px;letter-spacing:.12em;color:#8a857d;margin-bottom:16px">ALSO WORKS WITH</div>
-      <div id="tags" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;max-width:1500px;margin:0 auto"></div>
+      <div id="tags" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;max-width:1360px;margin:0 auto"></div>
     </div>
   </div>
 
   <div id="s5">
     <div class="abs" id="e1" style="left:0;right:0;top:590px;text-align:center;font-size:92px;font-weight:700;letter-spacing:-0.025em">Agent Remote Control</div>
-    <div class="abs" id="e2" style="left:0;right:0;top:712px;text-align:center;font-size:34px;font-weight:500;letter-spacing:-0.015em">Plan in Claude. Let local Codex execute.</div>
-    <div class="abs" id="e3" style="left:0;right:0;top:760px;text-align:center;font-size:34px;font-weight:400;color:var(--mut);letter-spacing:-0.015em">Close the loop without relaying messages yourself.</div>
+    <div class="abs" id="e2" style="left:0;right:0;top:712px;text-align:center;font-size:34px;font-weight:500;letter-spacing:-0.015em">Plan in any chat. Execute on your own computer.</div>
+    <div class="abs" id="e3" style="left:0;right:0;top:760px;text-align:center;font-size:34px;font-weight:400;color:var(--mut);letter-spacing:-0.015em">ARC closes the loop between them.</div>
     <div class="abs" id="e4" style="left:0;right:0;top:860px;text-align:center">
       <span class="mono" style="font-size:26px;background:#fff;border:1px solid #E7E4DE;border-radius:14px;padding:14px 22px">github.com/whzxc/agent-remote-control</span>
       <div class="mono" style="font-size:17px;letter-spacing:.12em;color:#8a857d;margin-top:30px">OPEN SOURCE · MIT</div>
@@ -156,16 +154,16 @@ const arcPt=(deg,r=ER)=>[MC.x+r*Math.cos(deg*Math.PI/180),MC.y+r*Math.sin(deg*Ma
 function arcD(a0,a1,r=ER){const p0=arcPt(a0,r),p1=arcPt(a1,r);return `M ${p0[0]} ${p0[1]} A ${r} ${r} 0 0 ${a1>a0?1:0} ${p1[0]} ${p1[1]}`;}
 const NY=[-195,-65,65,195],NXL=500,NXR=1420;
 const angL=[200,188,172,160],angR=[-20,-8,8,20];
-const L=[['Claude','C'],['ChatGPT','G'],['Gemini','✦'],['Grok','X']];
-const R=[['Codex','&lt;/&gt;'],['Pi','π'],['OpenCode','{ }'],['ACP agents','+']];
+const L=[['Claude','C'],['ChatGPT','GPT'],['Gemini','G'],['More','+']];
+const R=[['Codex','C'],['Antigravity','A'],['DeepSeek Harness','D'],['ACP agents','+']];
 const mpt=(ux,uy)=>[MC.x+(ux-50)*SC,MC.y+(uy-50)*SC];
 const UP0=mpt(23.35,32.29),UP1=mpt(76.65,32.29),DN0=mpt(76.65,67.71),DN1=mpt(23.35,67.71);
 const RE=ER+4;
-function outPath(i,j){const ny=MC.y+NY[i],p=arcPt(angL[i],RE),q=arcPt(angR[j],RE),ry=MC.y+NY[j];
-  return `M ${NXL+46} ${ny} C ${NXL+190} ${ny}, ${p[0]-150} ${p[1]}, ${p[0]} ${p[1]} L ${UP0[0]} ${UP0[1]} A ${AR} ${AR} 0 0 1 ${UP1[0]} ${UP1[1]} L ${q[0]} ${q[1]} C ${q[0]+150} ${q[1]}, ${NXR-190} ${ry}, ${NXR-46} ${ry}`;}
-function backPath(i,j){const ny=MC.y+NY[i],p=arcPt(angL[i],RE),q=arcPt(angR[j],RE),ry=MC.y+NY[j];const qa=arcPt(30,RE),pa=arcPt(150,RE);
+function outPath(i,j,offset=0){const ny=MC.y+NY[i],p=arcPt(angL[i],RE),q=arcPt(angR[j],RE),ry=MC.y+NY[j];
+  return `M ${NXL+46} ${ny} C ${NXL+190} ${ny}, ${p[0]-150} ${p[1]}, ${p[0]} ${p[1]} L ${UP0[0]} ${UP0[1]+offset} A ${AR} ${AR} 0 0 1 ${UP1[0]} ${UP1[1]+offset} L ${q[0]} ${q[1]} C ${q[0]+150} ${q[1]}, ${NXR-190} ${ry}, ${NXR-46} ${ry}`;}
+function backPath(i,j,offset=0){const ny=MC.y+NY[i],p=arcPt(angL[i],RE),q=arcPt(angR[j],RE),ry=MC.y+NY[j];const qa=arcPt(30,RE),pa=arcPt(150,RE);
   const s1=angR[j]<30?`A ${RE} ${RE} 0 0 1 ${qa[0]} ${qa[1]}`:'';const s2=angL[i]>150?`A ${RE} ${RE} 0 0 1 ${p[0]} ${p[1]}`:`L ${p[0]} ${p[1]}`;
-  return `M ${NXR-46} ${ry} C ${NXR-190} ${ry}, ${q[0]+150} ${q[1]}, ${q[0]} ${q[1]} ${s1} L ${DN0[0]} ${DN0[1]} A ${AR} ${AR} 0 0 1 ${DN1[0]} ${DN1[1]} L ${pa[0]} ${pa[1]} ${s2} C ${p[0]-150} ${p[1]}, ${NXL+190} ${ny}, ${NXL+46} ${ny}`;}
+  return `M ${NXR-46} ${ry} C ${NXR-190} ${ry}, ${q[0]+150} ${q[1]}, ${q[0]} ${q[1]} ${s1} L ${DN0[0]} ${DN0[1]+offset} A ${AR} ${AR} 0 0 1 ${DN1[0]} ${DN1[1]+offset} L ${pa[0]} ${pa[1]} ${s2} C ${p[0]-150} ${p[1]}, ${NXL+190} ${ny}, ${NXL+46} ${ny}`;}
 
 let topo=`<path id="emL" d="${arcD(212,148)}" pathLength="1" fill="none" stroke="#D97757" stroke-width="14" stroke-linecap="round"/><path id="emR" d="${arcD(-32,32)}" pathLength="1" fill="none" stroke="#5B5FF5" stroke-width="14" stroke-linecap="round"/>`;
 NY.forEach((dy,i)=>{const p=arcPt(angL[i],RE),ny=MC.y+dy;
@@ -176,9 +174,10 @@ $('topo').innerHTML=topo;
 let nh='';
 NY.forEach((dy,i)=>{
   nh+=`<div class="node" id="nL${i}" style="left:${NXL-42}px;top:${MC.y+dy-42}px"><div class="c" id="cL${i}" style="border:3px solid #F0C9B9;color:#B4644A"><div class="rip" id="rL${i}" style="border:3px solid #D97757"></div>${L[i][1]}</div><div class="t">${L[i][0]}</div></div>`;
-  nh+=`<div class="node" id="nR${i}" style="left:${NXR-42}px;top:${MC.y+dy-42}px"><div class="c" id="cR${i}" style="border:3px solid #C9CCFF;color:#3F55D8;font-size:${R[i][1].length>2?20:28}px"><div class="rip" id="rR${i}" style="border:3px solid #5B5FF5"></div><div class="spin" id="sR${i}"></div>${R[i][1]}</div><div class="t">${R[i][0]}</div></div>`;});
+  nh+=`<div class="node" id="nR${i}" style="left:${NXR-42}px;top:${MC.y+dy-42}px"><div class="c" id="cR${i}" style="border:3px solid #C9CCFF;color:#3F55D8"><div class="rip" id="rR${i}" style="border:3px solid #5B5FF5"></div><div class="spin" id="sR${i}"></div>${R[i][1]}</div><div class="t">${R[i][0]}</div></div>`;});
 $('nodes').innerHTML=nh;
-$('tags').innerHTML=['Grok','Gemini','Cursor','Notion','Slack','Raycast','GitHub Copilot','Custom MCP','Pi','OpenCode','ACP agents'].map((s,i)=>`<span class="tag" id="tg${i}">${s}</span>`).join('');
+const TAGS=['Grok','Cursor','Notion','Slack','Raycast','GitHub Copilot','Custom MCP','Claude Code','Gemini CLI','OpenCode','Pi','Kimi','Qwen','ACP agents'];
+$('tags').innerHTML=TAGS.map((s,i)=>`<span class="tag" id="tg${i}">${s}</span>`).join('');
 const PATHS={};
 function getPath(key,d){if(!PATHS[key]){const el=document.createElementNS('http://www.w3.org/2000/svg','path');el.setAttribute('d',d);$('measure').appendChild(el);PATHS[key]={d,el,len:el.getTotalLength()};}return PATHS[key];}
 
@@ -187,23 +186,41 @@ function buildLoop(start,cyc,src,agent,labels){let t=start;const legs=[],works=[
     legs.push({a:t,b:t+c[2],dir:'B',k,src,agent,label:labels[k]?labels[k][1]:''});t+=c[2]+c[3];});
   return {legs,works,end:t-cyc[cyc.length-1][3],n:cyc.length};}
 const LOOP=buildLoop(9.3,[[1.0,.6,1.0,.45],[.75,.35,.75,.25],[.52,.18,.52,.12],[.4,.1,.4,.07],[.31,.07,.31,.05],[.25,.05,.25,.04],[.2,.035,.2,.03],[.17,.03,.17,.02]],0,0,
-  [['codex_create · refactor auth + tests','completed → wake Claude'],['codex_send · fix token refresh','completed → wake Claude']]);
+  [['Refactor auth + tests','completed → wake Claude'],['Fix token refresh','completed → wake Claude']]);
 const BINGO=LOOP.end;
-const LOOP2=buildLoop(BINGO+3.0,[[.55,.25,.55,.2],[.4,.15,.4,.1]],1,0,[['plan → Codex','done → ChatGPT']]);
-const S4END=LOOP2.end+0.9, S5=S4END, DUR=S5+4.6;
-const ALLLEGS=[...LOOP.legs,...LOOP2.legs];
+const S4=BINGO+1.9, S5=BINGO+7.4, DUR=S5+4.6;
+const ROUTES=[
+  {src:0,agent:0,delay:.98,timing:[1.1,.53,1.07,0],task:'Next segment',work:'Implementing next segment…',result:'Segment checks passed',received:'✓ Ready for review'},
+  {src:1,agent:1,delay:.62,timing:[1.12,.45,1.05,0],task:'UI polish pass',work:'Polishing the UI…',result:'Polish pass done',received:'✓ Result read back'},
+  {src:2,agent:2,delay:.8,timing:[1.12,.69,1.13,0],task:'Read-only log scan',work:'Scanning logs…',result:'Findings ready',received:'✓ Findings read back'},
+].map(route=>({...route,...buildLoop(S4+route.delay,[route.timing],route.src,route.agent,[])}));
+const TAG_START=Math.min(...ROUTES.map(route=>route.end))+.15;
+const ALLLEGS=[...LOOP.legs,...ROUTES.flatMap(route=>route.legs)];
+const ALLWORK=[...LOOP.works,...ROUTES.flatMap(route=>route.works)];
+const routeKey=leg=>`${leg.dir}${leg.src}${leg.agent}`;
+const routeLegs=Object.groupBy(ALLLEGS,routeKey);
+const cometTracks=Object.entries(routeLegs).map(([key,legs])=>{
+  const {dir,src,agent}=legs[0];
+  const color=dir==='O'?'#D97757':'#5B5FF5';
+  const offset=src*10;
+  const path=dir==='O'?outPath(src,agent,offset):backPath(src,agent,offset);
+  $('comets').insertAdjacentHTML('beforeend',`<g id="comet-${key}"><path fill="none" stroke="${color}" stroke-width="16" stroke-linecap="round" filter="url(#glow)"/><path fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle r="20" fill="${color}" filter="url(#glow)"/><circle r="8" fill="#fff" stroke="${color}" stroke-width="3"/></g>`);
+  $('comet-labels').insertAdjacentHTML('beforeend',`<div class="plabel" id="label-${key}" style="background:${color}"></div>`);
+  return {legs,path:getPath(key,path),group:$('comet-'+key),label:$('label-'+key)};
+});
+$('route-bubbles').innerHTML=ROUTES.map(({src,agent})=>`
+  <div class="bub" id="route-source-${src}" style="left:${NXL-350}px;top:${MC.y+NY[src]-37}px"><div class="hd">${L[src][0]}</div><div class="tx"></div></div>
+  <div class="bub" id="route-agent-${agent}" style="left:${NXR+60}px;top:${MC.y+NY[agent]-37}px"><div class="hd">${R[agent][0]}</div><div class="tx"></div></div>`).join('');
 
-const BL=[[8.9,'Plan ready. Sending to Codex.'],[LOOP.legs[0].a+.15,'Dispatched. Ending my turn.'],[LOOP.legs[1].b,'Reviewing… expired tokens never refresh.'],[LOOP.legs[2].a+.1,'Follow-up sent.'],[LOOP.legs[3].b,'Reviewing turn 2…']];
+const BL=[[8.9,'Plan ready. Sending to Codex.'],[LOOP.legs[0].a+.15,'Dispatched. Notifications verified.'],[LOOP.legs[1].b,'Reviewing… expired tokens never refresh.'],[LOOP.legs[2].a+.1,'Follow-up sent.'],[LOOP.legs[3].b,'Reviewing turn 2…']];
 for(let k=2;k<LOOP.n;k++)BL.push([LOOP.legs[2*k+1].b,`Reviewing turn ${k+1}…`]);
 BL.push([BINGO,'✓ Ready to merge.']);
 const BR=[];LOOP.works.forEach((w,k)=>{BR.push([w.a,k===0?'Running · 5 steps':(k===1?'Running follow-up':`Running turn ${k+1}`)]);BR.push([w.b,k===0?'✓ +214 −87 · 128 passed':(k===1?'✓ 129 passed':`✓ turn ${k+1} green`)]);});
 BR.push([BINGO,'✓ All checks green.']);
-const BL2=[[BINGO+2.4,'Thinking with GPT-6 Astra Pro…'],[LOOP2.legs[0].a,'Plan ready → Codex'],[LOOP2.legs[1].b,'Reviewed. One more pass.'],[LOOP2.legs[3].b,'✓ Migration verified.']];
-const BR2=[[LOOP2.works[0].a,'Migrating sync engine…'],[LOOP2.works[0].b,'✓ 3 adapters moved'],[LOOP2.works[1].a,'Running checks…'],[LOOP2.works[1].b,'✓ Suite green']];
 function pick(list,t){let cur=null;for(const e of list)if(t>=e[0])cur=e;return cur;}
 
-const CAPS=[[7.7,9.2,'Cloud chats on one side. Local agents on the other.'],
- [9.3,LOOP.works[0].b,'Claude plans. ARC carries the job to Codex on your Mac.'],
+const CAPS=[[7.7,9.2,'Control sources on one side. Local agents on the other.'],
+ [9.3,LOOP.works[0].b,'Claude plans. ARC carries the job to Codex on your computer.'],
  [LOOP.works[0].b,16.2,'Codex finishes. ARC wakes Claude. Claude reviews.'],
  [16.2,BINGO-.05,'Again and again. Nobody relaying in between.']];
 $('caps').innerHTML=CAPS.map((c,i)=>`<div class="cap" id="cap${i}">${c[2]}</div>`).join('');
@@ -217,14 +234,14 @@ const SFX=[];
  for(let i=0;i<4;i++){SFX.push({t:7.45+i*.12+.4,type:'pop',n:i},{t:7.55+i*.12+.5,type:'pop',n:i+4});}
  ALLLEGS.forEach(l=>{SFX.push({t:l.a,type:'zip',d:l.b-l.a,dir:l.dir,k:l.k});SFX.push({t:l.b,type:'arrive',dir:l.dir,k:l.k});});
  SFX.push({t:BINGO,type:'bingo'});
- for(let i=0;i<11;i++)SFX.push({t:LOOP2.end+.15+i*.05,type:'tick',n:i});
+ for(let i=0;i<TAGS.length;i++)SFX.push({t:TAG_START+i*.05,type:'tick',n:i});
  SFX.push({t:S5+.3,type:'end'});})();
 
 function nodeEl(side,i){return $((side==='L'?'n':'n')+side+i);}
 function lastArrival(side,i,t){let last=-99;ALLLEGS.forEach(l=>{if(l.b<=t){if(l.dir==='O'&&side==='R'&&l.agent===i)last=Math.max(last,l.b);if(l.dir==='B'&&side==='L'&&l.src===i)last=Math.max(last,l.b);}});return last;}
-function setComet(id,lbl,leg,t){const g=$(id),lb=$(lbl);
+function setComet({group:g,label:lb,legs,path:pth},t){
+  const leg=legs.find(l=>t>=l.a-.04&&t<=l.b+.12);
   if(!leg){grp(g,0);lb.style.visibility='hidden';return;}
-  const pth=leg.dir==='O'?getPath('O'+leg.src+leg.agent,outPath(leg.src,leg.agent)):getPath('B'+leg.src+leg.agent,backPath(leg.src,leg.agent));
   const x=P(t,leg.a,leg.b),head=pth.len*(leg.k<2?eio(x):x),seg=lerp(150,420,clamp(leg.k/6));
   g.querySelectorAll('path').forEach(p=>{p.setAttribute('d',pth.d);p.setAttribute('stroke-dasharray',`${seg} ${pth.len*3}`);p.setAttribute('stroke-dashoffset',seg-head);});
   const pt=pth.el.getPointAtLength(head);g.querySelectorAll('circle').forEach(c=>{c.setAttribute('cx',pt.x);c.setAttribute('cy',pt.y);});
@@ -235,12 +252,12 @@ function render(t){
   grp($('s1'),1-P(t,3.7,4.3));grp($('s1gap'),(1-P(t,3.7,4.3))*P(t,2.3,2.8));
   enter($('s1a'),t,0.1);enter($('s1b'),t,1.2);
   const phIn=eo(P(t,0,0.45));show($('ph1'),phIn,(1-phIn)*60,1-0.06*eo(P(t,3.7,4.3)));
-  const macIn=eo(P(t,0.35,0.85));show($('mac'),macIn,(1-macIn)*40,1-0.06*eo(P(t,3.7,4.3)));show($('maclbl'),macIn,(1-macIn)*40);
+  const computerIn=eo(P(t,0.35,0.85));show($('computer'),computerIn,(1-computerIn)*40,1-0.06*eo(P(t,3.7,4.3)));show($('computerlbl'),computerIn,(1-computerIn)*40);
   const msg='Refactor the auth module and add tests.';
   if(t<1.3){const n=Math.round(msg.length*P(t,0.5,1.3));$('p1comp').innerHTML=esc(msg.slice(0,n))+'<span class="caret"></span>';$('p1comp').style.color='#222';}
   else{$('p1comp').innerHTML='Reply to Claude…';$('p1comp').style.color='#aaa';}
   grow($('p1m1'),t,1.3);grow($('p1m2'),t,1.7);
-  typeG($('p1m2t'),'Plan’s ready — but your code and Codex live on your Mac.',P(t,1.75,2.55));
+  typeG($('p1m2t'),'Plan’s ready. Your code and tools are on your computer.',P(t,1.75,2.55));
   enter($('s1relay'),t,2.5,1e9,10);$('gapPath').setAttribute('stroke-dashoffset',-t*24);
 
   const size=track(t,[[0,330],[6.8,330],[7.4,MS],[S5-.2,MS],[S5+.6,250]]);
@@ -261,23 +278,22 @@ function render(t){
   const topoFade=1-P(t,S5-.3,S5+.2);
   ['emL','emR'].forEach((id,i)=>dash($(id),eio(P(t,7.2+i*.08,7.6+i*.08))));$('topo').style.opacity=topoFade;
   const loopFocus=P(t,8.8,9.2)*(1-P(t,BINGO+.6,BINGO+1.2));
-  const chatFocus=P(t,BINGO+2.0,BINGO+2.5)*(1-P(t,LOOP2.end+.1,LOOP2.end+.5));
+  const routeFocus=P(t,S4,S4+.48)*(1-P(t,S5-.5,S5));
   for(let i=0;i<4;i++){const a=7.35+i*.12;
     dash($('lnL'+i),eio(P(t,a,a+.45)));dash($('lnR'+i),eio(P(t,a+.08,a+.53)));
-    const actL=(i===0?loopFocus:0)+(i===1?chatFocus:0),actR=(i===0?Math.max(loopFocus,chatFocus):0);
-    const dimL=1-0.65*Math.max(loopFocus,chatFocus)*(1-actL),dimR=1-0.65*Math.max(loopFocus,chatFocus)*(1-actR);
-    $('lnL'+i).style.opacity=dimL;$('lnR'+i).style.opacity=dimR;
+    const active=Math.max(i===0?loopFocus:0,i<ROUTES.length?routeFocus:0);
+    const dim=1-0.65*Math.max(loopFocus,routeFocus)*(1-active);
+    $('lnL'+i).style.opacity=dim;$('lnR'+i).style.opacity=dim;
     const xl=back(P(t,a+.35,a+.7)),xr=back(P(t,a+.45,a+.8));
-    show($('nL'+i),clamp(P(t,a+.35,a+.55))*topoFade*dimL,0,xl*(1+.12*actL));
-    show($('nR'+i),clamp(P(t,a+.45,a+.65))*topoFade*dimR,0,xr*(1+.12*actR));
-    $('cL'+i).style.borderColor=actL>.5?'#D97757':'#F0C9B9';$('cR'+i).style.borderColor=actR>.5?'#5B5FF5':'#C9CCFF';
+    show($('nL'+i),clamp(P(t,a+.35,a+.55))*topoFade*dim,0,xl*(1+.12*active));
+    show($('nR'+i),clamp(P(t,a+.45,a+.65))*topoFade*dim,0,xr*(1+.12*active));
+    $('cL'+i).style.borderColor=active>.5?'#D97757':'#F0C9B9';$('cR'+i).style.borderColor=active>.5?'#5B5FF5':'#C9CCFF';
     ['L','R'].forEach(s=>{const la=lastArrival(s,i,t),x=P(t,la,la+.55);const r=$('r'+s+i);r.style.opacity=t-la<.55?(1-x)*.8:0;r.style.transform=`scale(${1+x*.9})`;});
-    const sp=$('sR'+i);const w=[...LOOP.works,...LOOP2.works].find(w=>w.agent===i&&t>=w.a-.02&&t<=w.b);sp.style.opacity=w&&i===0?1:0;sp.style.transform=`rotate(${t*720}deg)`;}
+    const sp=$('sR'+i);const w=ALLWORK.some(w=>w.agent===i&&t>=w.a-.02&&t<=w.b);sp.style.opacity=w?1:0;sp.style.transform=`rotate(${t*720}deg)`;}
   const sideO=Math.min(P(t,7.6,8.0),1-P(t,BINGO+1.6,BINGO+2.0));show($('sideL'),sideO);show($('sideR'),sideO);
   CAPS.forEach((c,i)=>enter($('cap'+i),t,c[0],c[1],12,.35));
 
-  const legO=ALLLEGS.find(l=>l.dir==='O'&&t>=l.a-.04&&t<=l.b+.12),legB=ALLLEGS.find(l=>l.dir==='B'&&t>=l.a-.04&&t<=l.b+.12);
-  setComet('cometO','lblO',legO,t);setComet('cometB','lblB',legB,t);
+  cometTracks.forEach(track=>setComet(track,t));
   const hO=getPath('O00',outPath(0,0)),hB=getPath('B00',backPath(0,0));
   $('heatO').setAttribute('d',hO.d);$('heatB').setAttribute('d',hB.d);
   const doneLegs=LOOP.legs.filter(l=>l.b<=t).length;
@@ -289,12 +305,10 @@ function render(t){
   const lastB=LOOP.legs.filter(l=>l.dir==='B'&&l.b<=t).pop();const bump=lastB?Math.sin(Math.PI*P(t,lastB.b,lastB.b+.18)):0;
   show(ctr,P(t,LOOP.legs[1].b-.05,LOOP.legs[1].b+.1)*(1-P(t,BINGO-.02,BINGO+.05)),0,1+.3*bump);
   const bL=$('bubL'),bR=$('bubR');
-  const inS4=t>=BINGO+2.2;const srcI=inS4?1:0;
-  bL.style.left=(NXL-60-290)+'px';bL.style.top=(MC.y+NY[srcI]-46)+'px';bR.style.left=(NXR+60)+'px';bR.style.top=(MC.y+NY[0]-46)+'px';
-  $('bubLh').innerHTML=inS4?'ChatGPT · Chat <span class="pill">GPT-6 Astra Pro</span>':'Claude';
-  const eL=pick(inS4?BL2:BL,t),eR=pick(inS4?BR2:BR,t);
-  const oL=inS4?Math.min(P(t,BINGO+2.4,BINGO+2.8),1-P(t,S4END-.35,S4END)):Math.min(P(t,8.9,9.25),1-P(t,BINGO+1.5,BINGO+1.9));
-  const oR=inS4?Math.min(P(t,LOOP2.works[0].a,LOOP2.works[0].a+.2),1-P(t,S4END-.35,S4END)):Math.min(P(t,LOOP.works[0].a,LOOP.works[0].a+.25),1-P(t,BINGO+1.5,BINGO+1.9));
+  bL.style.left=(NXL-350)+'px';bL.style.top=(MC.y+NY[0]-46)+'px';bR.style.left=(NXR+60)+'px';bR.style.top=(MC.y+NY[0]-46)+'px';
+  const eL=pick(BL,t),eR=pick(BR,t);
+  const oL=Math.min(P(t,8.9,9.25),1-P(t,BINGO+1.5,BINGO+1.9));
+  const oR=Math.min(P(t,LOOP.works[0].a,LOOP.works[0].a+.25),1-P(t,BINGO+1.5,BINGO+1.9));
   if(eL)$('bubLt').textContent=eL[1];if(eR)$('bubRt').textContent=eR[1];
   const kL=eL?1+.05*Math.sin(Math.PI*P(t,eL[0],eL[0]+.2)):1,kR=eR?1+.05*Math.sin(Math.PI*P(t,eR[0],eR[0]+.2)):1;
   show(bL,eL?oL:0,0,kL);show(bR,eR?oR:0,0,kR);
@@ -310,14 +324,24 @@ function render(t){
   }
   const dn=$('done');const di=back(P(t,BINGO+.12,BINGO+.55));show(dn,clamp(P(t,BINGO+.12,BINGO+.3))*(1-P(t,BINGO+1.7,BINGO+2.0)),(1-clamp(di))*30,lerp(.85,1,di));
 
-  const s4on=t>=BINGO+1.9&&t<S4END+.1;grp($('s4'),s4on?1:0);
-  enter($('s4a'),t,BINGO+2.0,S4END);enter($('s4b'),t,BINGO+2.25,S4END);
-  enter($('also'),t,LOOP2.end+.05,S4END,10);for(let i=0;i<11;i++)enter($('tg'+i),t,LOOP2.end+.15+i*.05,S4END,10,.3);
+  grp($('s4'),t>=S4&&t<S5?1:0);
+  enter($('s4a'),t,S4,S5);enter($('s4b'),t,S4+.12,S5);
+  ROUTES.forEach(route=>{
+    const [outbound,inbound]=route.legs;
+    const source=$('route-source-'+route.src),agent=$('route-agent-'+route.agent);
+    source.lastElementChild.textContent=t>=inbound.b?route.received:route.task;
+    agent.lastElementChild.textContent=t>=inbound.a?route.result:route.work;
+    source.lastElementChild.style.color=t>=inbound.b?'#3340B8':'';
+    enter(source,t,outbound.a-.38,S5,10,.3);
+    enter(agent,t,outbound.b,S5,10,.25);
+  });
+  enter($('also'),t,TAG_START-.2,S5,10);
+  TAGS.forEach((_,i)=>enter($('tg'+i),t,TAG_START+i*.05,S5,10,.3));
 
   grp($('s5'),t>=S5?1:0);
   enter($('e1'),t,S5+.45,1e9,20);enter($('e2'),t,S5+.8,1e9,14);enter($('e3'),t,S5+1.05,1e9,14);enter($('e4'),t,S5+1.4,1e9,14);
 }
-window.render=render;window.DUR=DUR;window.SFX=SFX;window.MARKS={BINGO,S5,DUR,LOOP2END:LOOP2.end};
+window.render=render;window.DUR=DUR;window.SFX=SFX;window.MARKS={BINGO,S4,S5,DUR,TAG_START};
 if(location.hash==='#play'){const t0=performance.now();(function f(){render(((performance.now()-t0)/1000)%DUR);requestAnimationFrame(f);})();}
 else render(parseFloat(location.hash.slice(1))||0);
 </script>

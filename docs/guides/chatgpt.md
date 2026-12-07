@@ -2,15 +2,9 @@
 
 **English** | [简体中文](../zh-CN/guides/chatgpt.md)
 
-Use Chat mode to reason through a problem with GPT-6 Astra Pro, then let Codex implement the plan on your computer. ARC lets Chat read current project facts before it decides what to delegate.
+Reason through a problem in ChatGPT, then let Codex or another local Agent implement the plan on your computer. ARC lets ChatGPT inspect the current project before it dispatches work.
 
 Call `guide` first for this connection’s workflow, enabled ops, and examples. Use `guide({"op":"codex_create"})` for the full schema. Invoke operations through `query({"op":"…","args":{…}})` or `act({"op":"…","args":{…}})`; reread `guide` when a result’s `arcVersion` changes.
-
-## Choose the Chat model
-
-Use a ChatGPT Pro, Business, or Enterprise account where the Chat Pro option is available. Select GPT-6 Astra Pro (also presented as GPT-6 Pro, powered by Astra) in Chat's model/thinking controls. Confirm the option in your account before making it part of your workflow.
-
-Codex offers the ordinary `gpt-6-astra` model; its model list does not expose a separate Astra Pro option. Choose the reasoning model in Chat and the execution model in Codex independently. ARC forwards the task's model settings; it does not add Chat models to Codex. See OpenAI's [model guide](https://learn.chatgpt.com/docs/models) for current Codex choices.
 
 ## Connect with a remote link
 
