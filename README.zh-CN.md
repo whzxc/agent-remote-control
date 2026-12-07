@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/bc58f15f-4d6e-4a0c-a78f-a7661e1ccf33
 
 ## 协作闭环（Loop）
 
-在网页、手机或桌面客户端的控制源里讨论和规划，使用方式取决于客户端。控制源通过 ARC 读取当前文件、Git 状态和任务，再把明确的一轮工作派给你电脑上的 Agent。ARC 观测到任务完成、失败或需要输入时，会向已验证的通知目标或有效订阅发送状态，其余控制源会回查进度。控制源读取结果、审查改动并派发下一轮。Claude Code 云端会话 → Codex 是典型的闭环：通知验证后，Claude 可结束当轮，收到 ARC 通知后回来继续。计划和结果都经由 ARC 传递。
+在网页、手机或桌面应用的控制源里讨论和规划。控制源通过 ARC 读取项目当前的文件、Git 状态和任务，再把明确的一轮工作派给你电脑上的 Agent。Agent 完成、失败或需要输入时，结果会回到发起任务的对话。配置好通知的对话由 ARC 唤醒，其他控制源会回查。控制源审查改动，再派发下一轮。Claude Code 云端会话 → Codex 是典型的闭环。通知验证后，Claude 可在派发后结束当轮，收到 ARC 通知再回来继续。
 
 <details>
 <summary>查看 ARC 应用界面</summary>
@@ -27,7 +27,7 @@ https://github.com/user-attachments/assets/bc58f15f-4d6e-4a0c-a78f-a7661e1ccf33
 | --- | --- | --- |
 | Claude | claude.ai 上的 Claude Code 通过远程链接接入（网页、手机、桌面），本机也可接入 Claude Code 或 Claude Desktop | 通知验证后，ARC 唤醒发起任务的 Claude Code 云端会话 |
 | ChatGPT | Chat 或 Work 通过远程链接或 OpenAI Secure Tunnel 接入，取决于可用权限 | Work 可订阅任务事件，Chat 通过有时限的等待回查 |
-| Gemini | 在入口可用时，通过 Gemini 自定义应用和 OAuth 远程链接接入 | Gemini 应用回查结果。本机 Antigravity 可作为独立控制源接入，在经验证的原生会话里接收结果 |
+| Gemini | 在入口可用时，通过 Gemini 自定义应用和 OAuth 远程链接接入 | Gemini 应用会回查结果。同一台电脑上的 Antigravity 可作为独立控制源接入，通知验证后，ARC 会唤醒对应会话 |
 
 Grok、Notion、Slack、Cursor、GitHub Copilot、Raycast、Microsoft Copilot 和自定义 MCP 客户端使用各自支持的传输和认证方式接入，在连接权限范围内共享 ARC 的项目和任务空间。
 
@@ -46,7 +46,7 @@ Pi 也可一起使用，此外还有 19 个内置 ACP Agent，包括 Claude Code
 ## 日常协作
 
 - **派发策略**提供各 Agent 的模型与推理强度条件、派发包和历史结果。[派发包](docs/zh-CN/concepts.md)
-- **审查**可对已结束的轮次记录通过或返工，并可记录问题数量和备注。[本机 Agents（英文）](docs/reference/agents.md)
+- **审查**可对已结束的轮次记录通过或返工，并可记录问题数量和备注。[审查操作（英文）](docs/reference/cli.md#local-code-profile)
 - **Agent Board**集中显示共享资源上的通知和阻塞项。Agent 也可以交换协作消息。[Agent Board](docs/zh-CN/guides/event-center.md)
 - **Device Link**（实验性功能）配对运行 ARC 的电脑，可向已授权设备上的 Agent 派发任务。[连接指南](docs/zh-CN/guides/connections.md)
 - **用量环**在首页拓扑中显示 Codex、Claude Code、Antigravity 等可读取的用量。[用量（英文）](docs/reference/subscriptions.md)
@@ -61,6 +61,7 @@ Pi 也可一起使用，此外还有 19 个内置 ACP Agent，包括 Claude Code
 - **共享中继：**选择「添加连接 → 粘贴中继链接」，粘贴邀请链接。部署者可在 Cloudflare 后台查看经过中继的流量，请只加入你信任的人。
 
 ### 添加控制源：三步
+
 1. 选择 Claude、ChatGPT、Gemini 或其他控制源，选定兼容的连接后复制远程链接。
 2. 按面板内的路径，在控制源设置里添加该链接。
 3. 使用 OAuth 时，回到 ARC，核对浏览器与批准卡片上的四位配对码，再批准。
@@ -81,7 +82,6 @@ Pi 也可一起使用，此外还有 19 个内置 ACP Agent，包括 Claude Code
 - **案例：**[为什么做 ARC](docs/zh-CN/story.md) · [恢复 Codex 客户端登录](docs/zh-CN/stories/codex-client-login-recovery.md)
 - **参考（英文）：**[工具](docs/reference/tools.md) · [Agents](docs/reference/agents.md) · [CLI](docs/reference/cli.md) · [OAuth](docs/reference/oauth.md) · [订阅额度](docs/reference/subscriptions.md) · [Linux](docs/reference/linux.md)
 - **维护：**[开发规范（英文）](AGENTS.md)
-
 
 本机 ChatGPT Desktop 面板由独立的 [Usage](https://github.com/whzxc/chatgpt-usage-plugin) 和 [Kanban](https://github.com/whzxc/chatgpt-kanban-plugin) 插件仓库维护。
 

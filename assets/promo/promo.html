@@ -154,16 +154,26 @@ const arcPt=(deg,r=ER)=>[MC.x+r*Math.cos(deg*Math.PI/180),MC.y+r*Math.sin(deg*Ma
 function arcD(a0,a1,r=ER){const p0=arcPt(a0,r),p1=arcPt(a1,r);return `M ${p0[0]} ${p0[1]} A ${r} ${r} 0 0 ${a1>a0?1:0} ${p1[0]} ${p1[1]}`;}
 const NY=[-195,-65,65,195],NXL=500,NXR=1420;
 const angL=[200,188,172,160],angR=[-20,-8,8,20];
-const L=[['Claude','C'],['ChatGPT','GPT'],['Gemini','G'],['More','+']];
-const R=[['Codex','C'],['Antigravity','A'],['DeepSeek Harness','D'],['ACP agents','+']];
+const L=[['Claude','C'],['ChatGPT','G'],['Gemini','✦'],['More','+']];
+const R=[['Codex','</>'],['Antigravity','A'],['DeepSeek Harness','D'],['ACP agents','+']];
 const mpt=(ux,uy)=>[MC.x+(ux-50)*SC,MC.y+(uy-50)*SC];
 const UP0=mpt(23.35,32.29),UP1=mpt(76.65,32.29),DN0=mpt(76.65,67.71),DN1=mpt(23.35,67.71);
 const RE=ER+4;
 function outPath(i,j,offset=0){const ny=MC.y+NY[i],p=arcPt(angL[i],RE),q=arcPt(angR[j],RE),ry=MC.y+NY[j];
   return `M ${NXL+46} ${ny} C ${NXL+190} ${ny}, ${p[0]-150} ${p[1]}, ${p[0]} ${p[1]} L ${UP0[0]} ${UP0[1]+offset} A ${AR} ${AR} 0 0 1 ${UP1[0]} ${UP1[1]+offset} L ${q[0]} ${q[1]} C ${q[0]+150} ${q[1]}, ${NXR-190} ${ry}, ${NXR-46} ${ry}`;}
-function backPath(i,j,offset=0){const ny=MC.y+NY[i],p=arcPt(angL[i],RE),q=arcPt(angR[j],RE),ry=MC.y+NY[j];const qa=arcPt(30,RE),pa=arcPt(150,RE);
-  const s1=angR[j]<30?`A ${RE} ${RE} 0 0 1 ${qa[0]} ${qa[1]}`:'';const s2=angL[i]>150?`A ${RE} ${RE} 0 0 1 ${p[0]} ${p[1]}`:`L ${p[0]} ${p[1]}`;
-  return `M ${NXR-46} ${ry} C ${NXR-190} ${ry}, ${q[0]+150} ${q[1]}, ${q[0]} ${q[1]} ${s1} L ${DN0[0]} ${DN0[1]+offset} A ${AR} ${AR} 0 0 1 ${DN1[0]} ${DN1[1]+offset} L ${pa[0]} ${pa[1]} ${s2} C ${p[0]-150} ${p[1]}, ${NXL+190} ${ny}, ${NXL+46} ${ny}`;}
+function backPath(i,j,offset=0){
+  const ny=MC.y+NY[i],p=arcPt(angL[i],RE),q=arcPt(angR[j],RE),ry=MC.y+NY[j];
+  const start=`M ${NXR-46} ${ry} C ${NXR-190} ${ry}, ${q[0]+150} ${q[1]}, ${q[0]} ${q[1]}`;
+  const end=`C ${p[0]-150} ${p[1]}, ${NXL+190} ${ny}, ${NXL+46} ${ny}`;
+  const [rightX,rightY]=[DN0[0],DN0[1]+offset], [leftX,leftY]=[DN1[0],DN1[1]+offset];
+  const lowerArc=`A ${AR} ${AR} 0 0 1 ${leftX} ${leftY}`;
+  if(offset){
+    const tangentX=(DN0[1]-MC.y)*.5,tangentY=(DN0[0]-MC.x)*.5;
+    return `${start} C ${q[0]-32} ${q[1]}, ${rightX+tangentX} ${rightY-tangentY}, ${rightX} ${rightY} ${lowerArc} C ${leftX-tangentX} ${leftY-tangentY}, ${p[0]+32} ${p[1]}, ${p[0]} ${p[1]} ${end}`;
+  }
+  const qa=arcPt(30,RE),pa=arcPt(150,RE);
+  return `${start} A ${RE} ${RE} 0 0 1 ${qa[0]} ${qa[1]} L ${rightX} ${rightY} ${lowerArc} L ${pa[0]} ${pa[1]} A ${RE} ${RE} 0 0 1 ${p[0]} ${p[1]} ${end}`;
+}
 
 let topo=`<path id="emL" d="${arcD(212,148)}" pathLength="1" fill="none" stroke="#D97757" stroke-width="14" stroke-linecap="round"/><path id="emR" d="${arcD(-32,32)}" pathLength="1" fill="none" stroke="#5B5FF5" stroke-width="14" stroke-linecap="round"/>`;
 NY.forEach((dy,i)=>{const p=arcPt(angL[i],RE),ny=MC.y+dy;
@@ -174,7 +184,7 @@ $('topo').innerHTML=topo;
 let nh='';
 NY.forEach((dy,i)=>{
   nh+=`<div class="node" id="nL${i}" style="left:${NXL-42}px;top:${MC.y+dy-42}px"><div class="c" id="cL${i}" style="border:3px solid #F0C9B9;color:#B4644A"><div class="rip" id="rL${i}" style="border:3px solid #D97757"></div>${L[i][1]}</div><div class="t">${L[i][0]}</div></div>`;
-  nh+=`<div class="node" id="nR${i}" style="left:${NXR-42}px;top:${MC.y+dy-42}px"><div class="c" id="cR${i}" style="border:3px solid #C9CCFF;color:#3F55D8"><div class="rip" id="rR${i}" style="border:3px solid #5B5FF5"></div><div class="spin" id="sR${i}"></div>${R[i][1]}</div><div class="t">${R[i][0]}</div></div>`;});
+  nh+=`<div class="node" id="nR${i}" style="left:${NXR-42}px;top:${MC.y+dy-42}px"><div class="c" id="cR${i}" style="border:3px solid #C9CCFF;color:#3F55D8;font-size:${R[i][1].length>2?20:28}px"><div class="rip" id="rR${i}" style="border:3px solid #5B5FF5"></div><div class="spin" id="sR${i}"></div>${esc(R[i][1])}</div><div class="t">${R[i][0]}</div></div>`;});
 $('nodes').innerHTML=nh;
 const TAGS=['Grok','Cursor','Notion','Slack','Raycast','GitHub Copilot','Custom MCP','Claude Code','Gemini CLI','OpenCode','Pi','Kimi','Qwen','ACP agents'];
 $('tags').innerHTML=TAGS.map((s,i)=>`<span class="tag" id="tg${i}">${s}</span>`).join('');

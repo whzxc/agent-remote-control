@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/1f1510a0-6e35-4d47-986a-6c86952e4693
 
 ## The Loop
 
-Discuss and plan in a control source on the web, phone or desktop, depending on the client. Through ARC, it reads current files, Git state and tasks, then dispatches a concrete round to an Agent on your computer. With a verified notification target or an active subscription, ARC signals when an observed turn finishes, fails or needs input. Other sources check back. The source reads the result, reviews the changes and sends the next round. Claude Code cloud → Codex is the signature loop: once delivery is verified, Claude can end its turn and ARC brings it back to continue. Plans and results travel through ARC.
+Discuss and plan in a control source on the web, your phone or a desktop app. Through ARC it reads the project's current files, Git state and tasks, then dispatches a concrete round to an Agent on your computer. When the Agent finishes, fails or needs input, the result comes back to that conversation. ARC wakes it when notifications are set up, and other sources check back. The source reviews the changes and sends the next round. Claude Code cloud → Codex is the signature loop. With notifications verified, Claude can end its turn after dispatch and ARC brings it back to continue.
 
 <details>
 <summary>Explore the ARC app</summary>
@@ -27,7 +27,7 @@ Discuss and plan in a control source on the web, phone or desktop, depending on 
 | --- | --- | --- |
 | Claude | Claude Code on claude.ai via a remote link (web, mobile, desktop); Claude Code or Claude Desktop locally | ARC wakes the initiating Claude Code cloud session after notification delivery is verified |
 | ChatGPT | Chat or Work via a remote link or OpenAI Secure Tunnel, where available | Work can subscribe to task events; Chat checks back with bounded waits |
-| Gemini | Gemini app via a custom app and an OAuth remote link, where available | The Gemini app checks back. Local Antigravity can connect as its own control source and receive results in its verified native conversation |
+| Gemini | Gemini app via a custom app and an OAuth remote link, where available | The Gemini app checks back. Antigravity on the same computer connects as its own source, and ARC wakes its conversation once notifications are verified |
 
 Grok, Notion, Slack, Cursor, GitHub Copilot, Raycast, Microsoft Copilot and custom MCP clients connect with their supported transport and authentication and share ARC's project and task namespace, subject to connection permissions.
 
@@ -46,7 +46,7 @@ Pi also runs alongside them, as do 19 other built-in ACP Agents including Claude
 ## Built for everyday use
 
 - **Routing policy** provides per-Agent model and effort criteria, dispatch packs and outcome history. [Dispatch packs](docs/reference/tools.md#dispatch-packs)
-- **Reviews** record pass or rework on a finished turn, with optional defect counts and notes. [Local Agents](docs/reference/agents.md)
+- **Reviews** record pass or rework on a finished turn, with optional defect counts and notes. [Review operations](docs/reference/cli.md#local-code-profile)
 - **Agent Board** surfaces notices and blockers on shared resources. Agents can also exchange coordination messages. [Agent Board](docs/guides/event-center.md)
 - **Device Link** (experimental) pairs ARC computers and dispatches to authorized Agents on linked devices. [Connections](docs/guides/connections.md#homepage-modes-and-paired-devices)
 - **Quota rings** show available usage readings for Codex, Claude Code, Antigravity and more on the home topology. [Subscriptions](docs/reference/subscriptions.md)
@@ -61,6 +61,7 @@ Pi also runs alongside them, as do 19 other built-in ACP Agents including Claude
 - **Shared relay:** choose **Add connection → Paste relay link** and paste the invite. The relay host can inspect relayed traffic in Cloudflare. Only join someone you trust.
 
 ### Add a control source in three steps
+
 1. Choose Claude, ChatGPT, Gemini or another control source. Select a compatible connection and copy its remote link.
 2. Follow the panel’s path to add the link in that control source’s settings.
 3. For OAuth, return to ARC, compare the four-character pairing codes in your browser and approval card, and approve.
@@ -81,7 +82,6 @@ For help from a local Agent with installation or setup:
 - **Stories:** [Why ARC](docs/story.md) · [Recovering a Codex client login](docs/stories/codex-client-login-recovery.md)
 - **Reference (English):** [Tools](docs/reference/tools.md) · [Agents](docs/reference/agents.md) · [CLI](docs/reference/cli.md) · [OAuth](docs/reference/oauth.md) · [Subscriptions](docs/reference/subscriptions.md) · [Linux](docs/reference/linux.md)
 - **Contribute:** [Development conventions](AGENTS.md)
-
 
 Local ChatGPT Desktop panels live in the independent [Usage](https://github.com/whzxc/chatgpt-usage-plugin) and [Kanban](https://github.com/whzxc/chatgpt-kanban-plugin) plugin repositories.
 
