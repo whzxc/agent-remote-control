@@ -138,7 +138,7 @@ func createSourceView(host *mygo.Window, id string, safari bool) (*nativeSourceV
 func newSourceWindow(title string) *mygo.Window {
 	return mygo.NewWindow(mygo.WindowOptions{
 		Title: title, Width: 1100, Height: 800, UseContentSize: true,
-		Content: mygoui.View(func(*mygoui.Context) {}),
+		Content: mygoui.View(func() {}),
 	})
 }
 
