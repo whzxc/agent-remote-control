@@ -5,7 +5,7 @@
 .homepage-task-grid { display: grid; align-items: stretch; grid-template-columns: repeat(auto-fill, minmax(min(100%, 242px), 1fr)); gap: 24px 16px; }
 .homepage-task-overflow { position: relative; isolation: isolate; display: flex; width: 100%; box-sizing: border-box; min-width: 0; padding: 0; flex-direction: column; text-align: start; cursor: pointer; border: 0; border-radius: var(--radius-card); background: none; color: var(--text); }
 .homepage-task-grid > .task-card[data-form=summary], .homepage-task-overflow[data-form=summary] { height: 106px; box-sizing: border-box; }
-.homepage-task-grid > .task-card[data-form=detail], .homepage-task-overflow[data-form=detail] { min-height: 224px; }
+.homepage-task-grid > .task-card[data-form=detail], .homepage-task-overflow[data-form=detail] { height: 270px; box-sizing: border-box; }
 .homepage-task-overflow[aria-expanded=false] { padding-top: 12px; }
 .homepage-task-overflow[aria-expanded=false]::before, .homepage-task-overflow[aria-expanded=false]::after { content: ''; position: absolute; z-index: -1; inset: 0 12px; border: var(--stroke-thin) solid var(--border-strong); border-radius: inherit; background: var(--surface-subtle); }
 .homepage-task-overflow[aria-expanded=false]::after { inset: 6px 6px 0; }

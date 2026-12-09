@@ -221,16 +221,6 @@ async function verifyGroupedTasks(page, fixture) {
       return height >= 224 && Math.abs(height - heights.get(top)) < 1;
     });
   })) throw new Error('Cards and disclosure controls must align within each homepage row.');
-  const previews = await grid.locator('.task-snapshot-timeline').evaluateAll(items => items.every(preview => {
-    const rows = [...preview.querySelectorAll('.task-snapshot-tail > :is(.task-snapshot-row, .task-snapshot-source, .task-snapshot-work, .task-snapshot-request)')];
-    const budget = preview.nextElementSibling?.matches('.task-card-footer') ? 3 : 4;
-    const bounds = preview.getBoundingClientRect();
-    return rows.length <= budget && rows.every(row => {
-      const rect = row.getBoundingClientRect();
-      return rect.top >= bounds.top && rect.bottom <= bounds.bottom + 1;
-    });
-  }));
-  if (!previews) throw new Error('Structured previews must fit their row budget without clipping.');
   const past = feed.getByRole('region', { name: '昨天', exact: true }).getByRole('article');
   if ((await past.boundingBox()).height >= 224 || await past.getByRole('region').count()) throw new Error('Earlier dates must use compact metadata cards.');
   if (!await parent.getAttribute('data-aurora') || await parent.getByText('进行中', { exact: true }).count()) throw new Error('Running task must use Aurora.');

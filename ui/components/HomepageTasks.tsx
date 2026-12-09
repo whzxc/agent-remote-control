@@ -47,14 +47,15 @@ function TaskDayGrid({ items, preview, now, open, openChildren }: {
   const visible = expanded ? items : items.slice(0, shown);
   const language = locale.use();
   const label = t(expanded ? 'homepage.collapseTasks' : 'homepage.expandTasks', { count: overflow });
-  const hiddenItems = items.slice(shown, shown + (preview ? 4 : 2));
+  const peekLimit = preview ? (overflow <= 9 ? 9 : 8) : 2;
+  const hiddenItems = items.slice(shown, shown + peekLimit);
   const more = overflow - hiddenItems.length;
   const form = preview ? 'detail' : 'summary';
   return <div ref={grid} className="homepage-task-grid" role="list">
     {visible.map(({ parent: task, children }) => {
       const attention = children.filter(child => child.group === 'needs-me').length;
       const failed = children.filter(child => taskException(child.session.status) === 'failed').length;
-      return <TaskCard key={task.key} task={task} form={form} now={now} attention={attention > 0} snapshotKey={task.key} onOpen={() => open(task)}
+      return <TaskCard key={task.key} task={task} form={form} now={now} attention={attention > 0} snapshotKey={task.key} fillPreview={preview} onOpen={() => open(task)}
         metaAction={preview && children.length > 0 && <button type="button" className="task-child-pill" data-children
           data-tone={attention > 0 ? 'warning' : failed > 0 ? 'danger' : undefined}
           aria-label={[t('homepage.childCount', { count: children.length }),

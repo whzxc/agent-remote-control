@@ -73,7 +73,8 @@ function gridTaskCard(task: ListExample, form: 'detail' | 'summary') {
     task={toTaskSnapshot(task)}
     form={form}
     attention={attention > 0}
-    className={detail ? 'min-h-[224px] h-full' : 'h-[106px]'}
+    className={detail ? 'h-[270px]' : 'h-[106px]'}
+    fillPreview={detail}
     emptyBody={detail && emptyState ? <EmptyTaskBody state={emptyState} /> : undefined}
     metaAction={detail && task.children?.length ? <SubtaskPill count={task.children.length} attention={attention} /> : undefined}
   />;
@@ -97,12 +98,12 @@ export function TaskGrid({ items, day }: {
 function DayOverflowCard({ count, total, hiddenItems, form, expanded = false }: {
   count: number; total: number; hiddenItems: readonly ListExample[]; form: 'detail' | 'summary'; expanded?: boolean;
 }) {
-  const peekLimit = form === 'detail' ? 4 : 2;
+  const peekLimit = form === 'detail' ? (count <= 9 ? 9 : 8) : 2;
   const peek = hiddenItems.slice(0, peekLimit);
   const more = Math.max(0, count - peek.length);
   const label = `${expanded ? '收起' : '展开'} ${count} 个任务`;
   return <button type="button" aria-expanded={expanded} aria-label={label}
-    className={`relative isolate flex w-full min-w-0 flex-col text-left focus-visible:outline-2 focus-visible:outline-accent ${expanded ? '' : 'pt-3'} ${form === 'detail' ? 'min-h-[224px] h-full' : 'h-[106px]'}`}>
+    className={`relative isolate flex w-full min-w-0 flex-col text-left focus-visible:outline-2 focus-visible:outline-accent ${expanded ? '' : 'pt-3'} ${form === 'detail' ? 'h-[270px]' : 'h-[106px]'}`}>
     {!expanded && <>
       <span aria-hidden="true" className="absolute inset-x-3 inset-y-0 rounded-card border border-border-strong bg-surface-subtle" />
       <span aria-hidden="true" className="absolute inset-x-1.5 top-1.5 bottom-0 rounded-card border border-border-strong bg-surface-subtle" />

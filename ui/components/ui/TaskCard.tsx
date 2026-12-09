@@ -36,15 +36,15 @@ const SnapshotMarkdown = memo(function SnapshotMarkdown({ text }: { text: string
     components={{ a: ({ children }) => <span>{children}</span> }}>{text}</ReactMarkdown></div>;
 });
 
-function SnapshotNote({ tone, label, text }: { tone: 'source' | 'request'; label?: string; text: string }) {
-  if (tone === 'source') return <p className="task-snapshot-source">{text}</p>;
+function SnapshotNote({ tone, label, text, priority }: { tone: 'source' | 'request'; label?: string; text: string; priority?: number }) {
+  if (tone === 'source') return <p className="task-snapshot-source" data-preview-priority={priority}>{text}</p>;
   return <div className="task-snapshot-request">
     {label && <span className="task-snapshot-request-label"><Icon icon={ShieldAlert} size={12} />{label}</span>}
     <p className="task-snapshot-request-text">{text}</p>
   </div>;
 }
 
-export function selectSnapshotGroupIndices(groups: readonly (readonly TaskSnapshotRow[])[], budget: number): number[] {
+function snapshotGroupPriority(groups: readonly (readonly TaskSnapshotRow[])[], budget: number): number[] {
   const latest = (matches: (row: TaskSnapshotRow) => boolean) => {
     for (let index = groups.length - 1; index >= 0; index--) {
       if (matches(groups[index][0])) return index;
@@ -65,7 +65,7 @@ export function selectSnapshotGroupIndices(groups: readonly (readonly TaskSnapsh
   for (let index = groups.length - 1; index >= 0 && selected.size < budget; index--) {
     selected.add(index);
   }
-  return [...selected].sort((a, b) => a - b);
+  return [...selected];
 }
 
 export function snapshotAgentLineBudget(
@@ -85,9 +85,55 @@ export function snapshotAgentLineBudget(
   return Math.max(2, Math.min(5, perAgent)) as 2 | 3 | 4 | 5;
 }
 
-const SnapshotRows = memo(function SnapshotRows({ rows, project, request, headline, limit, retry }: {
-  rows: TaskSnapshotRow[]; project?: string | null; request?: { label: string; text: string }; headline?: string; limit: number; retry?: () => void;
+function fitSnapshotRows(tail: HTMLDivElement) {
+  const style = getComputedStyle(tail);
+  const gap = parseFloat(style.rowGap);
+  const items = Array.from(tail.children) as HTMLElement[];
+  const candidates = items.filter(item => item.dataset.previewPriority !== undefined)
+    .sort((a, b) => Number(a.dataset.previewPriority) - Number(b.dataset.previewPriority));
+  for (const candidate of candidates) {
+    candidate.hidden = false;
+    candidate.style.removeProperty('--snapshot-lines');
+  }
+  const heights = new Map(items.map(item => [item, item.offsetHeight + gap]));
+  let remaining = tail.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) + gap;
+  for (const [item, height] of heights) {
+    if (item.dataset.previewPriority === undefined) remaining -= height;
+  }
+  for (const candidate of candidates) {
+    const cost = heights.get(candidate)!;
+    candidate.hidden = cost > remaining;
+    if (!candidate.hidden) remaining -= cost;
+  }
+  for (const candidate of candidates) {
+    if (candidate.hidden) continue;
+    const text = candidate.matches('.task-snapshot-source') ? candidate
+      : candidate.querySelector<HTMLElement>('.task-snapshot-markdown, [data-kind=thinking] > .task-snapshot-work-text');
+    if (!text) continue;
+    const textStyle = getComputedStyle(text);
+    const extra = Math.floor(remaining / parseFloat(textStyle.lineHeight));
+    if (extra < 1 || text.scrollHeight <= text.clientHeight) continue;
+    const height = candidate.offsetHeight;
+    candidate.style.setProperty('--snapshot-lines', String(Number(textStyle.webkitLineClamp) + extra));
+    const growth = candidate.offsetHeight - height;
+    if (growth > remaining) candidate.style.removeProperty('--snapshot-lines');
+    else remaining -= growth;
+  }
+}
+
+const SnapshotRows = memo(function SnapshotRows({ rows, project, request, headline, fill, retry }: {
+  rows: TaskSnapshotRow[]; project?: string | null; request?: { label: string; text: string }; headline?: string; fill?: boolean; retry?: () => void;
 }) {
+  const tail = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const node = tail.current;
+    if (!node || !fill) return;
+    const measure = () => fitSnapshotRows(node);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [fill, rows, request, headline, retry]);
   const groups: TaskSnapshotRow[][] = [];
   for (const row of rows) {
     if (row.role === 'request') continue;
@@ -95,16 +141,18 @@ const SnapshotRows = memo(function SnapshotRows({ rows, project, request, headli
     if (row.tool && group?.[0].tool && group[0].turnId === row.turnId) group.push(row);
     else groups.push([row]);
   }
-  const selected = selectSnapshotGroupIndices(groups, limit - Number(Boolean(request)));
+  const priorities = snapshotGroupPriority(groups, fill ? 10 : 4 - Number(Boolean(request)));
+  const selected = [...priorities].sort((a, b) => a - b);
   const selectedRows = selected.map(index => groups[index][0]);
   const agentLines = snapshotAgentLineBudget(selectedRows, Boolean(request), Boolean(headline));
-  return <div className="task-snapshot-tail" data-agent-lines={agentLines > 2 ? agentLines : undefined}>
-    {headline && <div className="task-snapshot-row" data-role="agent"><SnapshotMarkdown text={headline} /></div>}
+  return <div ref={tail} className="task-snapshot-tail" data-fill={fill || undefined} data-agent-lines={!fill && agentLines > 2 ? agentLines : undefined}>
+    {headline && <div className="task-snapshot-row" data-role="agent" data-preview-priority={fill ? 0 : undefined}><SnapshotMarkdown text={headline} /></div>}
     {selected.map(index => {
       const group = groups[index];
       const first = group[0];
-      if (first.role === 'source') return <SnapshotNote key={first.id} tone="source" text={first.text} />;
-      if (first.role !== 'step') return <div key={first.id} className="task-snapshot-row" data-role={first.role}><SnapshotMarkdown text={first.text} /></div>;
+      const priority = fill ? priorities.indexOf(index) : undefined;
+      if (first.role === 'source') return <SnapshotNote key={first.id} tone="source" text={first.text} priority={priority} />;
+      if (first.role !== 'step') return <div key={first.id} className="task-snapshot-row" data-role={first.role} data-preview-priority={priority}><SnapshotMarkdown text={first.text} /></div>;
       const latest = group.at(-1)!;
       const kind = first.tool ? 'tool' : latest.kind ?? 'running';
       const text = latest.kind === 'thinking' ? thoughtLine(latest.text) : latest.text.trim().split('\n', 1)[0];
@@ -112,7 +160,7 @@ const SnapshotRows = memo(function SnapshotRows({ rows, project, request, headli
       const labels = parts.map(({ kind, count }) => t(`detail.tools.${kind}`, { count }));
       if (more) labels.push(t('detail.tools.more', { count: more }));
       const path = latest.tool?.command ? undefined : latest.tool?.path;
-      return <div key={first.id} className="task-snapshot-work" data-kind={kind}>
+      return <div key={first.id} className="task-snapshot-work" data-kind={kind} data-preview-priority={priority}>
         <Icon icon={taskPhaseIcons[kind]} size={12} />
         {path ? <>
           {!!labels.length && <span className="task-snapshot-work-text task-snapshot-file-actions">{labels.join(' · ')} ·</span>}
@@ -255,8 +303,8 @@ export function TaskPreviewSkeleton() {
 }
 
 type CardNotice = { text: string; danger?: boolean };
-function TaskCardPreview({ task, now, rows, notice, limit, pending, failed, retry, onOpen }: {
-  task: TaskCardData; now: number; rows: TaskSnapshotRow[]; notice?: CardNotice; limit: number;
+function TaskCardPreview({ task, now, rows, notice, fill, pending, failed, retry, onOpen }: {
+  task: TaskCardData; now: number; rows: TaskSnapshotRow[]; notice?: CardNotice; fill?: boolean;
   pending: boolean; failed: boolean; retry: () => void; onOpen?: () => void;
 }) {
   const interaction = task.group === 'needs-me' ? task.session.interaction : undefined;
@@ -272,14 +320,14 @@ function TaskCardPreview({ task, now, rows, notice, limit, pending, failed, retr
   const state = failed ? 'error' : pending ? 'loading' : 'empty';
   return <div className="task-snapshot-timeline" data-empty={!hasPreview && !loading || undefined} data-loading={loading || undefined} role="region" aria-label={t('homepage.recentSteps')}>
     {hasPreview ? <SnapshotRows rows={rows} project={task.session.project} request={request} headline={headline || undefined}
-      limit={limit} retry={failed ? retry : undefined} /> : loading ? <TaskPreviewSkeleton />
+      fill={fill} retry={failed ? retry : undefined} /> : loading ? <TaskPreviewSkeleton />
       : <EmptyTaskBody state={state} action={failed ? t('retry') : t('homepage.viewDetail')} onAction={failed ? retry : onOpen} />}
     {notice && (notice.danger ? <Notice layout="inline">{notice.text}</Notice> : <p className="task-snapshot-routing" role="status">{notice.text}</p>)}
   </div>;
 }
 
-export function TaskCard({ task, now, form, onOpen, trigger, description, snapshotKey, notice, attention, metaAction, readTimeline = true }: Omit<CardHeaderProps, 'titleId' | 'heading' | 'spec' | 'duration'> & {
-  form: 'summary' | 'detail'; snapshotKey?: string; notice?: CardNotice; readTimeline?: boolean;
+export function TaskCard({ task, now, form, onOpen, trigger, description, snapshotKey, notice, attention, metaAction, fillPreview, readTimeline = true }: Omit<CardHeaderProps, 'titleId' | 'heading' | 'spec' | 'duration'> & {
+  form: 'summary' | 'detail'; snapshotKey?: string; notice?: CardNotice; fillPreview?: boolean; readTimeline?: boolean;
 }) {
   const card = useRef<HTMLElement>(null);
   const detail = form === 'detail';
@@ -314,7 +362,7 @@ export function TaskCard({ task, now, form, onOpen, trigger, description, snapsh
       onOpen();
     } : undefined}>
     <TaskCardHeader task={presentation} now={now} attention={attention} metaAction={metaAction} description={description ?? t(`detail.state.${state}`)} onOpen={onOpen} trigger={trigger} />
-    {detail && <TaskCardPreview task={presentation} now={now} rows={rows} notice={notice} limit={4}
+    {detail && <TaskCardPreview task={presentation} now={now} rows={rows} notice={notice} fill={fillPreview}
       failed={preview.failed} retry={preview.retry} pending={canRead && !execution} onOpen={onOpen} />}
   </article>;
 }

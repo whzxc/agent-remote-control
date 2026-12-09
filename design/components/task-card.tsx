@@ -108,8 +108,8 @@ function SnapshotNote({ tone, label, text }: { tone: 'source' | 'request'; label
   </div>;
 }
 
-export function TaskCard({ task, form, attention = false, emptyBody, metaAction, footer, className: extra = '' }: {
-  task: TaskSnapshotData; form: 'summary' | 'detail'; attention?: boolean; emptyBody?: ReactNode; metaAction?: ReactNode; footer?: ReactNode; className?: string;
+export function TaskCard({ task, form, attention = false, emptyBody, metaAction, footer, fillPreview, className: extra = '' }: {
+  task: TaskSnapshotData; form: 'summary' | 'detail'; attention?: boolean; emptyBody?: ReactNode; metaAction?: ReactNode; footer?: ReactNode; fillPreview?: boolean; className?: string;
 }) {
   const preview = form === 'detail';
   const phase = task.phase ?? (task.icon === 'brain' ? 'thinking' : task.icon === 'terminal' ? 'command' : undefined);
@@ -127,7 +127,7 @@ export function TaskCard({ task, form, attention = false, emptyBody, metaAction,
   const shell = active ? aurora
     : preview && waiting ? 'border-warning/45 bg-surface shadow-md'
     : 'border-border bg-surface shadow-md';
-  const boundedLines = task.previewLines?.slice(footer ? -3 : -4);
+  const boundedLines = fillPreview ? task.previewLines : task.previewLines?.slice(footer ? -3 : -4);
   const previewMargin = footer ? 'mb-[6px]' : 'mb-2';
   const agentClamp = (boundedLines?.length ?? 0) <= 2 ? 'line-clamp-3' : 'line-clamp-2';
   return <article aria-label={task.title} style={{ '--aurora-tint': active ? tint : undefined }}
@@ -139,7 +139,7 @@ export function TaskCard({ task, form, attention = false, emptyBody, metaAction,
       </div>
     ) : preview && boundedLines ? (
       <div className={`mx-2 ${previewMargin} flex min-h-10 flex-1 flex-col justify-start overflow-hidden rounded-tile bg-surface-subtle`}>
-        <div className="flex shrink-0 flex-col gap-2 p-[10px]">
+        <div className={`flex shrink-0 flex-col ${fillPreview ? 'gap-1' : 'gap-2'} p-[10px]`}>
           {boundedLines.map(({ text, kind }) => kind === 'source' ? <SnapshotNote tone="source" text={text} />
             : kind === 'agent' ? <p className={`${agentClamp} text-caption leading-4 text-text`}>{text}</p>
             : <div className={`flex items-center gap-[6px] whitespace-nowrap text-caption leading-4 text-text-secondary ${kind === 'tool' ? 'tabular-nums' : ''}`}>

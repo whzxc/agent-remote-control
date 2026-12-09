@@ -33,6 +33,11 @@ export const examples: ListExample[] = [
   { title: '定位构建耗时增长', time: '01:26', turns: 1, originKey: 'antigravityToCodex', model: 'gpt-6.2-sol', tier: 'ultrafast', project: 'build', status: 'running',
     preview: 'activity', excerpt: '正在对比最近两次构建的编译和链接耗时。',
     previewLines: [
+      { kind: 'thinking', text: '先确认两次构建使用相同的工具链。' },
+      { kind: 'tool', text: '读取 2 个文件 · Cargo.toml' },
+      { kind: 'thinking', text: '已定位耗时差异最大的依赖。' },
+      { kind: 'tool', text: '运行 2 条命令 · git diff --stat' },
+      { kind: 'thinking', text: '下一步检查链接阶段的耗时。' },
       { kind: 'tool', text: '运行 3 条命令 · cargo check --timings' },
       { kind: 'thinking', text: '正在对比最近两次构建的编译和链接耗时。' },
     ] },

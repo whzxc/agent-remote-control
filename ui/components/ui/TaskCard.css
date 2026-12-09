@@ -69,6 +69,13 @@
 .task-snapshot-timeline[data-empty] { min-height: 88px; padding: 10px; }
 .task-snapshot-timeline[data-loading] { min-height: 120px; }
 .task-snapshot-tail { display: flex; flex: none; flex-direction: column; gap: 8px; padding: 10px; }
+.task-snapshot-timeline:has(> .task-snapshot-tail[data-fill]) { min-height: 0; overflow: hidden; }
+.task-snapshot-tail[data-fill] { flex: 1; min-height: 0; gap: 4px; }
+.task-snapshot-tail[data-fill] > [hidden] { display: none; }
+.task-snapshot-tail[data-fill] > :not([hidden]) { flex-shrink: 0; }
+.task-snapshot-tail[data-fill] :is(.task-snapshot-source, .task-snapshot-row[data-role=agent] > .task-snapshot-markdown) {
+  max-height: calc(var(--snapshot-lines, 2) * var(--line-compact));
+}
 .task-snapshot-row { display: flex; flex: none; align-items: start; gap: 8px; font-size: var(--text-caption); line-height: 16px; color: var(--text-secondary); overflow-wrap: anywhere; }
 .task-snapshot-row > svg { flex: none; }
 .task-snapshot-markdown { min-width: 0; max-width: 100%; }
@@ -82,7 +89,7 @@
 .task-snapshot-row[data-role=agent] > .task-snapshot-markdown {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: var(--snapshot-lines, 2);
   overflow: hidden;
   overflow-wrap: anywhere;
 }
@@ -129,6 +136,15 @@
 .task-snapshot-work[data-kind=tool] > svg { color: var(--phase-file); }
 .task-snapshot-work[data-kind=thinking] > svg { color: var(--phase-thinking); }
 .task-snapshot-work-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.task-snapshot-tail[data-fill] .task-snapshot-work[data-kind=thinking] { align-items: start; }
+.task-snapshot-tail[data-fill] .task-snapshot-work[data-kind=thinking] > svg { margin-block-start: 2px; }
+.task-snapshot-tail[data-fill] .task-snapshot-work[data-kind=thinking] > .task-snapshot-work-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--snapshot-lines, 1);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .task-snapshot-file-actions { flex: none; max-width: 50%; }
 .task-snapshot-routing { display: flex; align-items: center; gap: 6px; color: var(--text-tertiary); font-size: var(--text-caption); }
 
