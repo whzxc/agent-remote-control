@@ -1,25 +1,20 @@
-import { Plus } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { api } from "../api";
-import { BrandMark, Button, ConfirmDialog, Dialog, Notice, Switch } from "../components/ui";
-import { Card } from "../components/ui/card";
-import { DialogActions, useDialogCompletion } from "../components/ui/Dialog";
-import Panel from "../components/ui/Panel";
-import { SettingLine } from "../components/ui/Settings";
-import { useSubmittedDirty } from "../components/ui/useSubmittedDirty";
-import { locale, t } from "../i18n";
-import { relativeTime } from "../lib/relativeTime";
-import { icons, name as agentName } from "../state/agents";
-import { focusNodeTasks } from "../state/homepage";
-import type { LayerRect } from "../state/layers";
-import { DeviceFacts } from "./DeviceFacts";
-import { DeviceDetailView } from "./DeviceFactsView";
-import {
-  DeviceAddressFormView,
-  DeviceMemberView,
-  DevicePairFormView,
-  DeviceRevokeCopyView,
-} from "./DeviceLinkView";
+import { Plus } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { api } from '../api';
+import { BrandMark, Button, ConfirmDialog, Dialog, Notice, Switch } from '../components/ui';
+import { Card } from '../components/ui/card';
+import { DialogActions, useDialogCompletion } from '../components/ui/Dialog';
+import Panel from '../components/ui/Panel';
+import { SettingLine } from '../components/ui/Settings';
+import { useSubmittedDirty } from '../components/ui/useSubmittedDirty';
+import { locale, t } from '../i18n';
+import { relativeTime } from '../lib/relativeTime';
+import { icons, name as agentName } from '../state/agents';
+import { focusNodeTasks } from '../state/homepage';
+import type { LayerRect } from '../state/layers';
+import { DeviceFacts } from './DeviceFacts';
+import { DeviceDetailView } from './DeviceFactsView';
+import { DeviceAddressFormView, DeviceMemberView, DevicePairFormView, DeviceRevokeCopyView } from './DeviceLinkView';
 import {
   cancelDevicePair,
   connectDevice,
@@ -34,31 +29,30 @@ import {
   setControllerSources,
   type Device,
   type Peer,
-} from "./state";
-import { deviceTasks } from "./tasks";
+} from './state';
+import { deviceTasks } from './tasks';
 
-const c = (key: string, params?: Record<string, unknown>) =>
-  t(`device.${key}`, params);
+const c = (key: string, params?: Record<string, unknown>) => t(`device.${key}`, params);
 
 function formatDevicePath(device: Device) {
   const elapsed = device.lastSeen ? Date.now() - Date.parse(device.lastSeen) : NaN;
   const seen =
     elapsed >= 60000 && elapsed < 3600000
-      ? c("minutesAgo", { minutes: Math.round(elapsed / 60000) })
-      : relativeTime(device.lastSeen, Date.now(), locale.get(), c("now"));
-  return `${device.state === "offline" ? `${c("lastPath")}: ` : ""}${c(device.path === "lan" ? "lan" : "tunnelPath")}${device.latency !== null ? ` · ${device.latency} ms` : ""} · ${c("lastSeen")} ${seen || c("none")}`;
+      ? c('minutesAgo', { minutes: Math.round(elapsed / 60000) })
+      : relativeTime(device.lastSeen, Date.now(), locale.get(), c('now'));
+  return `${device.state === 'offline' ? `${c('lastPath')}: ` : ''}${c(device.path === 'lan' ? 'lan' : 'tunnelPath')}${device.latency !== null ? ` · ${device.latency} ms` : ''} · ${c('lastSeen')} ${seen || c('none')}`;
 }
 
 function PairDialog({ close }: { close: () => void }) {
   const pair = devicePair.use();
   const snapshot = deviceSnapshot.use();
   const input = useRef<HTMLInputElement>(null);
-  const waiting = pair.state === "waiting";
-  const success = pair.state === "success";
-  const error = !["input", "waiting", "success"].includes(pair.state);
+  const waiting = pair.state === 'waiting';
+  const success = pair.state === 'success';
+  const error = !['input', 'waiting', 'success'].includes(pair.state);
   const dismiss = () => {
-    if (devicePair.get().state === "success") {
-      devicePair.set({ state: "input", input: "" });
+    if (devicePair.get().state === 'success') {
+      devicePair.set({ state: 'input', input: '' });
     }
     close();
   };
@@ -67,16 +61,14 @@ function PairDialog({ close }: { close: () => void }) {
     if (error) input.current?.focus();
   }, [pair.state, error]);
 
-  const member =
-    pair.memberId &&
-    pairedDevices(snapshot).find((device) => device.id === pair.memberId);
+  const member = pair.memberId && pairedDevices(snapshot).find((device) => device.id === pair.memberId);
 
   return (
     <Dialog
-      title={c("add")}
+      title={c('add')}
       className="device-dialog"
       onClose={dismiss}
-      dirty={pair.state === "input" && Boolean(pair.input)}
+      dirty={pair.state === 'input' && Boolean(pair.input)}
       busy={waiting}
       onCancel={waiting ? cancelDevicePair : undefined}
       returnFocus="[data-device-pair-add]"
@@ -89,13 +81,13 @@ function PairDialog({ close }: { close: () => void }) {
         controllerFingerprint={snapshot?.deviceId}
         memberStatusLabel={
           member
-            ? `${c(member.state)} · ${c(member.path === "lan" ? "lan" : "tunnelPath")}${member.latency !== null ? ` · ${member.latency} ms` : ""}`
+            ? `${c(member.state)} · ${c(member.path === 'lan' ? 'lan' : 'tunnelPath')}${member.latency !== null ? ` · ${member.latency} ms` : ''}`
             : undefined
         }
         errorText={pair.error}
         errorCode={pair.error?.match(/DEVICE_[A-Z_]+/)?.[0]}
         inputRef={input}
-        onInputChange={(value) => devicePair.set({ state: "input", input: value })}
+        onInputChange={(value) => devicePair.set({ state: 'input', input: value })}
         onSubmit={(event) => {
           event.preventDefault();
           if (!waiting && !success) void connectDevice();
@@ -105,10 +97,10 @@ function PairDialog({ close }: { close: () => void }) {
             <Button
               variant="primary"
               busy={waiting}
-              type={success ? "button" : "submit"}
+              type={success ? 'button' : 'submit'}
               onClick={success ? dismiss : undefined}
             >
-              {success ? c("done") : waiting ? c("waiting") : c("pair")}
+              {success ? c('done') : waiting ? c('waiting') : c('pair')}
             </Button>
           </DialogActions>
         }
@@ -118,19 +110,19 @@ function PairDialog({ close }: { close: () => void }) {
 }
 
 function AddressDialog({ device, close }: { device: Device; close: () => void }) {
-  const [value, setValue] = useState(device.addressOverride || "");
-  const [error, setError] = useState("");
+  const [value, setValue] = useState(device.addressOverride || '');
+  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const completion = useDialogCompletion(close);
-  const draft = useSubmittedDirty(value, value !== (device.addressOverride || ""));
+  const draft = useSubmittedDirty(value, value !== (device.addressOverride || ''));
 
   async function save(address: string | null) {
     draft.submit();
     setBusy(true);
-    setError("");
+    setError('');
     try {
-      await api("device/address", "POST", { device: device.id, address });
+      await api('device/address', 'POST', { device: device.id, address });
       await refreshDevices();
       await completion.finish();
     } catch (err) {
@@ -144,7 +136,7 @@ function AddressDialog({ device, close }: { device: Device; close: () => void })
   return (
     <Dialog
       layerId={completion.layerId}
-      title={c("override")}
+      title={c('override')}
       className="device-dialog"
       onClose={close}
       busy={busy}
@@ -159,7 +151,7 @@ function AddressDialog({ device, close }: { device: Device; close: () => void })
         onSubmit={(event) => {
           event.preventDefault();
           if (!value.trim()) {
-            setError(c("overrideInvalid"));
+            setError(c('overrideInvalid'));
             input.current?.focus();
             return;
           }
@@ -168,10 +160,10 @@ function AddressDialog({ device, close }: { device: Device; close: () => void })
         footer={
           <DialogActions className="device-actions flex items-center justify-end gap-2">
             <Button disabled={busy} onClick={() => void save(null)}>
-              {c("clear")}
+              {c('clear')}
             </Button>
             <Button variant="primary" type="submit" busy={busy}>
-              {c("save")}
+              {c('save')}
             </Button>
           </DialogActions>
         }
@@ -180,26 +172,16 @@ function AddressDialog({ device, close }: { device: Device; close: () => void })
   );
 }
 
-function RevokeDialog({
-  peer,
-  memberSide,
-  close,
-}: {
-  peer: Peer;
-  memberSide: boolean;
-  close: () => void;
-}) {
-  const completion = useDialogCompletion(() =>
-    deviceView.set({ side: memberSide ? "member" : "controller" }),
-  );
+function RevokeDialog({ peer, memberSide, close }: { peer: Peer; memberSide: boolean; close: () => void }) {
+  const completion = useDialogCompletion(() => deviceView.set({ side: memberSide ? 'member' : 'controller' }));
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   async function revoke() {
     setBusy(true);
-    setError("");
+    setError('');
     try {
-      await api("device/revoke", "POST", { deviceId: peer.deviceId });
+      await api('device/revoke', 'POST', { deviceId: peer.deviceId });
       await refreshDevices();
       await completion.finish();
     } catch (err) {
@@ -213,21 +195,17 @@ function RevokeDialog({
     <ConfirmDialog
       layerId={completion.layerId}
       returnFocus="[data-device-add]"
-      title={c(memberSide ? "revokeMemberTitle" : "revokeTitle", {
+      title={c(memberSide ? 'revokeMemberTitle' : 'revokeTitle', {
         name: peer.name,
       })}
       className="device-dialog"
       onClose={close}
       busy={busy}
       actionsClassName="device-actions"
-      confirmLabel={c("revoke")}
+      confirmLabel={c('revoke')}
       onConfirm={revoke}
     >
-      <DeviceRevokeCopyView
-        peerName={peer.name}
-        memberSide={memberSide}
-        error={error || undefined}
-      />
+      <DeviceRevokeCopyView peerName={peer.name} memberSide={memberSide} error={error || undefined} />
     </ConfirmDialog>
   );
 }
@@ -252,37 +230,30 @@ export default function DeviceNodePanel({
   const detail = devices.find((device) => device.id === view.detail);
   const remote = deviceTasks.use();
   const selectedAgent =
-    detail &&
-    remote[detail.id]?.snapshot?.availableAgents.find(
-      (agent) => agent.agent === view.agent,
-    );
-  const upstream = snapshot?.controller?.upstreamSources?.find(
-    (source) => source.sourceId === view.upstreamSource,
-  );
-  const controller =
-    view.side === "member" && view.detail === snapshot?.controller?.deviceId;
+    detail && remote[detail.id]?.snapshot?.availableAgents.find((agent) => agent.agent === view.agent);
+  const upstream = snapshot?.controller?.upstreamSources?.find((source) => source.sourceId === view.upstreamSource);
+  const controller = view.side === 'member' && view.detail === snapshot?.controller?.deviceId;
   const [busy, setBusy] = useState(false);
-  const [actionError, setActionError] = useState("");
-  const close = () =>
-    deviceView.set((old) => ({ ...old, dialog: undefined, revoke: undefined }));
+  const [actionError, setActionError] = useState('');
+  const close = () => deviceView.set((old) => ({ ...old, dialog: undefined, revoke: undefined }));
 
-  async function act(action: "offer" | "approve" | "decline") {
+  async function act(action: 'offer' | 'approve' | 'decline') {
     setBusy(true);
-    setActionError("");
+    setActionError('');
     try {
       const result = await api<{
         pairingString?: string;
         expiresInSeconds: number;
-      }>(`device/${action}`, "POST");
+      }>(`device/${action}`, 'POST');
       if (result.pairingString) {
         deviceOffer.set({
           pairingString: result.pairingString,
           expiresAt: Date.now() + result.expiresInSeconds * 1000,
         });
       }
-      if (action !== "offer") {
+      if (action !== 'offer') {
         deviceOffer.set(undefined);
-        memberOutcome.set(action === "decline" ? "declined" : undefined);
+        memberOutcome.set(action === 'decline' ? 'declined' : undefined);
       } else {
         memberOutcome.set(undefined);
       }
@@ -296,7 +267,7 @@ export default function DeviceNodePanel({
 
   async function showSources(show: boolean) {
     setBusy(true);
-    setActionError("");
+    setActionError('');
     try {
       await setControllerSources(show);
     } catch (err) {
@@ -306,28 +277,24 @@ export default function DeviceNodePanel({
     }
   }
 
-  const offerSeconds = offer
-    ? Math.max(0, Math.ceil((offer.expiresAt - now) / 1000))
-    : 0;
+  const offerSeconds = offer ? Math.max(0, Math.ceil((offer.expiresAt - now) / 1000)) : 0;
   const nodeId = view.upstreamSource
     ? `upstream:${view.upstreamSource}`
-    : `device:${view.detail}${view.agent ? `:agent:${view.agent}` : ""}`;
+    : `device:${view.detail}${view.agent ? `:agent:${view.agent}` : ''}`;
 
   return (
     <>
-      {(detail || controller || view.detail === "pairing") && (
+      {(detail || controller || view.detail === 'pairing') && (
         <Panel
           size="m"
           title={
             selectedAgent
               ? `${detail!.name} · ${agentName(selectedAgent)}`
-              : upstream?.sourceLabel ??
-                detail?.name ??
-                (controller ? snapshot?.controller?.name : c("deviceLink"))
+              : (upstream?.sourceLabel ?? detail?.name ?? (controller ? snapshot?.controller?.name : c('deviceLink')))
           }
           returnFocus={
-            view.detail === "pairing"
-              ? ".hub-device-link"
+            view.detail === 'pairing'
+              ? '.hub-device-link'
               : `[data-node-id="${CSS.escape(nodeId)}"] [data-layer-switcher]`
           }
           className="device-node-panel"
@@ -336,46 +303,33 @@ export default function DeviceNodePanel({
           onClose={() => deviceView.set({ side: view.side })}
         >
           <div className="flex min-w-0 flex-col gap-5">
-            {view.detail === "pairing" && (
+            {view.detail === 'pairing' && (
               <div>
                 <Button
                   data-device-pair-add
                   variant="primary"
-                  onClick={() =>
-                    deviceView.set((old) => ({ ...old, dialog: "pair" }))
-                  }
+                  onClick={() => deviceView.set((old) => ({ ...old, dialog: 'pair' }))}
                 >
                   <Plus size={14} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
-                  <span>{c("add")}</span>
+                  <span>{c('add')}</span>
                 </Button>
               </div>
             )}
 
-            {detail && remote[detail.id]?.error && (
-              <Notice layout="inline">{remote[detail.id].error}</Notice>
-            )}
-            {(error || actionError) && (
-              <Notice layout="inline">{error || actionError}</Notice>
-            )}
+            {detail && remote[detail.id]?.error && <Notice layout="inline">{remote[detail.id].error}</Notice>}
+            {(error || actionError) && <Notice layout="inline">{error || actionError}</Notice>}
 
             {selectedAgent && detail ? (
               <DeviceFacts variant="detail" className="flex flex-col gap-4">
-                <DeviceFacts
-                  variant="identity"
-                  className="flex min-w-0 items-center gap-3"
-                >
+                <DeviceFacts variant="identity" className="flex min-w-0 items-center gap-3">
                   <BrandMark markup={icons[selectedAgent.agent]} size={28} />
-                  <strong className="text-body font-semibold text-foreground">
-                    {agentName(selectedAgent)}
-                  </strong>
+                  <strong className="text-body font-semibold text-foreground">{agentName(selectedAgent)}</strong>
                 </DeviceFacts>
-                <p className="m-0 text-small text-text-secondary">
-                  {selectedAgent.version}
-                </p>
+                <p className="m-0 text-small text-text-secondary">{selectedAgent.version}</p>
                 <div>
                   <Button
                     onClick={() => {
-                      deviceView.set({ side: "controller" });
+                      deviceView.set({ side: 'controller' });
                       focusNodeTasks({
                         id: `device:${detail.id}:agent:${selectedAgent.agent}`,
                         deviceId: detail.id,
@@ -384,7 +338,7 @@ export default function DeviceNodePanel({
                       });
                     }}
                   >
-                    {t("homepage.tasks")}
+                    {t('homepage.tasks')}
                   </Button>
                 </div>
               </DeviceFacts>
@@ -392,13 +346,11 @@ export default function DeviceNodePanel({
               <DeviceDetailView
                 device={detail}
                 pathLabel={formatDevicePath(detail)}
-                onEditOverride={() =>
-                  deviceView.set((old) => ({ ...old, dialog: "address" }))
-                }
+                onEditOverride={() => deviceView.set((old) => ({ ...old, dialog: 'address' }))}
                 onRevoke={() =>
                   deviceView.set((old) => ({
                     ...old,
-                    dialog: "revoke",
+                    dialog: 'revoke',
                     revoke: detail,
                   }))
                 }
@@ -415,9 +367,9 @@ export default function DeviceNodePanel({
                 showUpstreamToggle={Boolean(controller)}
                 upstreamSlot={
                   <Card className="p-0">
-                    <SettingLine title={t("homepage.upstreamSources")}>
+                    <SettingLine title={t('homepage.upstreamSources')}>
                       <Switch
-                        label={t("homepage.upstreamSources")}
+                        label={t('homepage.upstreamSources')}
                         checked={snapshot?.controller?.showUpstreamSources === true}
                         disabled={busy}
                         onChange={(show) => void showSources(show)}
@@ -426,14 +378,14 @@ export default function DeviceNodePanel({
                   </Card>
                 }
                 busy={busy}
-                onOffer={() => void act("offer")}
-                onApprove={() => void act("approve")}
-                onDecline={() => void act("decline")}
+                onOffer={() => void act('offer')}
+                onApprove={() => void act('approve')}
+                onDecline={() => void act('decline')}
                 onRevokeController={() => {
                   if (snapshot?.controller) {
                     deviceView.set((old) => ({
                       ...old,
-                      dialog: "revoke",
+                      dialog: 'revoke',
                       revoke: snapshot.controller!,
                     }));
                   }
@@ -444,16 +396,10 @@ export default function DeviceNodePanel({
           </div>
         </Panel>
       )}
-      {view.dialog === "pair" && <PairDialog close={close} />}
-      {view.dialog === "address" && detail && (
-        <AddressDialog device={detail} close={close} />
-      )}
-      {view.dialog === "revoke" && view.revoke && (
-        <RevokeDialog
-          peer={view.revoke}
-          memberSide={view.side === "member"}
-          close={close}
-        />
+      {view.dialog === 'pair' && <PairDialog close={close} />}
+      {view.dialog === 'address' && detail && <AddressDialog device={detail} close={close} />}
+      {view.dialog === 'revoke' && view.revoke && (
+        <RevokeDialog peer={view.revoke} memberSide={view.side === 'member'} close={close} />
       )}
     </>
   );

@@ -1,30 +1,9 @@
-import {
-  cloneElement,
-  isValidElement,
-  useId,
-  type ReactElement,
-  type ReactNode,
-} from "react";
-import { Card } from "../kit/card";
-import { cn } from "../kit/utils";
+import { cloneElement, isValidElement, useId, type ReactElement, type ReactNode } from 'react';
+import { Card } from '../kit/card';
+import { cn } from '../kit/utils';
 
-export function SettingsStack({
-  className,
-  children,
-}: {
-  className?: string;
-  children: ReactNode;
-}): ReactElement {
-  return (
-    <div
-      className={cn(
-        "settings-stack flex! min-w-0 flex-col! gap-5!",
-        className,
-      )}
-    >
-      {children}
-    </div>
-  );
+export function SettingsStack({ className, children }: { className?: string; children: ReactNode }): ReactElement {
+  return <div className={cn('settings-stack flex! min-w-0 flex-col! gap-5!', className)}>{children}</div>;
 }
 
 export function SettingsSection({
@@ -37,18 +16,9 @@ export function SettingsSection({
   className?: string;
 }): ReactElement {
   return (
-    <section
-      data-slot="settings-section"
-      className={cn("flex min-w-0 flex-col gap-2", className)}
-    >
-      {title && (
-        <h2 className="m-0 text-meta font-semibold leading-4 text-text-secondary">
-          {title}
-        </h2>
-      )}
-      <Card className="gap-0 divide-y divide-border overflow-hidden p-0">
-        {children}
-      </Card>
+    <section data-slot="settings-section" className={cn('flex min-w-0 flex-col gap-2', className)}>
+      {title && <h2 className="m-0 text-meta font-semibold leading-4 text-text-secondary">{title}</h2>}
+      <Card className="gap-0 divide-y divide-border overflow-hidden p-0">{children}</Card>
     </section>
   );
 }
@@ -65,7 +35,7 @@ export function Setting({
   title: ReactNode;
   description?: ReactNode;
   children: ReactNode;
-  width?: number | "auto";
+  width?: number | 'auto';
   toggle?: boolean;
   htmlFor?: string;
   className?: string;
@@ -78,14 +48,12 @@ export function Setting({
       ? cloneElement(
           children as ReactElement<{
             id?: string;
-            "aria-describedby"?: string;
+            'aria-describedby'?: string;
           }>,
           {
             id: (children.props as { id?: string }).id ?? controlId,
-            "aria-describedby":
-              (children.props as { "aria-describedby"?: string })[
-                "aria-describedby"
-              ] ?? descriptionId,
+            'aria-describedby':
+              (children.props as { 'aria-describedby'?: string })['aria-describedby'] ?? descriptionId,
           },
         )
       : children;
@@ -93,37 +61,27 @@ export function Setting({
   return (
     <div
       className={cn(
-        "setting flex min-w-0 items-center justify-between gap-4! px-4!",
-        description ? "min-h-13! py-3!" : "min-h-11! py-2!",
+        'setting flex min-w-0 items-center justify-between gap-4! px-4!',
+        description ? 'min-h-13! py-3!' : 'min-h-11! py-2!',
         className,
       )}
     >
       <div className="setting-copy flex min-w-0 flex-1 flex-col gap-0.5">
-        <label
-          htmlFor={controlId}
-          className="block text-small! font-medium! leading-5! text-foreground"
-        >
+        <label htmlFor={controlId} className="block text-small! font-medium! leading-5! text-foreground">
           {title}
         </label>
         {description && (
-          <p
-            id={descriptionId}
-            className="m-0! whitespace-pre-line text-meta! leading-4! text-text-secondary"
-          >
+          <p id={descriptionId} className="m-0! whitespace-pre-line text-meta! leading-4! text-text-secondary">
             {description}
           </p>
         )}
       </div>
       <div
         className={cn(
-          "setting-control flex min-w-0 items-center justify-end",
-          toggle ? "flex-none!" : "flex-initial! max-w-[60%]!",
+          'setting-control flex min-w-0 items-center justify-end',
+          toggle ? 'flex-none!' : 'flex-initial! max-w-[60%]!',
         )}
-        style={
-          !toggle && width !== undefined && width !== "auto"
-            ? { width }
-            : undefined
-        }
+        style={!toggle && width !== undefined && width !== 'auto' ? { width } : undefined}
       >
         {control}
       </div>
@@ -149,23 +107,17 @@ export function SettingLine({
     <div
       data-slot="setting-line"
       className={cn(
-        "flex min-w-0 items-center justify-between gap-4 px-4",
-        description ? "min-h-13 py-3" : "min-h-11 py-2.5",
+        'flex min-w-0 items-center justify-between gap-4 px-4',
+        description ? 'min-h-13 py-3' : 'min-h-11 py-2.5',
         className,
       )}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <label
-          htmlFor={id}
-          className="text-small font-medium leading-5 text-foreground"
-        >
+        <label htmlFor={id} className="text-small font-medium leading-5 text-foreground">
           {title}
         </label>
         {description && (
-          <p
-            id={descriptionId}
-            className="m-0 text-meta leading-4 text-text-secondary"
-          >
+          <p id={descriptionId} className="m-0 text-meta leading-4 text-text-secondary">
             {description}
           </p>
         )}
@@ -175,14 +127,12 @@ export function SettingLine({
           ? cloneElement(
               children as ReactElement<{
                 id?: string;
-                "aria-describedby"?: string;
+                'aria-describedby'?: string;
               }>,
               {
                 id: (children.props as { id?: string }).id ?? id,
-                "aria-describedby":
-                  (children.props as { "aria-describedby"?: string })[
-                    "aria-describedby"
-                  ] ?? descriptionId,
+                'aria-describedby':
+                  (children.props as { 'aria-describedby'?: string })['aria-describedby'] ?? descriptionId,
               },
             )
           : children}

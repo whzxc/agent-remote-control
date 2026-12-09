@@ -1,10 +1,5 @@
 import type { HTMLAttributes } from 'react';
-import {
-  RecordDisclosureView,
-  RecordEventView,
-  RecordFooterView,
-  RecordListRowView,
-} from './RecordView';
+import { RecordDisclosureView, RecordEventView, RecordFooterView, RecordListRowView } from './RecordView';
 import '../components/ui/RecordDetail.css';
 import './RecordParts.css';
 

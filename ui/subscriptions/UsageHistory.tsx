@@ -1,7 +1,7 @@
 import { QuotaPopover, QuotaDetail } from './QuotaDetail';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { PopoverPrimitive } from "../components/kit/popover";
-import { useGeometryTransition } from "../motion/geometry";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { PopoverPrimitive } from '../components/kit/popover';
+import { useGeometryTransition } from '../motion/geometry';
 
 export type BubbleControls = {
   register: (key: string, node: HTMLElement | null) => void;
@@ -19,9 +19,9 @@ export default function UsageHistory({
   children: (controls: BubbleControls) => ReactNode;
   detail: (key: string) => ReactNode;
 }) {
-  const [pointed, setPointed] = useState("");
+  const [pointed, setPointed] = useState('');
   const [expanded, setExpanded] = useState(false),
-    [displayed, setDisplayed] = useState("");
+    [displayed, setDisplayed] = useState('');
   const triggers = useRef(new Map<string, HTMLElement>()),
     content = useRef<HTMLDivElement>(null),
     card = useRef<HTMLDivElement>(null);
@@ -33,7 +33,7 @@ export default function UsageHistory({
   const measuredContent = useRef<HTMLDivElement | null>(null);
   const live = useRef({ expanded, displayed });
   live.current = { expanded, displayed };
-  const hoverTarget = useRef(""),
+  const hoverTarget = useRef(''),
     timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const motion = useGeometryTransition([0, 0, 80, 0]);
   const refs = useRef({ motion });
@@ -49,10 +49,7 @@ export default function UsageHistory({
     return [
       rect.left,
       rect.top,
-      Math.min(
-        content.current?.scrollHeight || 80,
-        Math.min(360, innerHeight * 0.6),
-      ),
+      Math.min(content.current?.scrollHeight || 80, Math.min(360, innerHeight * 0.6)),
       rect.width,
     ];
   };
@@ -77,11 +74,11 @@ export default function UsageHistory({
       key ? (live.current.expanded ? 0 : 120) : 180,
     );
   }
-  const isReading = (target: Node) => [...triggers.current.values()].some(node => node.contains(target));
+  const isReading = (target: Node) => [...triggers.current.values()].some((node) => node.contains(target));
   const dismiss = () => {
     clearTimeout(timer.current);
-    hoverTarget.current = "";
-    setPointed("");
+    hoverTarget.current = '';
+    setPointed('');
     setExpanded(false);
   };
   useLayoutEffect(() => {
@@ -91,18 +88,17 @@ export default function UsageHistory({
       if (next) motion.to(next);
     };
     const initial = geometry(displayed);
-    if (initial && measuredContent.current !== contentNode)
-      motion.jump(initial);
+    if (initial && measuredContent.current !== contentNode) motion.jump(initial);
     else retarget();
     measuredContent.current = contentNode;
     const observer = new ResizeObserver(retarget);
     observer.observe(contentNode);
-    window.addEventListener("resize", retarget);
-    window.addEventListener("scroll", retarget, true);
+    window.addEventListener('resize', retarget);
+    window.addEventListener('scroll', retarget, true);
     return () => {
       observer.disconnect();
-      window.removeEventListener("resize", retarget);
-      window.removeEventListener("scroll", retarget, true);
+      window.removeEventListener('resize', retarget);
+      window.removeEventListener('scroll', retarget, true);
     };
   }, [expanded, displayed, contentNode]);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -120,7 +116,7 @@ export default function UsageHistory({
     <>
       {children({
         register,
-        highlighted: pointed || (expanded ? displayed : ""),
+        highlighted: pointed || (expanded ? displayed : ''),
         hover: (key) => {
           schedule(key);
         },
@@ -134,14 +130,14 @@ export default function UsageHistory({
         onOpenChange={(next, details) => {
           if (!next) {
             if (
-              details.reason === "outside-press" &&
+              details.reason === 'outside-press' &&
               details.event.target instanceof Node &&
               isReading(details.event.target)
             ) {
               details.cancel();
               return;
             }
-            if (details.reason === "escape-key") {
+            if (details.reason === 'escape-key') {
               details.event.stopPropagation();
               triggers.current.get(displayed)?.focus({ preventScroll: true });
             }
@@ -164,14 +160,15 @@ export default function UsageHistory({
               initialFocus={false}
               finalFocus={false}
               style={{ height: motion.value[2]! + 16 }}
-              onMouseEnter={() => { schedule(displayed); }}
-              onMouseLeave={() => { schedule(""); }}
+              onMouseEnter={() => {
+                schedule(displayed);
+              }}
+              onMouseLeave={() => {
+                schedule('');
+              }}
             >
               <div className="history-scroll">
-                <QuotaDetail
-                  ref={attachContent}
-                  className="history-detail"
-                >
+                <QuotaDetail ref={attachContent} className="history-detail">
                   {detail(displayed)}
                 </QuotaDetail>
               </div>

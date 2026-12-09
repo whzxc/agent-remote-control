@@ -12,10 +12,27 @@ export default function SourcePanel({ source, widthControl }: { source: ControlS
   if (isLocalSource(source)) return null;
   const platform = controlSourcePlatform(source.product);
   const label = source.label;
-  return <>
-    <SourcePanelHeader title={label}
-      brand={<Button variant="link" aria-label={platform.displayName} onClick={() => { selectSourcePlatform(platform.id); navigation.set(old => ({ ...old, page: 'overview', remoteSourceId: undefined })); }}><SourceIcon platform={platform.id} /></Button>}
-      actions={widthControl} />
-    <div className="agent-view-scroll"><SourceDispatches sourceId={source.id} /></div>
-  </>;
+  return (
+    <>
+      <SourcePanelHeader
+        title={label}
+        brand={
+          <Button
+            variant="link"
+            aria-label={platform.displayName}
+            onClick={() => {
+              selectSourcePlatform(platform.id);
+              navigation.set((old) => ({ ...old, page: 'overview', remoteSourceId: undefined }));
+            }}
+          >
+            <SourceIcon platform={platform.id} />
+          </Button>
+        }
+        actions={widthControl}
+      />
+      <div className="agent-view-scroll">
+        <SourceDispatches sourceId={source.id} />
+      </div>
+    </>
+  );
 }

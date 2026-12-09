@@ -3,7 +3,16 @@ import { api } from '../api';
 import { createStore } from './store';
 
 export type CatalogOption = { id: string; category?: string; values?: (string | { value: string; name?: string })[] };
-export type CatalogModel = { model: string; name?: string; displayName?: string; provider?: { id: string; name: string }; contextWindow?: number | number[]; group?: string; efforts?: string[]; options?: CatalogOption[] };
+export type CatalogModel = {
+  model: string;
+  name?: string;
+  displayName?: string;
+  provider?: { id: string; name: string };
+  contextWindow?: number | number[];
+  group?: string;
+  efforts?: string[];
+  options?: CatalogOption[];
+};
 export type DispatchCatalog = {
   authoritative?: boolean;
   source?: string;
@@ -24,11 +33,14 @@ export function useDispatchCatalog(agent: string, taskId?: string, enabled = tru
   useEffect(() => {
     if (!enabled || !agent || pending.has(key) || Date.now() - (refreshed.get(key) ?? -Infinity) < 60_000) return;
     pending.add(key);
-    catalogs.set(old => ({ ...old, [key]: { status: 'loading', catalog: old[key]?.catalog } }));
+    catalogs.set((old) => ({ ...old, [key]: { status: 'loading', catalog: old[key]?.catalog } }));
     void api<DispatchCatalog>('agents/dispatch-catalog', 'POST', { agent, ...(taskId ? { taskId } : {}) })
-      .then(catalog => catalogs.set(old => ({ ...old, [key]: { status: 'ready', catalog } })))
-      .catch(() => catalogs.set(old => ({ ...old, [key]: { status: 'error', catalog: old[key]?.catalog } })))
-      .finally(() => { pending.delete(key); refreshed.set(key, Date.now()); });
+      .then((catalog) => catalogs.set((old) => ({ ...old, [key]: { status: 'ready', catalog } })))
+      .catch(() => catalogs.set((old) => ({ ...old, [key]: { status: 'error', catalog: old[key]?.catalog } })))
+      .finally(() => {
+        pending.delete(key);
+        refreshed.set(key, Date.now());
+      });
   }, [agent, taskId, enabled, key]);
   return enabled ? values[key] : undefined;
 }

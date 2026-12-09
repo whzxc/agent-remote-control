@@ -1,11 +1,11 @@
-import { RefreshCw } from "lucide-react";
-import { useI18n } from "../../i18n/react";
-import { Notice } from "../kit/alert";
-import { Badge } from "../kit/badge";
-import { Button, IconButton } from "../kit/button";
-import { Spinner } from "../kit/spinner";
-import { HintTooltip } from "../kit/tooltip";
-import { DataTable } from "./DataTable";
+import { RefreshCw } from 'lucide-react';
+import { useI18n } from '../../i18n/react';
+import { Notice } from '../kit/alert';
+import { Badge } from '../kit/badge';
+import { Button, IconButton } from '../kit/button';
+import { Spinner } from '../kit/spinner';
+import { HintTooltip } from '../kit/tooltip';
+import { DataTable } from './DataTable';
 
 export interface RelayMemberRow {
   id: string;
@@ -41,16 +41,12 @@ export function RelayDevicesTableView({
     <section data-slot="hosted-relay-devices" className="grid gap-3">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="m-0 text-body font-semibold leading-5 text-foreground">
-            {t("hosting.devices")}
-          </h3>
-          <p className="mt-1 text-small leading-5 text-text-secondary">
-            {t("hosting.devicesDescription")}
-          </p>
+          <h3 className="m-0 text-body font-semibold leading-5 text-foreground">{t('hosting.devices')}</h3>
+          <p className="mt-1 text-small leading-5 text-text-secondary">{t('hosting.devicesDescription')}</p>
         </div>
         <IconButton
           icon={RefreshCw}
-          label={t("hosting.refreshDevices")}
+          label={t('hosting.refreshDevices')}
           busy={loading}
           disabled={disabled}
           onClick={onRefresh}
@@ -70,45 +66,37 @@ export function RelayDevicesTableView({
                 <Spinner size={16} />
               </div>
             ) : error ? (
-              <span className="text-small text-text-secondary">
-                {t("connect.membersFailed")}
-              </span>
+              <span className="text-small text-text-secondary">{t('connect.membersFailed')}</span>
             ) : (
-              <span className="text-small text-text-secondary">
-                {t("hosting.noDevices")}
-              </span>
+              <span className="text-small text-text-secondary">{t('hosting.noDevices')}</span>
             )
           }
           columns={[
             {
-              key: "device",
-              title: t("hosting.device"),
+              key: 'device',
+              title: t('hosting.device'),
               width: 180,
               render: (member) => (
                 <div className="flex min-w-0 items-center gap-2">
                   <span
-                    className={`size-2 shrink-0 rounded-full ${member.online ? "bg-success" : "bg-text-tertiary"}`}
+                    className={`size-2 shrink-0 rounded-full ${member.online ? 'bg-success' : 'bg-text-tertiary'}`}
                     aria-hidden="true"
                   />
-                  <span className="sr-only">
-                    {t(member.online ? "connect.online" : "connect.offline")}
-                  </span>
+                  <span className="sr-only">{t(member.online ? 'connect.online' : 'connect.offline')}</span>
                   <HintTooltip text={member.name}>
-                    <span className="truncate text-small text-foreground">
-                      {member.name}
-                    </span>
+                    <span className="truncate text-small text-foreground">{member.name}</span>
                   </HintTooltip>
                   {member.isSelf && (
                     <Badge size="sm" tone="neutral">
-                      {t("hosting.self")}
+                      {t('hosting.self')}
                     </Badge>
                   )}
                 </div>
               ),
             },
             {
-              key: "joined",
-              title: t("hosting.joined"),
+              key: 'joined',
+              title: t('hosting.joined'),
               width: 100,
               render: (member) => (
                 <time
@@ -120,8 +108,8 @@ export function RelayDevicesTableView({
               ),
             },
             {
-              key: "seen",
-              title: t("hosting.lastSeen"),
+              key: 'seen',
+              title: t('hosting.lastSeen'),
               width: 100,
               render: (member) =>
                 member.lastOnline ? (
@@ -132,25 +120,18 @@ export function RelayDevicesTableView({
                     {member.lastSeenLabel}
                   </time>
                 ) : (
-                  <span className="text-small text-text-secondary">
-                    {t("connect.neverOnline")}
-                  </span>
+                  <span className="text-small text-text-secondary">{t('connect.neverOnline')}</span>
                 ),
             },
             {
-              key: "actions",
-              title: <span className="sr-only">{t("hosting.actions")}</span>,
+              key: 'actions',
+              title: <span className="sr-only">{t('hosting.actions')}</span>,
               width: 80,
-              align: "right",
+              align: 'right',
               render: (member) =>
                 !member.isSelf && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={disabled}
-                    onClick={() => onRemove?.(member)}
-                  >
-                    {t("hosting.remove")}
+                  <Button variant="ghost" size="sm" disabled={disabled} onClick={() => onRemove?.(member)}>
+                    {t('hosting.remove')}
                   </Button>
                 ),
             },

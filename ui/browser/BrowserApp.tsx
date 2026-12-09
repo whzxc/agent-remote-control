@@ -27,7 +27,7 @@ const THEME_OPTIONS: readonly { value: Theme; labelKey: 'system' | 'light' | 'da
 function BrowserThemeSwitcher({ blocked }: { blocked: boolean }) {
   const preference = theme.use();
   const [open, setOpen] = useState(false);
-  const current = THEME_OPTIONS.find(option => option.value === preference) ?? THEME_OPTIONS[0];
+  const current = THEME_OPTIONS.find((option) => option.value === preference) ?? THEME_OPTIONS[0];
 
   useEffect(() => {
     if (open && blocked) setOpen(false);
@@ -88,10 +88,22 @@ function BrowserThemeSwitcher({ blocked }: { blocked: boolean }) {
                     setOpen(false);
                   }}
                 >
-                  <OptionIcon size={14} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" className="size-3.5" />
+                  <OptionIcon
+                    size={14}
+                    strokeWidth={1.75}
+                    absoluteStrokeWidth
+                    aria-hidden="true"
+                    className="size-3.5"
+                  />
                   <span className="flex-1 text-left">{t(labelKey)}</span>
                   {active && (
-                    <Check size={14} strokeWidth={2} absoluteStrokeWidth aria-hidden="true" className="size-3.5 text-accent-text" />
+                    <Check
+                      size={14}
+                      strokeWidth={2}
+                      absoluteStrokeWidth
+                      aria-hidden="true"
+                      className="size-3.5 text-accent-text"
+                    />
                   )}
                 </Button>
               );
@@ -107,15 +119,19 @@ export default function BrowserApp() {
   locale.use();
   const flow = onboarding.use();
   const layers = layerStore.use();
-  const blocked = layers.some(layer => layer.kind === 'dialog') || flow?.step === 'welcome';
+  const blocked = layers.some((layer) => layer.kind === 'dialog') || flow?.step === 'welcome';
   useEffect(() => {
     if (scenarioName) return;
     const stops = [startConnector(), startAgents(), startAgentActivity(), startSubscriptions(), startTasks()];
-    return () => stops.forEach(stop => stop());
+    return () => stops.forEach((stop) => stop());
   }, []);
-  return <div className="app-scene">
-    <BrowserThemeSwitcher blocked={blocked} />
-    <main tabIndex={-1} className="home-workspace"><ConnectionOverview /></main>
-    {flow && <Onboarding />}
-  </div>;
+  return (
+    <div className="app-scene">
+      <BrowserThemeSwitcher blocked={blocked} />
+      <main tabIndex={-1} className="home-workspace">
+        <ConnectionOverview />
+      </main>
+      {flow && <Onboarding />}
+    </div>
+  );
 }

@@ -1,11 +1,11 @@
-import { readOnlyBrowser } from "../browserMode";
-import { decorativeSvg } from "../assets/brand-reserve/decorative";
-import { api } from "../api";
-import { t } from "../i18n/core";
-import { createStore, preference } from "./store";
-import builtins from "../../shared/core/builtins.json";
-import { agentIcons } from "../assets/brand-reserve/magpie";
-import junieIcon from "../assets/brand-reserve/agents/junie/color.svg?raw";
+import { readOnlyBrowser } from '../browserMode';
+import { decorativeSvg } from '../assets/brand-reserve/decorative';
+import { api } from '../api';
+import { t } from '../i18n/core';
+import { createStore, preference } from './store';
+import builtins from '../../shared/core/builtins.json';
+import { agentIcons } from '../assets/brand-reserve/magpie';
+import junieIcon from '../assets/brand-reserve/agents/junie/color.svg?raw';
 
 export interface AgentCapabilities {
   nativeConversations: boolean;
@@ -40,40 +40,39 @@ export type Agent = {
 export const icons: Record<string, string> = { ...agentIcons, junie: decorativeSvg(junieIcon) };
 export const agentLinks: Record<string, string> = {
   ...Object.fromEntries(builtins.map((agent) => [agent.id, agent.compatibility.sources[0]])),
-  codex: "https://github.com/openai/codex",
-  claude: "https://github.com/anthropics/claude-code",
-  pi: "https://pi.dev/",
-  antigravity: "https://antigravity.google/",
-  dsh: "https://www.deepseek.com/en/harness/",
+  codex: 'https://github.com/openai/codex',
+  claude: 'https://github.com/anthropics/claude-code',
+  pi: 'https://pi.dev/',
+  antigravity: 'https://antigravity.google/',
+  dsh: 'https://www.deepseek.com/en/harness/',
 };
 export const name = (agent: Agent) =>
   agent.displayName ||
   builtins.find((entry) => entry.id === agent.agent)?.displayName ||
-  ({ codex: "Codex", pi: "Pi", antigravity: "Antigravity" })[agent.agent] ||
+  { codex: 'Codex', pi: 'Pi', antigravity: 'Antigravity' }[agent.agent] ||
   agent.agent;
 export function compactAgentVersion(value?: string | null): string {
-  if (!value) return "";
-  return value.match(/\b[vV]?(\d+(?:\.\d+){1,3}(?:-(?:alpha|beta|rc|dev|preview|canary|nightly)[\w.-]*)?)\b/i)?.[1]
-    ?? value.trim().split(/\r?\n/)[0]!;
+  if (!value) return '';
+  return (
+    value.match(/\b[vV]?(\d+(?:\.\d+){1,3}(?:-(?:alpha|beta|rc|dev|preview|canary|nightly)[\w.-]*)?)\b/i)?.[1] ??
+    value.trim().split(/\r?\n/)[0]!
+  );
 }
 export function agentVersionText(agent: Agent): string {
   const version = compactAgentVersion(agent.version);
-  if (agent.agent !== "antigravity" || !agent.installed) return version;
-  if (agent.protocol === "antigravity-agentapi") return t("agentBackendDesktop");
-  if (agent.protocol === "antigravity-stream-json" && !agent.discoveryError) {
-    return [t("agentBackendCli"), version].filter(Boolean).join(" · ");
+  if (agent.agent !== 'antigravity' || !agent.installed) return version;
+  if (agent.protocol === 'antigravity-agentapi') return t('agentBackendDesktop');
+  if (agent.protocol === 'antigravity-stream-json' && !agent.discoveryError) {
+    return [t('agentBackendCli'), version].filter(Boolean).join(' · ');
   }
   return version;
 }
-const order = preference<string[]>("arc.agent-order", []);
+const order = preference<string[]>('arc.agent-order', []);
 function cachedAgents(): Agent[] {
   try {
-    const value = JSON.parse(localStorage.getItem("arc.agents") || "[]");
+    const value = JSON.parse(localStorage.getItem('arc.agents') || '[]');
     return Array.isArray(value)
-      ? value.filter(
-          (a) =>
-            typeof a.agent === "string" && typeof a.installed === "boolean",
-        )
+      ? value.filter((a) => typeof a.agent === 'string' && typeof a.installed === 'boolean')
       : [];
   } catch {
     return [];
@@ -84,25 +83,19 @@ export const agents = createStore({
   items: cached,
   loaded: cached.length > 0,
   loading: false,
-  saving: "",
-  error: "",
+  saving: '',
+  error: '',
 });
-const patch = (next: Partial<ReturnType<typeof agents.get>>) =>
-  agents.set((old) => ({ ...old, ...next }));
+const patch = (next: Partial<ReturnType<typeof agents.get>>) => agents.set((old) => ({ ...old, ...next }));
 order.subscribe(() => patch({}));
 export function orderedAgents() {
   return [...agents.get().items].sort((a, b) => {
-    const priority =
-      Number(!!b.installed) - Number(!!a.installed);
+    const priority = Number(!!b.installed) - Number(!!a.installed);
     if (priority) return priority;
     const ai = order.get().indexOf(a.agent),
       bi = order.get().indexOf(b.agent);
-    if (a.installed && b.installed && (ai >= 0 || bi >= 0))
-      return (ai < 0 ? Infinity : ai) - (bi < 0 ? Infinity : bi);
-    return (
-      Number(b.agent === "codex") - Number(a.agent === "codex") ||
-      name(a).localeCompare(name(b))
-    );
+    if (a.installed && b.installed && (ai >= 0 || bi >= 0)) return (ai < 0 ? Infinity : ai) - (bi < 0 ? Infinity : bi);
+    return Number(b.agent === 'codex') - Number(a.agent === 'codex') || name(a).localeCompare(name(b));
   });
 }
 export function moveAgent(from: string, to: string) {
@@ -128,31 +121,19 @@ export function reorderAgents(ids: string[]) {
 function persist() {
   try {
     localStorage.setItem(
-      "arc.agents",
+      'arc.agents',
       JSON.stringify(
-        agents
-          .get()
-          .items.map(
-            ({
-              agent,
-              installed,
-              available,
-              enabled,
-              version,
-              displayName,
-            }) => ({
-              agent,
-              installed,
-              available,
-              enabled,
-              version,
-              displayName,
-            }),
-          ),
+        agents.get().items.map(({ agent, installed, available, enabled, version, displayName }) => ({
+          agent,
+          installed,
+          available,
+          enabled,
+          version,
+          displayName,
+        })),
       ),
     );
-  } catch {
-  }
+  } catch {}
 }
 let pending: Promise<void> | undefined,
   revision = 0,
@@ -162,13 +143,13 @@ export function refreshAgents(manual = false): Promise<void> {
   if (pending) return pending;
   if (manual || !agents.get().loaded) patch({ loading: true });
   const version = revision;
-  pending = api<{ agents: Agent[] }>("agents", manual && !readOnlyBrowser ? "POST" : "GET")
+  pending = api<{ agents: Agent[] }>('agents', manual && !readOnlyBrowser ? 'POST' : 'GET')
     .then((result) => {
       if (version !== revision) return;
-      patch({ items: result.agents, loaded: true, error: "" });
+      patch({ items: result.agents, loaded: true, error: '' });
       persist();
       clearTimeout(preparationPoll);
-      if (result.agents.some((a) => a.adapter?.state === "preparing"))
+      if (result.agents.some((a) => a.adapter?.state === 'preparing'))
         preparationPoll = setTimeout(() => void refreshAgents(), 1500);
     })
     .catch((e) => {
@@ -183,33 +164,28 @@ export function refreshAgents(manual = false): Promise<void> {
 export async function toggleAgent(agent: Agent, enabled: boolean) {
   if (agents.get().saving) return;
   revision++;
-  patch({ saving: agent.agent, error: "" });
+  patch({ saving: agent.agent, error: '' });
   try {
-    const result = await api<{ enabled: boolean; preparing?: boolean }>(
-      "agents",
-      "PUT",
-      { agent: agent.agent, enabled },
-    );
+    const result = await api<{ enabled: boolean; preparing?: boolean }>('agents', 'PUT', {
+      agent: agent.agent,
+      enabled,
+    });
     patch({
-      items: agents
-        .get()
-        .items.map((a) =>
-          a.agent === agent.agent
-            ? {
-                ...a,
-                enabled: result.enabled,
-                ...(result.preparing
-                  ? { adapter: { state: "preparing" } }
-                  : {}),
-              }
-            : a,
-        ),
+      items: agents.get().items.map((a) =>
+        a.agent === agent.agent
+          ? {
+              ...a,
+              enabled: result.enabled,
+              ...(result.preparing ? { adapter: { state: 'preparing' } } : {}),
+            }
+          : a,
+      ),
     });
     persist();
   } catch (e) {
     patch({ error: String(e) });
   } finally {
-    patch({ saving: "" });
+    patch({ saving: '' });
   }
   await refreshAgents(true);
 }

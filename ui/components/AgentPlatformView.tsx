@@ -17,8 +17,14 @@ import { AgentPlatformContentView, AgentPlatformHeaderView } from './AgentPlatfo
 import type { ProviderAccount } from '../types';
 import { readOnlyBrowser } from '../browserMode';
 
-export default function AgentPlatformView({ agent, onSettings, widthControl }: {
-  agent: Agent; onSettings: () => void; widthControl?: ReactNode;
+export default function AgentPlatformView({
+  agent,
+  onSettings,
+  widthControl,
+}: {
+  agent: Agent;
+  onSettings: () => void;
+  widthControl?: ReactNode;
 }) {
   const [refreshing, setRefreshing] = useState(false);
   const [login, setLogin] = useState<{ account?: ProviderAccount }>();
@@ -27,7 +33,9 @@ export default function AgentPlatformView({ agent, onSettings, widthControl }: {
   const { snapshot } = subscriptions.use();
   const kind = managesAgentAccounts(agent.agent) ? agent.agent : undefined;
   const canLogin = Boolean(kind && agent.installed && !readOnlyBrowser);
-  const accounts = state.items.filter(account => account.agentProfiles.some(profile => profile.agent === agent.agent));
+  const accounts = state.items.filter((account) =>
+    account.agentProfiles.some((profile) => profile.agent === agent.agent),
+  );
 
   return (
     <>
@@ -37,12 +45,18 @@ export default function AgentPlatformView({ agent, onSettings, widthControl }: {
         header={
           <PanelHeader>
             <AgentPlatformHeaderView
-              brandSlot={<AgentQuotaIcon agent={agent.agent} provider={resolveAgentQuota(agent.agent, snapshot, state.items)} />}
+              brandSlot={
+                <AgentQuotaIcon agent={agent.agent} provider={resolveAgentQuota(agent.agent, snapshot, state.items)} />
+              }
               title={name(agent)}
               addAccountLabel={canLogin ? t('accounts.addAgentAccount') : undefined}
               onAddAccount={canLogin ? () => setLogin({}) : undefined}
               widthControl={widthControl}
-              closeAction={<DialogClose asChild><IconButton compact icon={X} label={t('close')} /></DialogClose>}
+              closeAction={
+                <DialogClose asChild>
+                  <IconButton compact icon={X} label={t('close')} />
+                </DialogClose>
+              }
             />
           </PanelHeader>
         }
@@ -54,22 +68,27 @@ export default function AgentPlatformView({ agent, onSettings, widthControl }: {
         hasAccounts={accounts.length > 0}
         canLogin={canLogin}
         emptyMessage={t('accounts.empty')}
-        nativeStatusMessage={t(agent.installed && agent.available && agent.enabled ? 'agentReadyNoAccounts' : 'agentNeedsSetup')}
+        nativeStatusMessage={t(
+          agent.installed && agent.available && agent.enabled ? 'agentReadyNoAccounts' : 'agentNeedsSetup',
+        )}
         refreshAgentsLabel={t('refreshAgents')}
         settingsLabel={t('agents')}
         refreshingNative={refreshing}
         onRefreshNative={async () => {
           setRefreshing(true);
-          try { await refreshAgents(true); }
-          finally { setRefreshing(false); }
+          try {
+            await refreshAgents(true);
+          } finally {
+            setRefreshing(false);
+          }
         }}
         onSettings={onSettings}
       >
-        {accounts.map(account => (
+        {accounts.map((account) => (
           <AgentAccountCard
             key={account.id}
             account={account}
-            profile={account.agentProfiles.find(profile => profile.agent === agent.agent)!}
+            profile={account.agentProfiles.find((profile) => profile.agent === agent.agent)!}
             onReauth={canLogin ? () => setLogin({ account }) : undefined}
             onSelect={() => selectAgentPanel({ type: 'agent', agent: agent.agent })}
           />

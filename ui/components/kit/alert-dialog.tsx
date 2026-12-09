@@ -1,20 +1,16 @@
-import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
-import type * as React from "react";
-import { useDialogFinalFocus } from "./dialog-focus";
-import { cn, stateClass } from "./utils";
+import { AlertDialog as AlertDialogPrimitive } from '@base-ui/react/alert-dialog';
+import type * as React from 'react';
+import { useDialogFinalFocus } from './dialog-focus';
+import { cn, stateClass } from './utils';
 
-export const AlertDialog: typeof AlertDialogPrimitive.Root =
-  AlertDialogPrimitive.Root;
+export const AlertDialog: typeof AlertDialogPrimitive.Root = AlertDialogPrimitive.Root;
 
-export function AlertDialogBackdrop({
-  className,
-  ...props
-}: AlertDialogPrimitive.Backdrop.Props): React.ReactElement {
+export function AlertDialogBackdrop({ className, ...props }: AlertDialogPrimitive.Backdrop.Props): React.ReactElement {
   return (
     <AlertDialogPrimitive.Backdrop
       data-slot="alert-dialog-backdrop"
       className={stateClass(
-        "fixed inset-0 z-60 bg-layer-scrim backdrop-blur-[2px] transition-opacity duration-(--motion-base) ease-(--ease-enter) data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-(--motion-fast) data-ending-style:ease-(--ease-exit) motion-reduce:transition-none",
+        'fixed inset-0 z-60 bg-layer-scrim backdrop-blur-[2px] transition-opacity duration-(--motion-base) ease-(--ease-enter) data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-(--motion-fast) data-ending-style:ease-(--ease-exit) motion-reduce:transition-none',
         className,
       )}
       {...props}
@@ -34,7 +30,7 @@ function AlertDialogPopupInner({
       data-slot="alert-dialog-popup"
       finalFocus={finalFocusProp ?? fallbackFinalFocus}
       className={stateClass(
-        "fixed left-1/2 top-1/2 z-60 flex max-h-[calc(100dvh-32px)] w-[min(440px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-dialog border border-border bg-surface-raised text-foreground shadow-lg outline-none transition-[opacity,scale] duration-(--motion-base) ease-(--ease-enter) data-starting-style:opacity-0 data-starting-style:scale-95 data-ending-style:opacity-0 data-ending-style:scale-95 data-ending-style:duration-(--motion-fast) data-ending-style:ease-(--ease-exit) motion-reduce:transition-none dark:border-border-strong dark:shadow-[inset_0_1px_0_rgb(255_255_255/6%),var(--shadow-lg)]",
+        'fixed left-1/2 top-1/2 z-60 flex max-h-[calc(100dvh-32px)] w-[min(440px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-dialog border border-border bg-surface-raised text-foreground shadow-lg outline-none transition-[opacity,scale] duration-(--motion-base) ease-(--ease-enter) data-starting-style:opacity-0 data-starting-style:scale-95 data-ending-style:opacity-0 data-ending-style:scale-95 data-ending-style:duration-(--motion-fast) data-ending-style:ease-(--ease-exit) motion-reduce:transition-none dark:border-border-strong dark:shadow-[inset_0_1px_0_rgb(255_255_255/6%),var(--shadow-lg)]',
         className,
       )}
       {...props}
@@ -58,28 +54,22 @@ export function AlertDialogPopup({
   );
 }
 
-export function AlertDialogHeader({
-  className,
-  ...props
-}: React.ComponentProps<"header">): React.ReactElement {
+export function AlertDialogHeader({ className, ...props }: React.ComponentProps<'header'>): React.ReactElement {
   return (
     <header
       data-slot="alert-dialog-header"
-      className={cn("flex flex-col gap-1.5 px-4 pt-4 pb-3", className)}
+      className={cn('flex flex-col gap-1.5 px-4 pt-4 pb-3', className)}
       {...props}
     />
   );
 }
 
-export function AlertDialogFooter({
-  className,
-  ...props
-}: React.ComponentProps<"footer">): React.ReactElement {
+export function AlertDialogFooter({ className, ...props }: React.ComponentProps<'footer'>): React.ReactElement {
   return (
     <footer
       data-slot="alert-dialog-footer"
       className={cn(
-        "flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-subtle/60 px-4 py-3",
+        'flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-subtle/60 px-4 py-3',
         className,
       )}
       {...props}
@@ -87,17 +77,11 @@ export function AlertDialogFooter({
   );
 }
 
-export function AlertDialogTitle({
-  className,
-  ...props
-}: AlertDialogPrimitive.Title.Props): React.ReactElement {
+export function AlertDialogTitle({ className, ...props }: AlertDialogPrimitive.Title.Props): React.ReactElement {
   return (
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
-      className={stateClass(
-        "text-body font-semibold leading-5 text-foreground",
-        className,
-      )}
+      className={stateClass('text-body font-semibold leading-5 text-foreground', className)}
       {...props}
     />
   );

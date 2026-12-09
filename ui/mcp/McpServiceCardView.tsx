@@ -1,21 +1,15 @@
-import { Check, Copy, Globe, RotateCw, Terminal, Trash } from "lucide-react";
-import { useId } from "react";
-import { Notice } from "../components/kit/alert";
-import { Badge } from "../components/kit/badge";
-import { Button, IconButton } from "../components/kit/button";
-import { Switch } from "../components/kit/switch";
-import { HintTooltip } from "../components/kit/tooltip";
-import { cn } from "../components/kit/utils";
-import { useI18n } from "../i18n/react";
-import { McpDisclosureView } from "./McpControlsView";
+import { Check, Copy, Globe, RotateCw, Terminal, Trash } from 'lucide-react';
+import { useId } from 'react';
+import { Notice } from '../components/kit/alert';
+import { Badge } from '../components/kit/badge';
+import { Button, IconButton } from '../components/kit/button';
+import { Switch } from '../components/kit/switch';
+import { HintTooltip } from '../components/kit/tooltip';
+import { cn } from '../components/kit/utils';
+import { useI18n } from '../i18n/react';
+import { McpDisclosureView } from './McpControlsView';
 
-export type McpServerState =
-  | "ready"
-  | "idle"
-  | "connecting"
-  | "unchecked"
-  | "failed"
-  | "disabled";
+export type McpServerState = 'ready' | 'idle' | 'connecting' | 'unchecked' | 'failed' | 'disabled';
 
 export interface McpToolItem {
   name: string;
@@ -25,37 +19,33 @@ export interface McpToolItem {
 }
 
 const statusTone = (state: McpServerState) =>
-  state === "ready" || state === "idle"
-    ? "success"
-    : state === "failed"
-      ? "danger"
-      : state === "connecting"
-        ? "warning"
-        : "neutral";
+  state === 'ready' || state === 'idle'
+    ? 'success'
+    : state === 'failed'
+      ? 'danger'
+      : state === 'connecting'
+        ? 'warning'
+        : 'neutral';
 
 export function McpToolRowView({ tool }: { tool: McpToolItem }) {
   const { t } = useI18n();
   return (
     <li data-slot="mcp-tool" className="grid min-w-0 gap-1 px-3.5 py-2.5">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <code className="font-mono text-small font-medium leading-4 text-foreground wrap-anywhere">
-          {tool.name}
-        </code>
+        <code className="font-mono text-small font-medium leading-4 text-foreground wrap-anywhere">{tool.name}</code>
         {tool.readOnly && (
           <Badge size="sm" tone="neutral">
-            {t("mcp.readOnly")}
+            {t('mcp.readOnly')}
           </Badge>
         )}
         {tool.destructive && !tool.readOnly && (
           <Badge size="sm" tone="danger">
-            {t("mcp.destructive")}
+            {t('mcp.destructive')}
           </Badge>
         )}
       </div>
       {tool.description && (
-        <p className="m-0 line-clamp-2 text-meta leading-4 text-text-secondary wrap-anywhere">
-          {tool.description}
-        </p>
+        <p className="m-0 line-clamp-2 text-meta leading-4 text-text-secondary wrap-anywhere">{tool.description}</p>
       )}
     </li>
   );
@@ -86,7 +76,7 @@ export function McpServiceFailureView({
       actionBelow
       tone="danger"
       title={title}
-      className={cn("w-auto", className)}
+      className={cn('w-auto', className)}
       action={
         <Button variant="outline" size="sm" onClick={onCopyFix}>
           {copied ? (
@@ -94,7 +84,7 @@ export function McpServiceFailureView({
           ) : (
             <Copy size={14} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
           )}
-          <span>{t(copied ? "copied" : "mcp.copyFix")}</span>
+          <span>{t(copied ? 'copied' : 'mcp.copyFix')}</span>
         </Button>
       }
     >
@@ -115,7 +105,7 @@ export function McpServiceFailureView({
 
 export interface McpServiceCardViewProps {
   name: string;
-  transport: "http" | "stdio";
+  transport: 'http' | 'stdio';
   transportLabel?: string;
   target?: string | null;
   state: McpServerState;
@@ -170,14 +160,12 @@ export function McpServiceCardView({
   const { t } = useI18n();
   const headingId = useId();
   const toolsId = useId();
-  const http = transport === "http";
+  const http = transport === 'http';
   const TransportIcon = http ? Globe : Terminal;
-  const resolvedTransport =
-    transportLabel ?? t(http ? "mcp.transport.http" : "mcp.transport.stdio");
+  const resolvedTransport = transportLabel ?? t(http ? 'mcp.transport.http' : 'mcp.transport.stdio');
   const resolvedStatus = statusLabel ?? t(`mcp.state.${state}`);
-  const disabledDim = !enabled || state === "disabled";
-  const hasMeta =
-    toolCount !== undefined || facts.length > 0 || Boolean(checkedLabel);
+  const disabledDim = !enabled || state === 'disabled';
+  const hasMeta = toolCount !== undefined || facts.length > 0 || Boolean(checkedLabel);
 
   return (
     <article
@@ -191,26 +179,16 @@ export function McpServiceCardView({
         <span
           aria-hidden="true"
           className={cn(
-            "grid size-9 shrink-0 place-items-center rounded-tile border border-border",
-            http
-              ? "bg-phase-command/14 text-phase-command"
-              : "bg-phase-file/14 text-phase-file",
-            disabledDim && "opacity-50",
+            'grid size-9 shrink-0 place-items-center rounded-tile border border-border',
+            http ? 'bg-phase-command/14 text-phase-command' : 'bg-phase-file/14 text-phase-file',
+            disabledDim && 'opacity-50',
           )}
         >
           <TransportIcon size={16} strokeWidth={1.75} absoluteStrokeWidth />
         </span>
 
-        <div
-          className={cn(
-            "min-w-0 flex-1 basis-[180px]",
-            disabledDim && "opacity-50",
-          )}
-        >
-          <h3
-            id={headingId}
-            className="m-0 truncate text-body font-semibold leading-5 text-foreground"
-          >
+        <div className={cn('min-w-0 flex-1 basis-[180px]', disabledDim && 'opacity-50')}>
+          <h3 id={headingId} className="m-0 truncate text-body font-semibold leading-5 text-foreground">
             {name}
           </h3>
           <p className="m-0 mt-0.5 flex min-w-0 items-center text-meta leading-4 text-text-secondary whitespace-pre">
@@ -224,11 +202,7 @@ export function McpServiceCardView({
         </div>
 
         {!failure && (
-          <Badge
-            dot
-            tone={statusTone(state)}
-            className={cn(disabledDim && "opacity-55")}
-          >
+          <Badge dot tone={statusTone(state)} className={cn(disabledDim && 'opacity-55')}>
             {resolvedStatus}
           </Badge>
         )}
@@ -237,21 +211,15 @@ export function McpServiceCardView({
           <IconButton
             compact
             icon={RotateCw}
-            label={t("mcp.check", { name })}
+            label={t('mcp.check', { name })}
             busy={refreshing}
             disabled={busy || !enabled}
             onClick={onRefresh}
           />
-          <IconButton
-            compact
-            icon={Trash}
-            label={t("mcp.remove", { name })}
-            disabled={busy}
-            onClick={onRemove}
-          />
+          <IconButton compact icon={Trash} label={t('mcp.remove', { name })} disabled={busy} onClick={onRemove} />
           <span className="ml-2 inline-flex shrink-0">
             <Switch
-              aria-label={t("mcp.enable", { name })}
+              aria-label={t('mcp.enable', { name })}
               checked={enabled}
               disabled={busy}
               onCheckedChange={(checked) => onToggleEnabled?.(checked)}
@@ -267,32 +235,26 @@ export function McpServiceCardView({
               {toolCount !== undefined &&
                 !failure &&
                 (toolCount > 0 ? (
-                  <McpDisclosureView
-                    expanded={expanded}
-                    controls={toolsId}
-                    onToggle={onToggleExpand}
-                  >
+                  <McpDisclosureView expanded={expanded} controls={toolsId} onToggle={onToggleExpand}>
                     {matchedCount !== undefined && matchedCount < toolCount
-                      ? t("mcp.toolsMatched", {
+                      ? t('mcp.toolsMatched', {
                           count: matchedCount,
                           total: toolCount,
                         })
-                      : t("mcp.tools", { count: toolCount })}
+                      : t('mcp.tools', { count: toolCount })}
                   </McpDisclosureView>
                 ) : (
                   <Badge size="sm" tone="neutral">
-                    {t("mcp.noTools")}
+                    {t('mcp.noTools')}
                   </Badge>
                 ))}
               {(facts.length > 0 || checkedLabel) && (
                 <span className="wrap-anywhere">
-                  {facts.join(" · ")}
+                  {facts.join(' · ')}
                   {checkedLabel && (
                     <>
-                      {facts.length > 0 && " · "}
-                      <time dateTime={observedAt ?? undefined}>
-                        {checkedLabel}
-                      </time>
+                      {facts.length > 0 && ' · '}
+                      <time dateTime={observedAt ?? undefined}>{checkedLabel}</time>
                     </>
                   )}
                 </span>
@@ -315,7 +277,7 @@ export function McpServiceCardView({
             <ul
               id={toolsId}
               data-slot="mcp-tools"
-              aria-label={t("mcp.toolList")}
+              aria-label={t('mcp.toolList')}
               className="m-0 grid list-none divide-y divide-border rounded-inset border border-border bg-surface p-0"
             >
               {tools.map((tool) => (

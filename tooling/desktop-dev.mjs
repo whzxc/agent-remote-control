@@ -17,14 +17,22 @@ if (!['darwin', 'win32'].includes(process.platform)) throw new Error('Desktop de
 const home = path.resolve(process.env.ARC_MYGO_DEV_HOME || path.join(root, 'tmp/arc-godev-home'));
 const env = developmentEnvironment(home);
 const state = env.ARC_STATE_DIR;
-if (process.env.ARC_STATE_DIR && process.env.ARC_STATE_DIR !== state) throw new Error('Desktop development uses the state inside ARC_MYGO_DEV_HOME.');
+if (process.env.ARC_STATE_DIR && process.env.ARC_STATE_DIR !== state)
+  throw new Error('Desktop development uses the state inside ARC_MYGO_DEV_HOME.');
 process.env.ARC_MYGO_DEV_HOME = home;
 process.env.ARC_STATE_DIR = state;
 const identity = developmentConfig(env);
 const devUrl = identity.build.devUrl;
 const coreOwner = env.ARC_DEV_INSTANCE_ID ? { instance: env.ARC_DEV_INSTANCE_ID, id: randomUUID() } : undefined;
 const lockPath = path.join(state, 'app/dev.json');
-let server, listener, running, generation, stopping = false, launched = false, scheduled, pending = true;
+let server,
+  listener,
+  running,
+  generation,
+  stopping = false,
+  launched = false,
+  scheduled,
+  pending = true;
 const watchers = [];
 
 const spawnChild = (file, args, options) => {
@@ -45,26 +53,40 @@ async function stopApp() {
   } finally {
     running.child.stdin.end();
     const force = setTimeout(() => running?.child.kill('SIGTERM'), 10000);
-    try { await running.done; } finally { clearTimeout(force); running = undefined; }
+    try {
+      await running.done;
+    } finally {
+      clearTimeout(force);
+      running = undefined;
+    }
   }
 }
 
 async function buildGeneration() {
   const parent = await mkdtemp(path.join(home, 'build-'));
   try {
-    const built = spawnChild(process.execPath, ['tooling/desktop-build.mjs', '--development', '--no-image', '--output', parent],
-      { env: { ...process.env, ARC_DEV_INSTANCE_ID: env.ARC_DEV_INSTANCE_ID }, stdio: 'inherit' });
-    if (await built.done || stopping) return;
+    const built = spawnChild(
+      process.execPath,
+      ['tooling/desktop-build.mjs', '--development', '--no-image', '--output', parent],
+      { env: { ...process.env, ARC_DEV_INSTANCE_ID: env.ARC_DEV_INSTANCE_ID }, stdio: 'inherit' },
+    );
+    if ((await built.done) || stopping) return;
     await stopApp();
     const platform = process.platform === 'darwin' ? 'darwin-arm64' : 'windows-amd64';
     const packageRoot = path.join(parent, platform);
     const mac = process.platform === 'darwin';
     const app = path.join(packageRoot, `${identity.productName}.app/Contents`);
-    const binary = mac ? path.join(app, 'MacOS', desktopExecutable) : path.join(packageRoot, desktopExecutable + '.exe');
+    const binary = mac
+      ? path.join(app, 'MacOS', desktopExecutable)
+      : path.join(packageRoot, desktopExecutable + '.exe');
     const core = mac ? path.join(app, 'Resources/bin/arc') : path.join(packageRoot, 'bin/arc.exe');
-    const build = createHash('sha256').update(await readFile(core)).digest('hex');
-    const desktop = spawnChild(binary, [], { env: { ...env, MYGO_DEV_URL: devUrl,
-      ARC_DEV_SUPERVISED: '1', ARC_DEV_OWNER_ID: coreOwner?.id || '' }, stdio: ['pipe', 'inherit', 'inherit'] });
+    const build = createHash('sha256')
+      .update(await readFile(core))
+      .digest('hex');
+    const desktop = spawnChild(binary, [], {
+      env: { ...env, MYGO_DEV_URL: devUrl, ARC_DEV_SUPERVISED: '1', ARC_DEV_OWNER_ID: coreOwner?.id || '' },
+      stdio: ['pipe', 'inherit', 'inherit'],
+    });
     running = { ...desktop, parent, build };
     launched = true;
     const deadline = Date.now() + 30000;
@@ -82,9 +104,12 @@ async function buildGeneration() {
     if (!stopping && (Date.now() >= deadline || desktop.child.exitCode !== null || desktop.child.signalCode !== null)) {
       throw new Error('Development Desktop did not attach to its Core. Inspect its output and the isolated core.log.');
     }
-    void desktop.done.then(() => {
-      if (running?.child === desktop.child && !generation) void shutdown();
-    }, () => {});
+    void desktop.done.then(
+      () => {
+        if (running?.child === desktop.child && !generation) void shutdown();
+      },
+      () => {},
+    );
   } finally {
     if (running?.parent !== parent) await rm(parent, { recursive: true, force: true });
   }
@@ -99,63 +124,87 @@ function schedule() {
       while (pending && !stopping) {
         pending = false;
         const old = running?.parent;
-        try { await buildGeneration(); }
-        finally {
+        try {
+          await buildGeneration();
+        } finally {
           if (old && old !== running?.parent) await rm(old, { recursive: true, force: true });
         }
       }
-    })().catch(error => {
-      console.error(error.message);
-      process.exitCode = 1;
-      void shutdown();
-    }).finally(() => { generation = undefined; });
+    })()
+      .catch((error) => {
+        console.error(error.message);
+        process.exitCode = 1;
+        void shutdown();
+      })
+      .finally(() => {
+        generation = undefined;
+      });
   }, 250);
 }
 
 let shuttingDown;
 function shutdown() {
-  return shuttingDown ??= (async () => {
+  return (shuttingDown ??= (async () => {
     stopping = true;
     clearTimeout(scheduled);
     for (const watcher of watchers) watcher.close();
     await generation;
     const parent = running?.parent;
-    try { await stopApp(); }
-    catch (error) { console.error(error.message); process.exitCode = 1; }
+    try {
+      await stopApp();
+    } catch (error) {
+      console.error(error.message);
+      process.exitCode = 1;
+    }
     if (parent) await rm(parent, { recursive: true, force: true });
-    try { if (launched && !await readCore(state)) await stopDevelopmentFrontDoor(state); }
-    catch (error) { console.error(error.message); process.exitCode = 1; }
+    try {
+      if (launched && !(await readCore(state))) await stopDevelopmentFrontDoor(state);
+    } catch (error) {
+      console.error(error.message);
+      process.exitCode = 1;
+    }
     await server?.close();
     if (listener?.listening) {
-      const closed = new Promise(resolve => listener.close(resolve));
+      const closed = new Promise((resolve) => listener.close(resolve));
       listener.closeAllConnections();
       await closed;
     }
     await rm(lockPath, { force: true });
-  })();
+  })());
 }
 
 await mkdir(path.dirname(lockPath), { recursive: true });
 async function claim() {
   const lock = await open(lockPath, 'wx');
-  try { await lock.writeFile(JSON.stringify({ pid: process.pid })); }
-  finally { await lock.close(); }
+  try {
+    await lock.writeFile(JSON.stringify({ pid: process.pid }));
+  } finally {
+    await lock.close();
+  }
 }
-try { await claim(); }
-catch (error) {
+try {
+  await claim();
+} catch (error) {
   if (error.code !== 'EEXIST') throw error;
   const existing = JSON.parse(await readFile(lockPath, 'utf8'));
   if (processAlive(existing.pid)) throw new Error('A development supervisor already owns this state directory.');
   await rm(lockPath);
   await claim();
 }
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { void shutdown(); });
+for (const signal of ['SIGINT', 'SIGTERM'])
+  process.on(signal, () => {
+    void shutdown();
+  });
 try {
-  if (await readCore(state)) throw new Error('The development state already has a Core owner. Stop it before starting dev.');
+  if (await readCore(state))
+    throw new Error('The development state already has a Core owner. Stop it before starting dev.');
   // Why: Own the HTTP listener so Vite cannot exit the supervisor before ARC releases Core and disposes of the development front door.
   listener = createHttpServer((request, response) => server.middlewares(request, response));
-  server = await createServer({ configFile: path.join(root, 'vite.config.ts'), mode: 'arc-desktop-development',
-    server: { middlewareMode: true, ws: { server: listener } } });
+  server = await createServer({
+    configFile: path.join(root, 'vite.config.ts'),
+    mode: 'arc-desktop-development',
+    server: { middlewareMode: true, ws: { server: listener } },
+  });
   await new Promise((resolve, reject) => {
     listener.once('error', reject);
     listener.listen(developmentPort(env), '127.0.0.1', () => {
@@ -164,15 +213,19 @@ try {
     });
   });
   for (const relative of ['cmd', 'internal', 'shared', 'skills', 'plugins']) {
-    watchers.push(watch(path.join(root, relative), { recursive: true }, (_, file) => {
-      if (!file || !file.toString().includes('browser_dist')) schedule();
-    }));
+    watchers.push(
+      watch(path.join(root, relative), { recursive: true }, (_, file) => {
+        if (!file || !file.toString().includes('browser_dist')) schedule();
+      }),
+    );
   }
   const files = ['go.mod', 'go.sum', 'mygo.config.ts', 'cmd/arc-screen/main.swift', 'docs/reference/cli.md'];
-  for (const directory of new Set(files.map(file => path.dirname(file)))) {
-    watchers.push(watch(path.join(root, directory), (_, file) => {
-      if (!file || files.includes(path.posix.join(directory, file.toString()))) schedule();
-    }));
+  for (const directory of new Set(files.map((file) => path.dirname(file)))) {
+    watchers.push(
+      watch(path.join(root, directory), (_, file) => {
+        if (!file || files.includes(path.posix.join(directory, file.toString()))) schedule();
+      }),
+    );
   }
   schedule();
 } catch (error) {

@@ -1,19 +1,13 @@
-import type { ReactElement, ReactNode } from "react";
-import { Alert } from "../kit/alert";
-import { Badge } from "../kit/badge";
-import { Button } from "../kit/button";
-import { Card } from "../kit/card";
-import { Field } from "../kit/field";
-import { Input } from "../kit/input";
-import { SegmentedControl } from "../kit/segmented-control";
-import {
-  Select,
-  SelectItem,
-  SelectPopup,
-  SelectTrigger,
-  SelectValue,
-} from "../kit/select";
-import { cn } from "../kit/utils";
+import type { ReactElement, ReactNode } from 'react';
+import { Alert } from '../kit/alert';
+import { Badge } from '../kit/badge';
+import { Button } from '../kit/button';
+import { Card } from '../kit/card';
+import { Field } from '../kit/field';
+import { Input } from '../kit/input';
+import { SegmentedControl } from '../kit/segmented-control';
+import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '../kit/select';
+import { cn } from '../kit/utils';
 
 export interface OAuthCandidateOption {
   value: string;
@@ -62,20 +56,20 @@ export function OAuthApprovalView({
   scopeText,
   switchClaimLabel,
   switchSummary,
-  authorizationLabel = "Account",
-  authorizationValue = "new",
+  authorizationLabel = 'Account',
+  authorizationValue = 'new',
   authorizationOptions = [],
   onAuthorizationChange,
   showAccountName = false,
   accountNameId,
-  accountNameLabel = "Account name",
-  accountName = "",
+  accountNameLabel = 'Account name',
+  accountName = '',
   accountNameError,
   onAccountNameChange,
   disabled = false,
   busy = false,
-  denyLabel = "Deny",
-  allowLabel = "Allow",
+  denyLabel = 'Deny',
+  allowLabel = 'Allow',
   allowDisabled = false,
   onDeny,
   onAllow,
@@ -83,28 +77,21 @@ export function OAuthApprovalView({
   error,
   className,
 }: OAuthApprovalViewProps): ReactElement {
-  const selectedAuthLabel =
-    authorizationOptions.find((item) => item.value === authorizationValue)
-      ?.label ?? "";
+  const selectedAuthLabel = authorizationOptions.find((item) => item.value === authorizationValue)?.label ?? '';
 
   const nonInlineActions = !inline ? (
     <>
       <Button disabled={disabled || busy} onClick={onDeny}>
         {denyLabel}
       </Button>
-      <Button
-        variant="primary"
-        busy={busy}
-        disabled={disabled || allowDisabled}
-        onClick={onAllow}
-      >
+      <Button variant="primary" busy={busy} disabled={disabled || allowDisabled} onClick={onAllow}>
         {allowLabel}
       </Button>
     </>
   ) : null;
 
   return (
-    <div className={cn("grid min-w-0 gap-5", className)}>
+    <div className={cn('grid min-w-0 gap-5', className)}>
       {pending ? (
         <>
           {inline ? (
@@ -113,9 +100,7 @@ export function OAuthApprovalView({
                 <strong className="font-mono text-[28px] leading-7 font-semibold tracking-wider text-foreground tabular-nums">
                   {pairingCode}
                 </strong>
-                <span className="text-small leading-5 text-foreground">
-                  {compareCodeLabel}
-                </span>
+                <span className="text-small leading-5 text-foreground">{compareCodeLabel}</span>
               </div>
               <p className="m-0 text-meta leading-4 text-text-secondary">
                 {clientText} · {scopeText}
@@ -123,9 +108,7 @@ export function OAuthApprovalView({
             </Card>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-kit-card border border-border bg-surface-subtle px-4 py-3.5">
-              <span className="text-small text-text-secondary">
-                {compareCodeLabel}
-              </span>
+              <span className="text-small text-text-secondary">{compareCodeLabel}</span>
               <strong className="font-mono text-[24px] leading-7 font-semibold tracking-wider text-foreground tabular-nums">
                 {pairingCode}
               </strong>
@@ -137,11 +120,7 @@ export function OAuthApprovalView({
               <div>
                 <Badge tone="accent">{switchClaimLabel}</Badge>
               </div>
-              {switchSummary && (
-                <p className="m-0 text-small leading-5 text-text-secondary">
-                  {switchSummary}
-                </p>
-              )}
+              {switchSummary && <p className="m-0 text-small leading-5 text-text-secondary">{switchSummary}</p>}
             </div>
           )}
 
@@ -154,7 +133,7 @@ export function OAuthApprovalView({
                 disabled={disabled || busy}
                 onValueChange={(next) => onAuthorizationChange?.(next)}
                 options={authorizationOptions}
-                className={inline ? "w-full" : undefined}
+                className={inline ? 'w-full' : undefined}
               />
             ) : (
               <Field label={authorizationLabel}>
@@ -162,13 +141,10 @@ export function OAuthApprovalView({
                   value={authorizationValue}
                   disabled={disabled || busy}
                   onValueChange={(next) => {
-                    if (typeof next === "string") onAuthorizationChange?.(next);
+                    if (typeof next === 'string') onAuthorizationChange?.(next);
                   }}
                 >
-                  <SelectTrigger
-                    aria-label={authorizationLabel}
-                    className="w-full"
-                  >
+                  <SelectTrigger aria-label={authorizationLabel} className="w-full">
                     <SelectValue placeholder={authorizationLabel}>
                       {selectedAuthLabel || authorizationLabel}
                     </SelectValue>
@@ -185,21 +161,13 @@ export function OAuthApprovalView({
             ))}
 
           {showAccountName && (
-            <Field
-              id={accountNameId}
-              label={accountNameLabel}
-              error={accountNameError}
-            >
+            <Field id={accountNameId} label={accountNameLabel} error={accountNameError}>
               <Input
                 id={accountNameId}
                 value={accountName}
                 disabled={disabled || busy}
                 aria-invalid={!!accountNameError || undefined}
-                aria-describedby={
-                  accountNameError && accountNameId
-                    ? `${accountNameId}-error`
-                    : undefined
-                }
+                aria-describedby={accountNameError && accountNameId ? `${accountNameId}-error` : undefined}
                 onChange={(event) => onAccountNameChange?.(event.target.value)}
               />
             </Field>
@@ -216,17 +184,11 @@ export function OAuthApprovalView({
             (actionsWrapper ? (
               actionsWrapper(nonInlineActions)
             ) : (
-              <div className="flex items-center justify-end gap-2">
-                {nonInlineActions}
-              </div>
+              <div className="flex items-center justify-end gap-2">{nonInlineActions}</div>
             ))}
         </>
       ) : (
-        statusMessage && (
-          <p className="m-0 text-small leading-5 text-text-secondary">
-            {statusMessage}
-          </p>
-        )
+        statusMessage && <p className="m-0 text-small leading-5 text-text-secondary">{statusMessage}</p>
       )}
       {error && <Alert tone="danger">{error}</Alert>}
     </div>

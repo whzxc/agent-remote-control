@@ -13,11 +13,11 @@ import {
   type MouseEvent,
   type ReactElement,
   type ReactNode,
-} from "react";
-import { createPortal } from "react-dom";
-import { ChevronLeft, X } from "lucide-react";
-import { t } from "../../i18n";
-import { isDesktop } from "../../platform";
+} from 'react';
+import { createPortal } from 'react-dom';
+import { ChevronLeft, X } from 'lucide-react';
+import { t } from '../../i18n';
+import { isDesktop } from '../../platform';
 import {
   hasOpenTransient,
   isTransientTarget,
@@ -26,22 +26,14 @@ import {
   type LayerKind,
   type LayerRect,
   type LayerSize,
-} from "../../state/layers";
-import { notify } from "../../state/connector";
-import {
-  DialogBackdrop,
-  DialogPrimitive,
-  DialogSubviewContext,
-  type DialogSubviewEntry,
-} from "../kit/dialog";
-import { DismissalFooter } from "../kit/dismissal";
-import { useDialogFinalFocus } from "../kit/dialog-focus";
-import {
-  consumeOutsidePointerGesture,
-  isOutsidePointerConsumed,
-} from "../kit/outside-pointer";
-import { cn } from "../kit/utils";
-import { IconButton, Notice } from "./index";
+} from '../../state/layers';
+import { notify } from '../../state/connector';
+import { DialogBackdrop, DialogPrimitive, DialogSubviewContext, type DialogSubviewEntry } from '../kit/dialog';
+import { DismissalFooter } from '../kit/dismissal';
+import { useDialogFinalFocus } from '../kit/dialog-focus';
+import { consumeOutsidePointerGesture, isOutsidePointerConsumed } from '../kit/outside-pointer';
+import { cn } from '../kit/utils';
+import { IconButton, Notice } from './index';
 
 export type { LayerKind, LayerRect, LayerSize };
 
@@ -76,12 +68,10 @@ export const CloseContext = createContext<{
 export type PanelState = {
   dirty?: boolean;
   busy?: boolean;
-  onCancel?: DialogProps["onCancel"];
+  onCancel?: DialogProps['onCancel'];
 };
 
-export const PanelStateContext = createContext<
-  ((id: string, state?: PanelState) => void) | null
->(null);
+export const PanelStateContext = createContext<((id: string, state?: PanelState) => void) | null>(null);
 
 export const HeaderContext = createContext<{
   target: HTMLElement | null;
@@ -104,8 +94,7 @@ export function useDialogCompletion(onComplete: () => void | Promise<void>) {
         notify(message, { errorSource: error ? `layer:${layerId}` : undefined });
       }
     },
-    finish: (message = t("activity.completed")) =>
-      isOpen() ? layers.complete(layerId, onComplete) : notify(message),
+    finish: (message = t('activity.completed')) => (isOpen() ? layers.complete(layerId, onComplete) : notify(message)),
   };
 }
 
@@ -124,7 +113,7 @@ export function useDialogFeedback() {
 export function DialogClose({
   asChild,
   onClick,
-  type = "button",
+  type = 'button',
   children,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { asChild?: boolean }) {
@@ -152,11 +141,7 @@ export function DialogClose({
   );
 }
 
-export function usePanelState({
-  dirty = false,
-  busy = false,
-  onCancel,
-}: PanelState) {
+export function usePanelState({ dirty = false, busy = false, onCancel }: PanelState) {
   const update = useContext(PanelStateContext);
   const id = useId();
   useLayoutEffect(() => {
@@ -165,43 +150,24 @@ export function usePanelState({
   useLayoutEffect(() => () => update?.(id), [update, id]);
 }
 
-export function PanelHeader({
-  children,
-  active = true,
-}: {
-  children: ReactNode;
-  active?: boolean;
-}) {
+export function PanelHeader({ children, active = true }: { children: ReactNode; active?: boolean }) {
   const context = useContext(HeaderContext);
-  useLayoutEffect(
-    () => (active ? context?.register() : undefined),
-    [active, context?.register],
-  );
-  return active
-    ? context
-      ? context.target && createPortal(children, context.target)
-      : children
-    : null;
+  useLayoutEffect(() => (active ? context?.register() : undefined), [active, context?.register]);
+  return active ? (context ? context.target && createPortal(children, context.target) : children) : null;
 }
 
-export function DialogActions({
-  children,
-  className = "actions",
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+export function DialogActions({ children, className = 'actions' }: { children: ReactNode; className?: string }) {
   const context = useContext(ActionsContext);
   const id = useId();
   const anchor = useRef<HTMLSpanElement>(null);
   const actions = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => context?.register(), [context?.register]);
   useLayoutEffect(() => {
-    const form = anchor.current?.closest("form");
+    const form = anchor.current?.closest('form');
     if (!form || !actions.current) return;
     if (!form.id) form.id = id;
-    actions.current.querySelectorAll("button").forEach((button) => {
-      if (!button.hasAttribute("form")) button.setAttribute("form", form.id);
+    actions.current.querySelectorAll('button').forEach((button) => {
+      if (!button.hasAttribute('form')) button.setAttribute('form', form.id);
     });
   }, [context?.target, children, id]);
   const content = (
@@ -292,7 +258,7 @@ export default function Dialog({
   headerDetail,
   stepBar,
   headerless,
-  className = "",
+  className = '',
   initialFocus,
   returnFocus,
 }: DialogProps) {
@@ -302,16 +268,21 @@ export default function Dialog({
   const fallbackFinalFocus = useDialogFinalFocus();
 
   const [node, setNode] = useState<HTMLDivElement | null>(null);
-  const { header, footer: footerPortal, updatePanelState, effectiveDirty, effectiveBusy, effectiveCancel, feedback, closeContext } =
-    useLayerContent(id, { dirty, busy, onCancel });
+  const {
+    header,
+    footer: footerPortal,
+    updatePanelState,
+    effectiveDirty,
+    effectiveBusy,
+    effectiveCancel,
+    feedback,
+    closeContext,
+  } = useLayerContent(id, { dirty, busy, onCancel });
 
   const [view, setView] = useState<DialogSubviewEntry | null>(null);
   const [viewBody, setViewBody] = useState<HTMLElement | null>(null);
   const [viewFooter, setViewFooter] = useState<HTMLElement | null>(null);
-  const viewContext = useMemo(
-    () => ({ set: setView, body: viewBody, footer: viewFooter }),
-    [viewBody, viewFooter],
-  );
+  const viewContext = useMemo(() => ({ set: setView, body: viewBody, footer: viewFooter }), [viewBody, viewFooter]);
   const back = useCallback(() => {
     const current = view;
     if (!current) return;
@@ -319,15 +290,15 @@ export default function Dialog({
     requestAnimationFrame(() => current.trigger?.focus({ preventScroll: true }));
   }, [view]);
 
-  const allowed = !open || layers.canOpen("dialog", id);
+  const allowed = !open || layers.canOpen('dialog', id);
   const self = snapshot.find((layer) => layer.id === id);
-  const status = self?.dismissal ?? "none";
+  const status = self?.dismissal ?? 'none';
   const selfIndex = snapshot.findIndex((layer) => layer.id === id);
   const recessed = Boolean(self && snapshot.at(-1)?.id !== id);
   const showScrim = selfIndex > 0;
   const depth = Math.max(
     0,
-    snapshot.filter((layer) => layer.kind === "dialog").findIndex((layer) => layer.id === id),
+    snapshot.filter((layer) => layer.kind === 'dialog').findIndex((layer) => layer.id === id),
   );
   const stack = layers.stack(id);
 
@@ -341,9 +312,8 @@ export default function Dialog({
 
   useLayoutEffect(() => {
     if (!open || !allowed) return;
-    triggerRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    layers.open({ id, kind: "dialog", ...latest.current });
+    triggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    layers.open({ id, kind: 'dialog', ...latest.current });
     return () => {
       layers.remove(id);
       const exposedId = layers.top()?.id;
@@ -357,15 +327,13 @@ export default function Dialog({
           active instanceof HTMLElement &&
           active !== document.body &&
           active.isConnected &&
-          !active.closest("[hidden], [inert]")
+          !active.closest('[hidden], [inert]')
         ) {
           return;
         }
-        resolveReturnFocus(
-          trigger,
-          selector,
-          fallback instanceof HTMLElement ? fallback : null,
-        )?.focus({ preventScroll: true });
+        resolveReturnFocus(trigger, selector, fallback instanceof HTMLElement ? fallback : null)?.focus({
+          preventScroll: true,
+        });
       });
     };
   }, [open, allowed, id]);
@@ -385,7 +353,7 @@ export default function Dialog({
       return node.querySelector<HTMLElement>(`#${CSS.escape(initialFocus)}`) ?? node;
     }
     const active = document.activeElement;
-    if (active instanceof HTMLElement && node.contains(active) && !active.closest("[hidden], [inert]")) {
+    if (active instanceof HTMLElement && node.contains(active) && !active.closest('[hidden], [inert]')) {
       return false;
     }
     return node;
@@ -393,21 +361,12 @@ export default function Dialog({
 
   const resolveFinalFocus = useCallback(() => {
     const active = document.activeElement;
-    if (
-      active instanceof HTMLElement &&
-      active !== document.body &&
-      active.isConnected &&
-      !node?.contains(active)
-    ) {
+    if (active instanceof HTMLElement && active !== document.body && active.isConnected && !node?.contains(active)) {
       return false;
     }
     const fallback = fallbackFinalFocus();
     return (
-      resolveReturnFocus(
-        triggerRef.current,
-        returnFocus,
-        fallback instanceof HTMLElement ? fallback : null,
-      ) ?? false
+      resolveReturnFocus(triggerRef.current, returnFocus, fallback instanceof HTMLElement ? fallback : null) ?? false
     );
   }, [node, returnFocus, fallbackFinalFocus]);
 
@@ -415,7 +374,7 @@ export default function Dialog({
     (event: { preventDefault: () => void; defaultPrevented: boolean }) => {
       if (event.defaultPrevented || layers.top()?.id !== id || hasOpenTransient()) return;
       event.preventDefault();
-      if (view && status === "none") back();
+      if (view && status === 'none') back();
       else layers.dismiss(id);
     },
     [id, view, status, back],
@@ -429,24 +388,21 @@ export default function Dialog({
       open={open && allowed}
       onOpenChange={(nextOpen, details) => {
         if (nextOpen) return;
-        if (details.reason === "focus-out") return;
+        if (details.reason === 'focus-out') return;
         if (layers.top()?.id !== id) return;
-        if (details.reason === "outside-press") {
+        if (details.reason === 'outside-press') {
           if (hasOpenTransient() || isOutsidePointerConsumed()) return;
           const target = details.event?.target ?? null;
-          if (
-            isTransientTarget(target) ||
-            (target instanceof Element && target.closest("[data-global-feedback]"))
-          ) {
+          if (isTransientTarget(target) || (target instanceof Element && target.closest('[data-global-feedback]'))) {
             return;
           }
           consumeOutsidePointerGesture(details.event);
           layers.dismiss(id);
           return;
         }
-        if (details.reason === "escape-key") {
+        if (details.reason === 'escape-key') {
           if (hasOpenTransient()) return;
-          if (view && status === "none") back();
+          if (view && status === 'none') back();
           else layers.dismiss(id);
           return;
         }
@@ -454,13 +410,7 @@ export default function Dialog({
       }}
     >
       <DialogPrimitive.Portal>
-        {showScrim && (
-          <DialogBackdrop
-            forceRender
-            className="layer-scrim"
-            style={{ zIndex: stack.scrim }}
-          />
-        )}
+        {showScrim && <DialogBackdrop forceRender className="layer-scrim" style={{ zIndex: stack.scrim }} />}
         <DialogPrimitive.Popup
           ref={setNode}
           data-slot="dialog-popup"
@@ -472,15 +422,15 @@ export default function Dialog({
           finalFocus={resolveFinalFocus}
           style={{ zIndex: stack.dialog }}
           onKeyDown={(event) => {
-            if (event.key === "Escape") handleEscape(event);
+            if (event.key === 'Escape') handleEscape(event);
           }}
           className={cn(
-            "dialog layer-dialog fixed left-1/2 top-1/2 flex min-h-0 -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-dialog border border-border bg-surface-raised text-foreground shadow-lg outline-none transition-[opacity,scale] duration-(--motion-base) ease-(--ease-enter) data-starting-style:opacity-0 data-starting-style:scale-95 data-ending-style:opacity-0 data-ending-style:scale-95 data-ending-style:duration-(--motion-fast) data-ending-style:ease-(--ease-exit) motion-reduce:transition-none dark:border-border-strong dark:shadow-[inset_0_1px_0_rgb(255_255_255/6%),var(--shadow-lg)]",
-            "w-[min(var(--layer-m),calc(100vw-2*var(--layer-side-margin)))]",
+            'dialog layer-dialog fixed left-1/2 top-1/2 flex min-h-0 -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-dialog border border-border bg-surface-raised text-foreground shadow-lg outline-none transition-[opacity,scale] duration-(--motion-base) ease-(--ease-enter) data-starting-style:opacity-0 data-starting-style:scale-95 data-ending-style:opacity-0 data-ending-style:scale-95 data-ending-style:duration-(--motion-fast) data-ending-style:ease-(--ease-exit) motion-reduce:transition-none dark:border-border-strong dark:shadow-[inset_0_1px_0_rgb(255_255_255/6%),var(--shadow-lg)]',
+            'w-[min(var(--layer-m),calc(100vw-2*var(--layer-side-margin)))]',
             isDesktop
-              ? "max-h-[calc(100dvh-2*var(--layer-top-desktop))]"
-              : "max-h-[calc(100dvh-2*var(--layer-top-browser))]",
-            headerless && "headerless",
+              ? 'max-h-[calc(100dvh-2*var(--layer-top-desktop))]'
+              : 'max-h-[calc(100dvh-2*var(--layer-top-browser))]',
+            headerless && 'headerless',
             className,
           )}
         >
@@ -500,20 +450,14 @@ export default function Dialog({
               data-slot="dialog-header"
               className="dialog-header flex min-h-[46px] shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-3"
             >
-              {view ? (
-                <IconButton icon={ChevronLeft} label={t("back")} onClick={back} />
-              ) : (
-                leading
-              )}
+              {view ? <IconButton icon={ChevronLeft} label={t('back')} onClick={back} /> : leading}
               <DialogPrimitive.Title
                 id={`${id}-title`}
                 className="min-w-0 flex-1 text-left text-body font-semibold leading-5 text-foreground"
               >
                 {view ? (
                   <>
-                    <span className="dialog-breadcrumb font-normal text-text-secondary">
-                      {title}
-                    </span>
+                    <span className="dialog-breadcrumb font-normal text-text-secondary">{title}</span>
                     <span aria-hidden="true"> / </span>
                     {view.title}
                   </>
@@ -523,13 +467,11 @@ export default function Dialog({
               </DialogPrimitive.Title>
               <div className="actions ml-auto flex shrink-0 items-center gap-1.5">
                 {actions}
-                <IconButton icon={X} label={t("close")} onClick={closeContext.close} />
+                <IconButton icon={X} label={t('close')} onClick={closeContext.close} />
               </div>
             </header>
           )}
-          {!view && headerDetail && (
-            <div className="shrink-0 px-5 pt-3">{headerDetail}</div>
-          )}
+          {!view && headerDetail && <div className="shrink-0 px-5 pt-3">{headerDetail}</div>}
           {description && (
             <DialogPrimitive.Description
               id={`${id}-description`}
@@ -547,18 +489,14 @@ export default function Dialog({
                     <div
                       data-slot="dialog-body"
                       className="dialog-body dialog-view-stack relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4"
-                      inert={status !== "none" || undefined}
+                      inert={status !== 'none' || undefined}
                     >
                       <div
                         className="dialog-swap flex flex-col gap-4 [&[hidden]]:hidden"
                         hidden={Boolean(view)}
                         inert={Boolean(view) || undefined}
                       >
-                        {feedback && (
-                          <Notice tone={feedback.error ? "danger" : "success"}>
-                            {feedback.message}
-                          </Notice>
-                        )}
+                        {feedback && <Notice tone={feedback.error ? 'danger' : 'success'}>{feedback.message}</Notice>}
                         {children}
                       </div>
                       <div
@@ -574,7 +512,7 @@ export default function Dialog({
                     ref={footerPortal.setTarget}
                     data-slot="dialog-footer"
                     className="dialog-footer flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-subtle/60 px-5 py-3 [&[hidden]]:hidden"
-                    hidden={Boolean(view) || status !== "none" || (!footer && !footerPortal.count)}
+                    hidden={Boolean(view) || status !== 'none' || (!footer && !footerPortal.count)}
                   >
                     {footer}
                   </footer>
@@ -582,7 +520,7 @@ export default function Dialog({
                     ref={setViewFooter}
                     data-slot="dialog-footer"
                     className="dialog-footer flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-subtle/60 px-5 py-3 [&[hidden]]:hidden"
-                    hidden={!view || status !== "none"}
+                    hidden={!view || status !== 'none'}
                   />
                 </DialogSubviewContext.Provider>
               </CloseContext.Provider>

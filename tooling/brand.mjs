@@ -16,7 +16,9 @@ const copy = (from, to) => {
   cpSync(path.join(source, from), destination);
 };
 execFileSync('go', ['run', './tooling/brand-icons', path.join(source, 'png/app-icon-1024.png'), icons], {
-  cwd: root, env: { ...process.env, CGO_ENABLED: '0' }, stdio: 'inherit',
+  cwd: root,
+  env: { ...process.env, CGO_ENABLED: '0' },
+  stdio: 'inherit',
 });
 copy('icons/AppIcon.icns', 'desktop/icons/macos/Icon.icns');
 copy('icons/app.ico', 'desktop/icons/icon.ico');
@@ -30,16 +32,36 @@ const composer = path.join(icons, 'AgentRemoteControl.icon');
 rmSync(composer, { recursive: true, force: true });
 copy('svg/mark.svg', 'desktop/icons/AgentRemoteControl.icon/Assets/mark.svg');
 copy('svg/mark-dark.svg', 'desktop/icons/AgentRemoteControl.icon/Assets/mark-dark.svg');
-writeFileSync(path.join(composer, 'icon.json'), JSON.stringify({
-  'fill-specializations': [
-    { value: { solid: 'srgb:0.95686,0.94902,0.93333,1.00000' } },
-    { appearance: 'dark', value: { solid: 'srgb:0.10196,0.10196,0.12157,1.00000' } },
-  ],
-  groups: [{ layers: [{
-    'image-name-specializations': [{ value: 'mark.svg' }, { appearance: 'dark', value: 'mark-dark.svg' }],
-    name: 'ARC', glass: false,
-    position: { scale: 1024 * 0.8 * 92 / (100 * (variant === 'primary' ? 84 : 85)), 'translation-in-points': [0, 0] },
-  }], shadow: { kind: 'neutral', opacity: 0 }, specular: false, translucency: { enabled: false, value: 0 } }],
-  'supported-platforms': { squares: 'shared' },
-}, null, 2) + '\n');
+writeFileSync(
+  path.join(composer, 'icon.json'),
+  JSON.stringify(
+    {
+      'fill-specializations': [
+        { value: { solid: 'srgb:0.95686,0.94902,0.93333,1.00000' } },
+        { appearance: 'dark', value: { solid: 'srgb:0.10196,0.10196,0.12157,1.00000' } },
+      ],
+      groups: [
+        {
+          layers: [
+            {
+              'image-name-specializations': [{ value: 'mark.svg' }, { appearance: 'dark', value: 'mark-dark.svg' }],
+              name: 'ARC',
+              glass: false,
+              position: {
+                scale: (1024 * 0.8 * 92) / (100 * (variant === 'primary' ? 84 : 85)),
+                'translation-in-points': [0, 0],
+              },
+            },
+          ],
+          shadow: { kind: 'neutral', opacity: 0 },
+          specular: false,
+          translucency: { enabled: false, value: 0 },
+        },
+      ],
+      'supported-platforms': { squares: 'shared' },
+    },
+    null,
+    2,
+  ) + '\n',
+);
 console.log(`Agent Remote Control brand: ${variant}`);

@@ -1,10 +1,10 @@
-import { apiUrl, readOnlyBrowser } from "../browserMode";
-import { createStore, acceptPreferences, preparePreferences, preference } from "./store";
-import { api } from "../api";
-import { isLocalSource } from "../sourcePresentation";
-import { t } from "../i18n";
-import { isDesktop, notifyNative } from "../platform";
-import type { ControlSource, HubHealth, Status } from "./types";
+import { apiUrl, readOnlyBrowser } from '../browserMode';
+import { createStore, acceptPreferences, preparePreferences, preference } from './store';
+import { api } from '../api';
+import { isLocalSource } from '../sourcePresentation';
+import { t } from '../i18n';
+import { isDesktop, notifyNative } from '../platform';
+import type { ControlSource, HubHealth, Status } from './types';
 type GlobalFeedback = { text: string; errorSource?: string; copy?: string };
 
 export const connector = createStore<{
@@ -19,42 +19,48 @@ export const connector = createStore<{
 }>({
   sources: [],
   sourcesLoaded: false,
-  busy: "",
+  busy: '',
   loading: true,
-  error: "",
+  error: '',
   feedback: [],
 });
-const patch = (next: Partial<ReturnType<typeof connector.get>>) =>
-  connector.set((old) => ({ ...old, ...next }));
-const sourceOrder = preference<string[]>("arc.source-order", []);
+const patch = (next: Partial<ReturnType<typeof connector.get>>) => connector.set((old) => ({ ...old, ...next }));
+const sourceOrder = preference<string[]>('arc.source-order', []);
 sourceOrder.subscribe(() => patch({}));
 export function orderedSources() {
   const order = sourceOrder.get();
-  return connector.get().sources.filter(source => !isLocalSource(source)).sort((a, b) => {
-    const ai = order.indexOf(a.id), bi = order.indexOf(b.id);
-    if (ai >= 0 || bi >= 0) return (ai < 0 ? Infinity : ai) - (bi < 0 ? Infinity : bi);
-    return Number(b.product === "chatgpt") - Number(a.product === "chatgpt") || a.label.localeCompare(b.label);
-  });
+  return connector
+    .get()
+    .sources.filter((source) => !isLocalSource(source))
+    .sort((a, b) => {
+      const ai = order.indexOf(a.id),
+        bi = order.indexOf(b.id);
+      if (ai >= 0 || bi >= 0) return (ai < 0 ? Infinity : ai) - (bi < 0 ? Infinity : bi);
+      return Number(b.product === 'chatgpt') - Number(a.product === 'chatgpt') || a.label.localeCompare(b.label);
+    });
 }
 export function reorderSources(ids: string[]) {
-  const current = orderedSources().map(source => source.id);
-  const next = ids.filter(id => current.includes(id));
-  next.push(...current.filter(id => !next.includes(id)));
+  const current = orderedSources().map((source) => source.id);
+  const next = ids.filter((id) => current.includes(id));
+  next.push(...current.filter((id) => !next.includes(id)));
   if (next.every((id, index) => id === current[index])) return;
   sourceOrder.set(next);
 }
 let feedbackTimer: ReturnType<typeof setTimeout> | undefined;
 export function dismissFeedback(notice: GlobalFeedback) {
-  patch({ feedback: connector.get().feedback.filter(item => item !== notice) });
+  patch({ feedback: connector.get().feedback.filter((item) => item !== notice) });
 }
 
 export function notify(text: string, options: Omit<GlobalFeedback, 'text'> = {}) {
   if (!text) return;
   const notice = { text, ...options };
   const current = connector.get().feedback;
-  const previous = current.find(item => item.errorSource === notice.errorSource);
-  const feedback = previous ? current.map(item => item === previous ? notice : item)
-    : notice.errorSource ? [notice, ...current] : [...current, notice];
+  const previous = current.find((item) => item.errorSource === notice.errorSource);
+  const feedback = previous
+    ? current.map((item) => (item === previous ? notice : item))
+    : notice.errorSource
+      ? [notice, ...current]
+      : [...current, notice];
   patch({ feedback });
   if (!notice.errorSource) {
     clearTimeout(feedbackTimer);
@@ -64,8 +70,12 @@ export function notify(text: string, options: Omit<GlobalFeedback, 'text'> = {})
 let reading: Promise<void> | undefined;
 export function refreshConnector(): Promise<void> {
   if (reading) return reading;
-  reading = preparePreferences().then(() => Promise.all([api<Status>("status"), api<{ sources: ControlSource[] }>("source")]))
-    .then(([status, result]) => { patch({ sources: result.sources, sourcesLoaded: true }); accept(status); })
+  reading = preparePreferences()
+    .then(() => Promise.all([api<Status>('status'), api<{ sources: ControlSource[] }>('source')]))
+    .then(([status, result]) => {
+      patch({ sources: result.sources, sourcesLoaded: true });
+      accept(status);
+    })
     .catch((e) => {
       patch({ error: String(e), loading: false });
       throw e;
@@ -85,30 +95,31 @@ export async function refreshHubHealth(fresh = false): Promise<HubHealth> {
   if (fresh && healthRead) await healthRead.catch(() => {});
   if (healthRead) return healthRead;
   const revision = healthRevision;
-  healthRead = api<HubHealth>("runtime/health").then(health => {
-    if (revision === healthRevision) acceptHubHealth(health);
-    return health;
-  }).finally(() => { healthRead = undefined; });
+  healthRead = api<HubHealth>('runtime/health')
+    .then((health) => {
+      if (revision === healthRevision) acceptHubHealth(health);
+      return health;
+    })
+    .finally(() => {
+      healthRead = undefined;
+    });
   return healthRead;
 }
 
 function accept(status: Status) {
   const sources = (status as Status & { sources?: ControlSource[] }).sources;
   if (sources) patch({ sources, sourcesLoaded: true });
-  acceptPreferences((status as Status & {preferences?:Record<string,string>}).preferences || {}, { remote: true });
+  acceptPreferences((status as Status & { preferences?: Record<string, string> }).preferences || {}, { remote: true });
   const previous = connector.get().status?.core.appServer.state;
-  if (
-    previous &&
-    previous !== "error" &&
-    status.core.appServer.state === "error"
-  )
-    void notifyNative(
-      t("localConnectionError"),
-      t("checkDiagnosticsInSettings"),
-    ).catch(() => {});
-  patch({ status, error: "", loading: false });
+  if (previous && previous !== 'error' && status.core.appServer.state === 'error')
+    void notifyNative(t('localConnectionError'), t('checkDiagnosticsInSettings')).catch(() => {});
+  patch({ status, error: '', loading: false });
 }
-export async function run(label: string, action: () => Promise<unknown>, onError = (message: string) => notify(message, { errorSource: `action:${label}` })) {
+export async function run(
+  label: string,
+  action: () => Promise<unknown>,
+  onError = (message: string) => notify(message, { errorSource: `action:${label}` }),
+) {
   if (connector.get().busy) return;
   patch({ busy: label });
   try {
@@ -116,7 +127,7 @@ export async function run(label: string, action: () => Promise<unknown>, onError
   } catch (e) {
     onError(e instanceof Error ? e.message : String(e));
   } finally {
-    patch({ busy: "" });
+    patch({ busy: '' });
   }
 }
 export function startConnector() {
@@ -130,11 +141,11 @@ export function startConnector() {
     void refreshConnector().catch(() => {});
   };
   read();
-  document.addEventListener("visibilitychange", read);
+  document.addEventListener('visibilitychange', read);
   // Why: Dev previews share an HTTP/1 browser connection pool across tabs; poll in DEV so SSE streams cannot starve ordinary API requests.
   if (!isDesktop && !import.meta.env.DEV) {
-    stream = new EventSource(apiUrl("events"));
-    stream.addEventListener("snapshot", (event) => {
+    stream = new EventSource(apiUrl('events'));
+    stream.addEventListener('snapshot', (event) => {
       try {
         accept(JSON.parse((event as MessageEvent).data));
         if (!readOnlyBrowser) read();
@@ -151,9 +162,9 @@ export function startConnector() {
   return () => {
     stopped = true;
     clearInterval(timer);
-    document.removeEventListener("visibilitychange", read);
+    document.removeEventListener('visibilitychange', read);
     stream?.close();
   };
 }
 
-export { ingressState } from "../topology/connectionState";
+export { ingressState } from '../topology/connectionState';

@@ -1,9 +1,9 @@
-import type { ReactElement } from "react";
-import { Alert } from "../kit/alert";
-import { Button } from "../kit/button";
-import { Field } from "../kit/field";
-import { SegmentedControl, type SegmentedOption } from "../kit/segmented-control";
-import { cn } from "../kit/utils";
+import type { ReactElement } from 'react';
+import { Alert } from '../kit/alert';
+import { Button } from '../kit/button';
+import { Field } from '../kit/field';
+import { SegmentedControl, type SegmentedOption } from '../kit/segmented-control';
+import { cn } from '../kit/utils';
 
 export interface ToolPolicyViewProps {
   label: string;
@@ -48,23 +48,11 @@ export function ToolPolicyView({
         disabled={disabled}
       />
       <div
-        className={cn(
-          "flex flex-wrap items-center gap-3 pt-0.5",
-          summaryHidden && "invisible",
-        )}
+        className={cn('flex flex-wrap items-center gap-3 pt-0.5', summaryHidden && 'invisible')}
         aria-hidden={summaryHidden || undefined}
       >
-        {summary && (
-          <span className="text-meta leading-4 text-text-secondary tabular-nums">
-            {summary}
-          </span>
-        )}
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={disabled}
-          onClick={onViewAll}
-        >
+        {summary && <span className="text-meta leading-4 text-text-secondary tabular-nums">{summary}</span>}
+        <Button variant="ghost" size="sm" disabled={disabled} onClick={onViewAll}>
           {viewAllLabel}
         </Button>
       </div>

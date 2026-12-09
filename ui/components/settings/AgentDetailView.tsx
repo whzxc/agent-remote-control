@@ -1,8 +1,8 @@
-import type { ReactElement, ReactNode } from "react";
-import { useI18n } from "../../i18n/react";
-import { Notice } from "../kit/alert";
-import { HintTooltip } from "../kit/tooltip";
-import { AgentBrandGlyph } from "./AgentSettingsGridView";
+import type { ReactElement, ReactNode } from 'react';
+import { useI18n } from '../../i18n/react';
+import { Notice } from '../kit/alert';
+import { HintTooltip } from '../kit/tooltip';
+import { AgentBrandGlyph } from './AgentSettingsGridView';
 
 export interface AgentDetailViewProps {
   title: string;
@@ -38,9 +38,7 @@ export function AgentDetailView({
       <div className="agent-summary my-0! flex items-center gap-3 pr-8">
         <AgentBrandGlyph markup={iconMarkup} icon={icon} size={36} />
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="m-0 truncate text-title font-semibold leading-6 text-foreground">
-            {title}
-          </h2>
+          <h2 className="m-0 truncate text-title font-semibold leading-6 text-foreground">{title}</h2>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta leading-4 text-text-secondary">
             {metadataText && (
               <HintTooltip text={version || undefined}>
@@ -56,7 +54,7 @@ export function AgentDetailView({
                 }}
                 className="text-small text-accent-text no-underline hover:underline"
               >
-                {t("officialSetup")}
+                {t('officialSetup')}
               </a>
             )}
           </div>

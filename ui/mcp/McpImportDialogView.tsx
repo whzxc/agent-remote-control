@@ -1,10 +1,10 @@
-import { useState } from "react";
-import { SegmentedControl } from "../components/kit/segmented-control";
-import { cn } from "../components/kit/utils";
-import { useI18n } from "../i18n/react";
-import { McpPromptView } from "./McpControlsView";
+import { useState } from 'react';
+import { SegmentedControl } from '../components/kit/segmented-control';
+import { cn } from '../components/kit/utils';
+import { useI18n } from '../i18n/react';
+import { McpPromptView } from './McpControlsView';
 
-export const mcpProfiles = ["codex", "claude", "cursor", "antigravity"] as const;
+export const mcpProfiles = ['codex', 'claude', 'cursor', 'antigravity'] as const;
 export type McpProfile = (typeof mcpProfiles)[number];
 
 export function McpImportPromptView({
@@ -25,7 +25,7 @@ export function McpImportPromptView({
   className?: string;
 }) {
   const { t } = useI18n();
-  const [localProfile, setLocalProfile] = useState<McpProfile>("codex");
+  const [localProfile, setLocalProfile] = useState<McpProfile>('codex');
   const activeProfile = controlledProfile ?? localProfile;
   const setProfile = (next: McpProfile) => {
     setLocalProfile(next);
@@ -36,7 +36,7 @@ export function McpImportPromptView({
     value,
     label: t(`mcp.profile.${value}`),
   }));
-  const promptText = t("mcp.promptImport", {
+  const promptText = t('mcp.promptImport', {
     from: t(`mcp.profile.${activeProfile}`),
   });
 
@@ -44,25 +44,23 @@ export function McpImportPromptView({
     <div
       data-slot="mcp-import"
       className={cn(
-        "grid w-full min-w-0 gap-3",
-        actionBelow
-          ? "max-w-[520px] justify-items-center gap-4"
-          : "justify-items-start",
+        'grid w-full min-w-0 gap-3',
+        actionBelow ? 'max-w-[520px] justify-items-center gap-4' : 'justify-items-start',
         className,
       )}
     >
       <SegmentedControl
         size="sm"
-        aria-label={t("mcp.importFrom")}
+        aria-label={t('mcp.importFrom')}
         value={activeProfile}
         onValueChange={setProfile}
         options={options}
       />
       <McpPromptView
         actionBelow={actionBelow}
-        layout={actionBelow ? "stacked" : "inline"}
-        label={t("mcp.copyPrompt")}
-        context={t("mcp.importFrom")}
+        layout={actionBelow ? 'stacked' : 'inline'}
+        label={t('mcp.copyPrompt')}
+        context={t('mcp.importFrom')}
         text={promptText}
         copied={copied}
         error={copyError}
@@ -84,48 +82,40 @@ export function McpImportDialogView({
   onCopyPrompt?: (key: string, text: string) => void;
 }) {
   const { t } = useI18n();
-  const httpText = t("mcp.promptHttp");
-  const stdioText = t("mcp.promptStdio");
+  const httpText = t('mcp.promptHttp');
+  const stdioText = t('mcp.promptStdio');
 
   return (
     <div className="grid gap-5">
-      <p className="m-0 text-small leading-5 text-text-secondary">
-        {t("mcp.addIntro")}
-      </p>
-      <section className="grid gap-2" aria-label={t("mcp.addImport")}>
-        <h3 className="m-0 text-small font-semibold text-foreground">
-          {t("mcp.addImport")}
-        </h3>
+      <p className="m-0 text-small leading-5 text-text-secondary">{t('mcp.addIntro')}</p>
+      <section className="grid gap-2" aria-label={t('mcp.addImport')}>
+        <h3 className="m-0 text-small font-semibold text-foreground">{t('mcp.addImport')}</h3>
         <McpImportPromptView
-          copied={copiedKey === "import"}
-          copyError={copyErrorKey === "import" ? copyError : undefined}
-          onCopyText={(text) => onCopyPrompt?.("import", text)}
+          copied={copiedKey === 'import'}
+          copyError={copyErrorKey === 'import' ? copyError : undefined}
+          onCopyText={(text) => onCopyPrompt?.('import', text)}
         />
       </section>
-      <section className="grid gap-2" aria-label={t("mcp.addHttp")}>
-        <h3 className="m-0 text-small font-semibold text-foreground">
-          {t("mcp.addHttp")}
-        </h3>
+      <section className="grid gap-2" aria-label={t('mcp.addHttp')}>
+        <h3 className="m-0 text-small font-semibold text-foreground">{t('mcp.addHttp')}</h3>
         <McpPromptView
-          label={t("mcp.copyPrompt")}
-          context={t("mcp.addHttp")}
+          label={t('mcp.copyPrompt')}
+          context={t('mcp.addHttp')}
           text={httpText}
-          copied={copiedKey === "http"}
-          error={copyErrorKey === "http" ? copyError : undefined}
-          onCopy={() => onCopyPrompt?.("http", httpText)}
+          copied={copiedKey === 'http'}
+          error={copyErrorKey === 'http' ? copyError : undefined}
+          onCopy={() => onCopyPrompt?.('http', httpText)}
         />
       </section>
-      <section className="grid gap-2" aria-label={t("mcp.addStdio")}>
-        <h3 className="m-0 text-small font-semibold text-foreground">
-          {t("mcp.addStdio")}
-        </h3>
+      <section className="grid gap-2" aria-label={t('mcp.addStdio')}>
+        <h3 className="m-0 text-small font-semibold text-foreground">{t('mcp.addStdio')}</h3>
         <McpPromptView
-          label={t("mcp.copyPrompt")}
-          context={t("mcp.addStdio")}
+          label={t('mcp.copyPrompt')}
+          context={t('mcp.addStdio')}
           text={stdioText}
-          copied={copiedKey === "stdio"}
-          error={copyErrorKey === "stdio" ? copyError : undefined}
-          onCopy={() => onCopyPrompt?.("stdio", stdioText)}
+          copied={copiedKey === 'stdio'}
+          error={copyErrorKey === 'stdio' ? copyError : undefined}
+          onCopy={() => onCopyPrompt?.('stdio', stdioText)}
         />
       </section>
     </div>

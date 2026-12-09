@@ -1,17 +1,11 @@
-import type { ReactElement, ReactNode } from "react";
-import { useI18n } from "../../i18n/react";
-import { Button } from "../kit/button";
-import { Field } from "../kit/field";
-import { Input } from "../kit/input";
-import { SegmentedControl } from "../kit/segmented-control";
-import {
-  Select,
-  SelectItem,
-  SelectPopup,
-  SelectTrigger,
-  SelectValue,
-} from "../kit/select";
-import { Switch } from "../kit/switch";
+import type { ReactElement, ReactNode } from 'react';
+import { useI18n } from '../../i18n/react';
+import { Button } from '../kit/button';
+import { Field } from '../kit/field';
+import { Input } from '../kit/input';
+import { SegmentedControl } from '../kit/segmented-control';
+import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '../kit/select';
+import { Switch } from '../kit/switch';
 import {
   GeneralAppearanceSection,
   type AppPresenceMode,
@@ -19,20 +13,14 @@ import {
   type ThemeColorSwatchOption,
   type ThemeMode,
   type TopologyMode,
-} from "./GeneralAppearanceSection";
-import { Setting, SettingsSection, SettingsStack } from "./SettingsRows";
+} from './GeneralAppearanceSection';
+import { Setting, SettingsSection, SettingsStack } from './SettingsRows';
 
-export type {
-  AppPresenceMode,
-  ThemeColorSwatchOption,
-  ThemeMode,
-  TopologyMode,
-};
-export type DesktopRecoveryMode = "prompt" | "restart" | "independent";
-export type ProxyMode = "system" | "direct" | "custom";
+export type { AppPresenceMode, ThemeColorSwatchOption, ThemeMode, TopologyMode };
+export type DesktopRecoveryMode = 'prompt' | 'restart' | 'independent';
+export type ProxyMode = 'system' | 'direct' | 'custom';
 
-export interface GeneralSettingsViewProps
-  extends GeneralAppearanceSectionProps {
+export interface GeneralSettingsViewProps extends GeneralAppearanceSectionProps {
   routingDelay: string;
   onRoutingDelayChange?: (value: string) => void;
   onRoutingDelayCommit?: (value: number, valid: boolean) => void;
@@ -75,7 +63,7 @@ export function GeneralSettingsView({
   autoOpenCodex,
   onAutoOpenCodexChange,
   showDesktopRecovery = false,
-  desktopRecovery = "prompt",
+  desktopRecovery = 'prompt',
   onDesktopRecoveryChange,
   recoveryNotices,
   taskApprovalEnabled,
@@ -92,8 +80,8 @@ export function GeneralSettingsView({
   proxyMode,
   proxyDisabled = false,
   onProxyModeChange,
-  proxyUrl = "",
-  proxyError = "",
+  proxyUrl = '',
+  proxyError = '',
   onProxyUrlChange,
   onProxySubmit,
   storageSection,
@@ -105,64 +93,58 @@ export function GeneralSettingsView({
     value: DesktopRecoveryMode;
     label: string;
   }[] = [
-    { value: "prompt", label: t("desktopRecovery.prompt") },
-    { value: "restart", label: t("desktopRecovery.restart") },
-    { value: "independent", label: t("desktopRecovery.independent") },
+    { value: 'prompt', label: t('desktopRecovery.prompt') },
+    { value: 'restart', label: t('desktopRecovery.restart') },
+    { value: 'independent', label: t('desktopRecovery.independent') },
   ];
   const recoveryLabel =
-    recoveryOptions.find((option) => option.value === desktopRecovery)?.label ??
-    recoveryOptions[0].label;
+    recoveryOptions.find((option) => option.value === desktopRecovery)?.label ?? recoveryOptions[0].label;
 
   return (
     <SettingsStack className="settings-page">
-      <SettingsSection title={t("behavior")}>
-        <Setting title={t("routing.delaySetting")} width={96}>
+      <SettingsSection title={t('behavior')}>
+        <Setting title={t('routing.delaySetting')} width={96}>
           <Input
             type="number"
             min={0}
             max={300}
             step={1}
-            aria-label={t("routing.delaySetting")}
+            aria-label={t('routing.delaySetting')}
             value={routingDelay}
             disabled={taskSettingsDisabled}
             inputClassName="tabular-nums text-small"
             onChange={(event) => onRoutingDelayChange?.(event.target.value)}
             onBlur={(event) =>
-              onRoutingDelayCommit?.(
-                event.currentTarget.valueAsNumber,
-                event.currentTarget.validity.valid,
-              )
+              onRoutingDelayCommit?.(event.currentTarget.valueAsNumber, event.currentTarget.validity.valid)
             }
           />
         </Setting>
         <Setting
-          title={t("controlSourceNotifications")}
-          description={t("controlSourceNotificationsDescription")}
+          title={t('controlSourceNotifications')}
+          description={t('controlSourceNotificationsDescription')}
           toggle
         >
           <Switch
-            aria-label={t("controlSourceNotifications")}
+            aria-label={t('controlSourceNotifications')}
             checked={notificationsEnabled}
             disabled={taskSettingsDisabled}
-            onCheckedChange={(checked) =>
-              onNotificationsEnabledChange?.(checked)
-            }
+            onCheckedChange={(checked) => onNotificationsEnabledChange?.(checked)}
           />
         </Setting>
         <Setting
-          title={t("automaticallyOpenCodexTasks")}
-          description={t("whenDisabledNewTasksRunInTheBackground")}
+          title={t('automaticallyOpenCodexTasks')}
+          description={t('whenDisabledNewTasksRunInTheBackground')}
           toggle
         >
           <Switch
-            aria-label={t("automaticallyOpenCodexTasks")}
+            aria-label={t('automaticallyOpenCodexTasks')}
             checked={autoOpenCodex}
             disabled={taskSettingsDisabled}
             onCheckedChange={(checked) => onAutoOpenCodexChange?.(checked)}
           />
         </Setting>
         {showDesktopRecovery && (
-          <Setting title={t("desktopRecovery.setting")} width={236}>
+          <Setting title={t('desktopRecovery.setting')} width={236}>
             <Select
               value={desktopRecovery}
               disabled={taskSettingsDisabled}
@@ -172,10 +154,7 @@ export function GeneralSettingsView({
                 }
               }}
             >
-              <SelectTrigger
-                aria-label={t("desktopRecovery.setting")}
-                className="w-full"
-              >
+              <SelectTrigger aria-label={t('desktopRecovery.setting')} className="w-full">
                 <SelectValue>{recoveryLabel}</SelectValue>
               </SelectTrigger>
               <SelectPopup>
@@ -188,16 +167,10 @@ export function GeneralSettingsView({
             </Select>
           </Setting>
         )}
-        {recoveryNotices && (
-          <div className="grid gap-2 p-3">{recoveryNotices}</div>
-        )}
-        <Setting
-          title={t("taskApprovalMode")}
-          description={t("askForConfirmationByDefaultTheCloudCan")}
-          toggle
-        >
+        {recoveryNotices && <div className="grid gap-2 p-3">{recoveryNotices}</div>}
+        <Setting title={t('taskApprovalMode')} description={t('askForConfirmationByDefaultTheCloudCan')} toggle>
           <Switch
-            aria-label={t("taskApprovalMode")}
+            aria-label={t('taskApprovalMode')}
             checked={taskApprovalEnabled}
             disabled={taskSettingsDisabled}
             onCheckedChange={(checked) => onTaskApprovalEnabledChange?.(checked)}
@@ -205,39 +178,33 @@ export function GeneralSettingsView({
         </Setting>
       </SettingsSection>
 
-      <SettingsSection title={t("general")}>
-        <Setting title={t("connectAtSystemSignIn")} toggle>
+      <SettingsSection title={t('general')}>
+        <Setting title={t('connectAtSystemSignIn')} toggle>
           <Switch
-            aria-label={t("connectAtSystemSignIn")}
+            aria-label={t('connectAtSystemSignIn')}
             checked={startAtLogin}
             disabled={startAtLoginDisabled}
             onCheckedChange={(checked) => onStartAtLoginChange?.(checked)}
           />
         </Setting>
         {showConnectionNotifications && (
-          <Setting
-            title={t("connectionNotifications")}
-            description={t("connectionNotificationsDescription")}
-            toggle
-          >
+          <Setting title={t('connectionNotifications')} description={t('connectionNotificationsDescription')} toggle>
             <Switch
-              aria-label={t("connectionNotifications")}
+              aria-label={t('connectionNotifications')}
               checked={connectionNotifications}
-              onCheckedChange={(checked) =>
-                onConnectionNotificationsChange?.(checked)
-              }
+              onCheckedChange={(checked) => onConnectionNotificationsChange?.(checked)}
             />
           </Setting>
         )}
-        <Setting title={t("language")}>
+        <Setting title={t('language')}>
           <SegmentedControl
-            aria-label={t("language")}
+            aria-label={t('language')}
             value={language}
             onValueChange={(next) => onLanguageChange?.(next)}
             options={[
-              { value: "auto", label: t("system") },
-              { value: "en", label: "English" },
-              { value: "zh-CN", label: "简体中文" },
+              { value: 'auto', label: t('system') },
+              { value: 'en', label: 'English' },
+              { value: 'zh-CN', label: '简体中文' },
             ]}
           />
         </Setting>
@@ -245,26 +212,23 @@ export function GeneralSettingsView({
 
       <GeneralAppearanceSection {...appearanceProps} />
 
-      <SettingsSection title={t("network")}>
-        <Setting
-          title={t("proxy")}
-          description={t("useTheSystemProxyOrAProxyJust")}
-        >
+      <SettingsSection title={t('network')}>
+        <Setting title={t('proxy')} description={t('useTheSystemProxyOrAProxyJust')}>
           <SegmentedControl
-            aria-label={t("proxyMode")}
+            aria-label={t('proxyMode')}
             value={proxyMode}
             disabled={proxyDisabled}
             onValueChange={(next) => onProxyModeChange?.(next)}
             options={[
-              { value: "system", label: t("systemProxy") },
-              { value: "direct", label: t("noProxy") },
-              { value: "custom", label: t("custom") },
+              { value: 'system', label: t('systemProxy') },
+              { value: 'direct', label: t('noProxy') },
+              { value: 'custom', label: t('custom') },
             ]}
           />
         </Setting>
-        {proxyMode === "custom" && (
+        {proxyMode === 'custom' && (
           <div className="px-4 py-3">
-            <Field id="proxy-url" label={t("proxyUrl")} error={proxyError}>
+            <Field id="proxy-url" label={t('proxyUrl')} error={proxyError}>
               <form
                 className="flex items-center gap-2"
                 onSubmit={(event) => {
@@ -278,12 +242,12 @@ export function GeneralSettingsView({
                   onChange={(event) => onProxyUrlChange?.(event.target.value)}
                   placeholder="http://127.0.0.1:7890"
                   aria-invalid={!!proxyError}
-                  aria-describedby={proxyError ? "proxy-url-error" : undefined}
+                  aria-describedby={proxyError ? 'proxy-url-error' : undefined}
                   disabled={proxyDisabled}
                   className="flex-1"
                 />
                 <Button type="submit" variant="primary" disabled={proxyDisabled}>
-                  {t("save")}
+                  {t('save')}
                 </Button>
               </form>
             </Field>

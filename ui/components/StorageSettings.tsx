@@ -1,14 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
-import { api } from "../api";
-import { t } from "../i18n";
-import { preference } from "../state/store";
-import { Button } from "./kit/button";
-import {
-  StoragePruneDialogBodyView,
-  StorageSettingsView,
-} from "./settings/StorageSettingsView";
-import { Dialog } from "./ui";
-import { Setting, SettingsSection } from "./ui/Settings";
+import { useCallback, useEffect, useState } from 'react';
+import { api } from '../api';
+import { t } from '../i18n';
+import { preference } from '../state/store';
+import { Button } from './kit/button';
+import { StoragePruneDialogBodyView, StorageSettingsView } from './settings/StorageSettingsView';
+import { Dialog } from './ui';
+import { Setting, SettingsSection } from './ui/Settings';
 
 interface StorageHotCategory {
   files: number;
@@ -45,10 +42,7 @@ interface StorageStatus {
 
 interface StorageArchiveResult {
   applied: boolean;
-  categories: Record<
-    string,
-    { eligible?: number; archived?: number; compressed?: number; bytes?: number }
-  >;
+  categories: Record<string, { eligible?: number; archived?: number; compressed?: number; bytes?: number }>;
   summary?: {
     eligibleArchive?: number;
     archived?: number;
@@ -68,8 +62,8 @@ interface StoragePruneResult {
 }
 
 const archiveRetentionPreference = preference(
-  "archive-retention-days",
-  "0",
+  'archive-retention-days',
+  '0',
   (value) => value,
   (value) => value,
 );
@@ -77,8 +71,7 @@ const archiveRetentionPreference = preference(
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024)
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
@@ -87,7 +80,7 @@ export default function StorageSettings() {
   const [status, setStatus] = useState<StorageStatus>();
   const [archiving, setArchiving] = useState(false);
   const [pruning, setPruning] = useState(false);
-  const [notice, setNotice] = useState<{ message: string; tone?: "danger" }>();
+  const [notice, setNotice] = useState<{ message: string; tone?: 'danger' }>();
   const [pruneOpen, setPruneOpen] = useState(false);
   const [includeOutputs, setIncludeOutputs] = useState(true);
   const [includeLegacy, setIncludeLegacy] = useState(true);
@@ -96,9 +89,8 @@ export default function StorageSettings() {
 
   const refresh = useCallback(async () => {
     try {
-      setStatus(await api<StorageStatus>("storage/status"));
-    } catch {
-    }
+      setStatus(await api<StorageStatus>('storage/status'));
+    } catch {}
   }, []);
 
   useEffect(() => {
@@ -111,7 +103,7 @@ export default function StorageSettings() {
       try {
         const olderThanDays = Number(retention) > 0 ? Number(retention) : 90;
         setPrunePreview(
-          await api<StoragePruneResult>("storage/prune", "POST", {
+          await api<StoragePruneResult>('storage/prune', 'POST', {
             apply: false,
             olderThanDays,
             includeLegacy: withLegacy,
@@ -119,7 +111,7 @@ export default function StorageSettings() {
           }),
         );
       } catch (error) {
-        setNotice({ message: String(error), tone: "danger" });
+        setNotice({ message: String(error), tone: 'danger' });
       } finally {
         setLoadingPreview(false);
       }
@@ -153,20 +145,16 @@ export default function StorageSettings() {
       (status.hot.changes.archivable ?? 0) +
       (status.hot.notifications.archivable ?? 0)
     : 0;
-  const compressibleCount = status
-    ? (status.hot.controlMetrics.compressible ?? 0)
-    : 0;
+  const compressibleCount = status ? (status.hot.controlMetrics.compressible ?? 0) : 0;
   const losslessReadyCount = archivableCount + compressibleCount;
   const expiredOutputsCount = status ? (status.hot.outputs.prunable ?? 0) : 0;
-  const expiredOutputsBytes = status
-    ? (status.hot.outputs.prunableBytes ?? 0)
-    : 0;
-  const highWater = !!status?.warnings?.includes("coordination-high-water");
+  const expiredOutputsBytes = status ? (status.hot.outputs.prunableBytes ?? 0) : 0;
+  const highWater = !!status?.warnings?.includes('coordination-high-water');
 
   const archiveDescription = !status
-    ? t("storage.loading")
+    ? t('storage.loading')
     : highWater
-      ? t("storage.archiveDescriptionHighWater", {
+      ? t('storage.archiveDescriptionHighWater', {
           files: hotFiles,
           size: formatBytes(hotBytes),
           archivable: archivableCount,
@@ -174,7 +162,7 @@ export default function StorageSettings() {
           coordFiles: status.hot.coordination.files,
           coordCap: status.hot.coordination.capacity ?? 8192,
         })
-      : t("storage.archiveDescription", {
+      : t('storage.archiveDescription', {
           files: hotFiles,
           size: formatBytes(hotBytes),
           archivable: archivableCount,
@@ -182,25 +170,23 @@ export default function StorageSettings() {
         });
 
   const cleanupDescription = !status
-    ? t("storage.loading")
-    : status.legacy.bytes > 0 ||
-        status.archives.bytes > 0 ||
-        expiredOutputsCount > 0
-      ? t("storage.cleanupDescription", {
+    ? t('storage.loading')
+    : status.legacy.bytes > 0 || status.archives.bytes > 0 || expiredOutputsCount > 0
+      ? t('storage.cleanupDescription', {
           archives: formatBytes(status.archives.bytes),
           days: outputsMaxAgeDays,
           outputs: expiredOutputsCount,
           outputsSize: formatBytes(expiredOutputsBytes),
           legacy: formatBytes(status.legacy.bytes),
         })
-      : t("storage.cleanupEmpty");
+      : t('storage.cleanupEmpty');
 
   async function handleArchiveNow() {
     if (archiving) return;
     setArchiving(true);
     setNotice(undefined);
     try {
-      const result = await api<StorageArchiveResult>("storage/archive", "POST", {
+      const result = await api<StorageArchiveResult>('storage/archive', 'POST', {
         apply: true,
       });
       let archived = result.summary?.archived ?? 0;
@@ -213,10 +199,10 @@ export default function StorageSettings() {
       }
       await refresh();
       setNotice({
-        message: t("storage.archivedNotice", { archived, compressed }),
+        message: t('storage.archivedNotice', { archived, compressed }),
       });
     } catch (error) {
-      setNotice({ message: String(error), tone: "danger" });
+      setNotice({ message: String(error), tone: 'danger' });
     } finally {
       setArchiving(false);
     }
@@ -233,7 +219,7 @@ export default function StorageSettings() {
     setPruning(true);
     setNotice(undefined);
     try {
-      const result = await api<StoragePruneResult>("storage/prune", "POST", {
+      const result = await api<StoragePruneResult>('storage/prune', 'POST', {
         apply: true,
         olderThanDays,
         includeLegacy,
@@ -242,12 +228,10 @@ export default function StorageSettings() {
       setPruneOpen(false);
       await refresh();
       const freed = formatBytes(
-        (result.archives?.bytes ?? 0) +
-          (result.outputs?.bytes ?? 0) +
-          (result.legacy?.bytes ?? 0),
+        (result.archives?.bytes ?? 0) + (result.outputs?.bytes ?? 0) + (result.legacy?.bytes ?? 0),
       );
       setNotice({
-        message: t("storage.prunedNotice", {
+        message: t('storage.prunedNotice', {
           archives: result.archives?.removed ?? 0,
           outputs: result.outputs?.removed ?? 0,
           legacy: result.legacy?.removed ?? 0,
@@ -255,31 +239,29 @@ export default function StorageSettings() {
         }),
       });
     } catch (error) {
-      setNotice({ message: String(error), tone: "danger" });
+      setNotice({ message: String(error), tone: 'danger' });
     } finally {
       setPruning(false);
     }
   }
 
   const pruneTotalBytes =
-    (prunePreview?.archives.bytes ?? 0) +
-    (prunePreview?.outputs?.bytes ?? 0) +
-    (prunePreview?.legacy.bytes ?? 0);
+    (prunePreview?.archives.bytes ?? 0) + (prunePreview?.outputs?.bytes ?? 0) + (prunePreview?.legacy.bytes ?? 0);
   const pruneHasItems =
     (prunePreview?.archives.eligible ?? 0) > 0 ||
     (prunePreview?.outputs?.eligible ?? 0) > 0 ||
     (prunePreview?.legacy.directories.length ?? 0) > 0;
   const pruneSummaryText =
     loadingPreview || !prunePreview
-      ? t("storage.loading")
+      ? t('storage.loading')
       : pruneHasItems
-        ? t("storage.pruneSummary", {
+        ? t('storage.pruneSummary', {
             archives: prunePreview.archives.eligible,
             outputs: prunePreview.outputs?.eligible ?? 0,
-            legacyDirs: prunePreview.legacy.directories.join(", ") || t("none"),
+            legacyDirs: prunePreview.legacy.directories.join(', ') || t('none'),
             size: formatBytes(pruneTotalBytes),
           })
-        : t("storage.pruneNothing");
+        : t('storage.pruneNothing');
 
   return (
     <>
@@ -300,17 +282,13 @@ export default function StorageSettings() {
         <Dialog
           open={pruneOpen}
           busy={pruning || loadingPreview}
-          title={t("storage.pruneDialogTitle")}
-          description={t("storage.pruneDialogDescription")}
+          title={t('storage.pruneDialogTitle')}
+          description={t('storage.pruneDialogDescription')}
           onClose={() => setPruneOpen(false)}
           actions={
             <>
-              <Button
-                variant="ghost"
-                disabled={pruning}
-                onClick={() => setPruneOpen(false)}
-              >
-                {t("cancel")}
+              <Button variant="ghost" disabled={pruning} onClick={() => setPruneOpen(false)}>
+                {t('cancel')}
               </Button>
               <Button
                 variant="danger"
@@ -318,7 +296,7 @@ export default function StorageSettings() {
                 disabled={loadingPreview || !pruneHasItems}
                 onClick={() => void handleApplyPrune()}
               >
-                {t("storage.confirmPrune")}
+                {t('storage.confirmPrune')}
               </Button>
             </>
           }

@@ -1,15 +1,15 @@
-import { MotionConfig } from "motion/react";
-import { useEffect, useMemo, type ReactNode } from "react";
-import { locale } from "../i18n";
-import { LocaleProvider } from "../i18n/react";
-import { accounts } from "../state/accounts";
-import { observeAppEnvironment, useReducedMotion } from "../state/appEnvironment";
-import { connector } from "../state/connector";
-import { usePrivacy } from "../state/privacy";
-import { observeNativeTheme } from "../theme";
-import { DialogFocusProvider } from "./kit/dialog-focus";
-import { PrivacyProvider } from "./kit/privacy";
-import { TooltipProvider } from "./ui";
+import { MotionConfig } from 'motion/react';
+import { useEffect, useMemo, type ReactNode } from 'react';
+import { locale } from '../i18n';
+import { LocaleProvider } from '../i18n/react';
+import { accounts } from '../state/accounts';
+import { observeAppEnvironment, useReducedMotion } from '../state/appEnvironment';
+import { connector } from '../state/connector';
+import { usePrivacy } from '../state/privacy';
+import { observeNativeTheme } from '../theme';
+import { DialogFocusProvider } from './kit/dialog-focus';
+import { PrivacyProvider } from './kit/privacy';
+import { TooltipProvider } from './ui';
 
 function RuntimePrivacyProvider({ children }: { children: ReactNode }) {
   const hidden = usePrivacy();
@@ -25,11 +25,7 @@ function RuntimePrivacyProvider({ children }: { children: ReactNode }) {
           ...account.notifications.sessions.map((session) => session.target),
         ])
         .concat(
-          status?.ingresses.flatMap((ingress) => [
-            ingress.url,
-            ingress.config.tunnelId,
-            ingress.config.httpsUrl,
-          ]) ?? [],
+          status?.ingresses.flatMap((ingress) => [ingress.url, ingress.config.tunnelId, ingress.config.httpsUrl]) ?? [],
         )
         .filter((value): value is string => Boolean(value)),
     [items, status?.ingresses],
@@ -50,7 +46,7 @@ export default function UiProvider({ children }: { children: ReactNode }) {
     <LocaleProvider locale={language}>
       <RuntimePrivacyProvider>
         <DialogFocusProvider>
-          <MotionConfig reducedMotion={reduced ? "always" : "never"}>
+          <MotionConfig reducedMotion={reduced ? 'always' : 'never'}>
             <TooltipProvider delayDuration={350}>
               <div
                 className="ui-root"
@@ -58,9 +54,7 @@ export default function UiProvider({ children }: { children: ReactNode }) {
                 onClickCapture={(event) => {
                   // Why: WebKit does not focus buttons on pointer or accessibility activation; focus explicitly so dialog return-focus matches keyboard activation.
                   if (event.button !== 0 || !(event.target instanceof Element)) return;
-                  const control = event.target.closest<HTMLElement>(
-                    'button, a[href], [role="button"], [role="radio"]',
-                  );
+                  const control = event.target.closest<HTMLElement>('button, a[href], [role="button"], [role="radio"]');
                   if (control && !control.matches('[disabled], [aria-disabled="true"]'))
                     control.focus({ preventScroll: true });
                 }}

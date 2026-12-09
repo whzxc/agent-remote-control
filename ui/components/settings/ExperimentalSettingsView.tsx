@@ -1,13 +1,8 @@
-import type { ReactElement } from "react";
-import { useI18n } from "../../i18n/react";
-import { Card } from "../kit/card";
-import { Switch } from "../kit/switch";
-import {
-  Setting,
-  SettingLine,
-  SettingsSection,
-  SettingsStack,
-} from "./SettingsRows";
+import type { ReactElement } from 'react';
+import { useI18n } from '../../i18n/react';
+import { Card } from '../kit/card';
+import { Switch } from '../kit/switch';
+import { Setting, SettingLine, SettingsSection, SettingsStack } from './SettingsRows';
 
 export interface DeviceExperimentCardViewProps {
   enabled: boolean;
@@ -24,9 +19,9 @@ export function DeviceExperimentCardView({
 
   return (
     <Card className="device-experiment gap-0 overflow-hidden p-0">
-      <SettingLine title={t("device.deviceLink")}>
+      <SettingLine title={t('device.deviceLink')}>
         <Switch
-          aria-label={t("device.deviceLink")}
+          aria-label={t('device.deviceLink')}
           checked={enabled}
           disabled={disabled}
           onCheckedChange={(checked) => onChange?.(checked)}
@@ -67,42 +62,26 @@ export function ExperimentalSettingsView({
 
   return (
     <SettingsStack>
-      <DeviceExperimentCardView
-        enabled={devicesEnabled}
-        disabled={remoteDisabled}
-        onChange={onDevicesChange}
-      />
+      <DeviceExperimentCardView enabled={devicesEnabled} disabled={remoteDisabled} onChange={onDevicesChange} />
       <SettingsSection>
-        <Setting
-          toggle
-          title={t("mcp.title")}
-          description={t("mcp.experimentalEffect")}
-        >
+        <Setting toggle title={t('mcp.title')} description={t('mcp.experimentalEffect')}>
           <Switch
-            aria-label={t("mcp.title")}
+            aria-label={t('mcp.title')}
             checked={mcpEnabled}
             disabled={remoteDisabled}
             onCheckedChange={(checked) => onMcpChange?.(checked)}
           />
         </Setting>
-        <Setting
-          toggle
-          title={t("hosting.feature")}
-          description={t("hosting.featureDescription")}
-        >
+        <Setting toggle title={t('hosting.feature')} description={t('hosting.featureDescription')}>
           <Switch
-            aria-label={t("hosting.feature")}
+            aria-label={t('hosting.feature')}
             checked={hostingEnabled}
             onCheckedChange={(checked) => onHostingChange?.(checked)}
           />
         </Setting>
-        <Setting
-          toggle
-          title={t("extras.maintainerMode")}
-          description={t("extras.maintainerModeDescription")}
-        >
+        <Setting toggle title={t('extras.maintainerMode')} description={t('extras.maintainerModeDescription')}>
           <Switch
-            aria-label={t("extras.maintainerMode")}
+            aria-label={t('extras.maintainerMode')}
             checked={maintainerEnabled}
             disabled={remoteDisabled}
             onCheckedChange={(checked) => onMaintainerChange?.(checked)}
@@ -110,13 +89,9 @@ export function ExperimentalSettingsView({
         </Setting>
       </SettingsSection>
       <SettingsSection>
-        <Setting
-          toggle
-          title={t("topology.tuning")}
-          description={t("topology.settingDescription")}
-        >
+        <Setting toggle title={t('topology.tuning')} description={t('topology.settingDescription')}>
           <Switch
-            aria-label={t("topology.tuning")}
+            aria-label={t('topology.tuning')}
             checked={tuningEnabled}
             onCheckedChange={(checked) => onTuningChange?.(checked)}
           />

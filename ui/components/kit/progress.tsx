@@ -1,6 +1,6 @@
-import { Progress as ProgressPrimitive } from "@base-ui/react/progress";
-import type * as React from "react";
-import { cn, stateClass } from "./utils";
+import { Progress as ProgressPrimitive } from '@base-ui/react/progress';
+import type * as React from 'react';
+import { cn, stateClass } from './utils';
 
 export function Progress({
   className,
@@ -11,12 +11,7 @@ export function Progress({
   indicatorClassName?: string;
 }): React.ReactElement {
   return (
-    <ProgressPrimitive.Root
-      value={value}
-      data-slot="progress"
-      className={stateClass("w-full", className)}
-      {...props}
-    >
+    <ProgressPrimitive.Root value={value} data-slot="progress" className={stateClass('w-full', className)} {...props}>
       <ProgressPrimitive.Track
         data-slot="progress-track"
         className="relative h-2 w-full overflow-hidden rounded-progress bg-surface-sunken"
@@ -24,7 +19,7 @@ export function Progress({
         <ProgressPrimitive.Indicator
           data-slot="progress-indicator"
           className={cn(
-            "h-full rounded-progress bg-accent transition-[width] duration-(--motion-base) ease-(--ease-enter) motion-reduce:transition-none",
+            'h-full rounded-progress bg-accent transition-[width] duration-(--motion-base) ease-(--ease-enter) motion-reduce:transition-none',
             indicatorClassName,
           )}
         />

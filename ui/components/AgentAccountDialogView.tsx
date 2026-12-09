@@ -51,9 +51,7 @@ export function AgentAccountFormView({
   onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
 }) {
   const selectedBrowser =
-    browserOptions.find((option) => option.value === browserValue)?.label ??
-    browserOptions[0]?.label ??
-    browserValue;
+    browserOptions.find((option) => option.value === browserValue)?.label ?? browserOptions[0]?.label ?? browserValue;
 
   return (
     <form
@@ -142,20 +140,12 @@ export function AgentAccountFooterView({
     <div className="flex items-center justify-end gap-2.5">
       {active && canCopyLink && (
         <Button variant="outline" onClick={onCopyLink}>
-          {showCopyIcon && (
-            <Copy size={14} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
-          )}
+          {showCopyIcon && <Copy size={14} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />}
           {copyLinkLabel}
         </Button>
       )}
       {codeEntry && (
-        <Button
-          form={formId}
-          type="submit"
-          variant="primary"
-          busy={busy}
-          disabled={submitCodeDisabled}
-        >
+        <Button form={formId} type="submit" variant="primary" busy={busy} disabled={submitCodeDisabled}>
           {submitCodeLabel}
         </Button>
       )}

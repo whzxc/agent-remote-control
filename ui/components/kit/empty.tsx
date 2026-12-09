@@ -1,8 +1,8 @@
-import type { LucideIcon } from "lucide-react";
-import type { ComponentProps, ReactElement, ReactNode } from "react";
-import { cn } from "./utils";
+import type { LucideIcon } from 'lucide-react';
+import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import { cn } from './utils';
 
-export interface EmptyProps extends Omit<ComponentProps<"div">, "title"> {
+export interface EmptyProps extends Omit<ComponentProps<'div'>, 'title'> {
   icon?: LucideIcon;
   title?: ReactNode;
   action?: ReactNode;
@@ -23,8 +23,8 @@ export function Empty({
       data-slot="empty"
       role="status"
       className={cn(
-        "flex flex-col items-center justify-center gap-2.5 text-center text-text-secondary",
-        inset ? "px-4 py-8" : "p-0 gap-3.5",
+        'flex flex-col items-center justify-center gap-2.5 text-center text-text-secondary',
+        inset ? 'px-4 py-8' : 'p-0 gap-3.5',
         className,
       )}
       {...props}
@@ -48,7 +48,11 @@ export function Empty({
           {children}
         </p>
       )}
-      {action && <div data-slot="empty-action" className="mt-1">{action}</div>}
+      {action && (
+        <div data-slot="empty-action" className="mt-1">
+          {action}
+        </div>
+      )}
     </div>
   );
 }

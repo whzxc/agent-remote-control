@@ -12,8 +12,12 @@ export function buildVersion() {
   let tag;
   try {
     tag = execFileSync('git', ['describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*'], {
-      cwd: fileURLToPath(new URL('../', import.meta.url)), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+      cwd: fileURLToPath(new URL('../', import.meta.url)),
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
     }).trim();
-  } catch { return '0.0.0'; }
+  } catch {
+    return '0.0.0';
+  }
   return stableVersion(tag);
 }

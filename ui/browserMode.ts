@@ -1,7 +1,9 @@
-export const readOnlyBrowser = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-arc-browser');
+export const readOnlyBrowser =
+  typeof document !== 'undefined' && document.documentElement.hasAttribute('data-arc-browser');
 const storageKey = readOnlyBrowser ? `arc.browser.key:${new URL('./', location.href).pathname}` : '';
 if (readOnlyBrowser) {
-  const address = new URL(location.href), key = address.searchParams.get('key');
+  const address = new URL(location.href),
+    key = address.searchParams.get('key');
   if (key) {
     localStorage.setItem(storageKey, key);
     address.searchParams.delete('key');

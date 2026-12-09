@@ -1,8 +1,8 @@
-import type { LucideIcon } from "lucide-react";
-import type { ReactElement, ReactNode } from "react";
-import { Badge } from "../kit/badge";
-import { RadioCard, RadioGroup, RadioPrimitive } from "../kit/radio-group";
-import { cn } from "../kit/utils";
+import type { LucideIcon } from 'lucide-react';
+import type { ReactElement, ReactNode } from 'react';
+import { Badge } from '../kit/badge';
+import { RadioCard, RadioGroup, RadioPrimitive } from '../kit/radio-group';
+import { cn } from '../kit/utils';
 
 export interface SourceProductOption {
   value: string;
@@ -31,7 +31,7 @@ export function SourceProductPickerView({
   className?: string;
 }): ReactElement {
   return (
-    <div className={cn("grid min-w-0 gap-4", className)}>
+    <div className={cn('grid min-w-0 gap-4', className)}>
       {groups.map((group) => (
         <section key={group.id} className="grid min-w-0 gap-2">
           <h3
@@ -44,15 +44,12 @@ export function SourceProductPickerView({
           <RadioGroup
             value={value}
             onValueChange={(next) => {
-              if (typeof next === "string") onChange?.(next);
+              if (typeof next === 'string') onChange?.(next);
             }}
             aria-label={group.label}
             className="min-w-0"
           >
-            <div
-              data-setup-product-grid=""
-              className="grid grid-cols-3 gap-2.5 max-[520px]:grid-cols-2"
-            >
+            <div data-setup-product-grid="" className="grid grid-cols-3 gap-2.5 max-[520px]:grid-cols-2">
               {group.options.map((option) => (
                 <div key={option.value} className="flex min-w-0">
                   <RadioPrimitive.Root
@@ -62,8 +59,8 @@ export function SourceProductPickerView({
                     title={option.disabled ? option.description : undefined}
                     data-slot="product-radio-tile"
                     className={cn(
-                      "flex w-full min-w-0 cursor-pointer flex-col items-start gap-2 rounded-kit-card border border-border bg-surface px-3.5 py-3 text-left text-foreground outline-none hover:not-data-disabled:border-border-strong hover:not-data-disabled:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring data-checked:border-accent data-checked:bg-accent/6 data-disabled:cursor-not-allowed data-disabled:opacity-50",
-                      option.value === "custom" && "border-dashed",
+                      'flex w-full min-w-0 cursor-pointer flex-col items-start gap-2 rounded-kit-card border border-border bg-surface px-3.5 py-3 text-left text-foreground outline-none hover:not-data-disabled:border-border-strong hover:not-data-disabled:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring data-checked:border-accent data-checked:bg-accent/6 data-disabled:cursor-not-allowed data-disabled:opacity-50',
+                      option.value === 'custom' && 'border-dashed',
                     )}
                   >
                     <div className="flex w-full min-w-0 items-center gap-2.5">
@@ -75,9 +72,7 @@ export function SourceProductPickerView({
                       </span>
                     </div>
                     {option.description && (
-                      <span className="text-meta leading-4 text-text-secondary">
-                        {option.description}
-                      </span>
+                      <span className="text-meta leading-4 text-text-secondary">{option.description}</span>
                     )}
                   </RadioPrimitive.Root>
                 </div>
@@ -115,7 +110,7 @@ export function SetupActionCard({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-kit-card border border-border bg-surface px-4 py-3.5 text-left text-foreground outline-none hover:not-disabled:border-border-strong hover:not-disabled:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+        'flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-kit-card border border-border bg-surface px-4 py-3.5 text-left text-foreground outline-none hover:not-disabled:border-border-strong hover:not-disabled:bg-surface-subtle focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
     >
@@ -127,14 +122,8 @@ export function SetupActionCard({
         className="shrink-0 text-text-secondary"
       />
       <span className="grid min-w-0 flex-1 gap-0.5">
-        <strong className="text-small leading-5 font-semibold text-foreground">
-          {label}
-        </strong>
-        {description && (
-          <small className="text-meta leading-4 text-text-secondary">
-            {description}
-          </small>
-        )}
+        <strong className="text-small leading-5 font-semibold text-foreground">{label}</strong>
+        {description && <small className="text-meta leading-4 text-text-secondary">{description}</small>}
       </span>
       {badge && (
         <Badge tone="accent" size="sm" className="shrink-0">
@@ -180,10 +169,8 @@ export function SourceConnectionStepView({
   className?: string;
 }): ReactElement {
   return (
-    <div className={cn("grid min-w-0 gap-4", className)}>
-      {hasSelectableConnection && prompt && (
-        <p className="m-0 text-small leading-5 text-text-secondary">{prompt}</p>
-      )}
+    <div className={cn('grid min-w-0 gap-4', className)}>
+      {hasSelectableConnection && prompt && <p className="m-0 text-small leading-5 text-text-secondary">{prompt}</p>}
       {connections.length > 0 && (
         <RadioGroup
           aria-label={connectionsLabel}
@@ -191,7 +178,7 @@ export function SourceConnectionStepView({
           disabled={disabled}
           className="gap-3"
           onValueChange={(next) => {
-            if (typeof next === "string") onSelectConnection?.(next);
+            if (typeof next === 'string') onSelectConnection?.(next);
           }}
         >
           {connections.map((option) => (
@@ -207,12 +194,8 @@ export function SourceConnectionStepView({
       )}
       {!hasSelectableConnection && (
         <div className="grid min-w-0 gap-2.5">
-          <h3 className="m-0 text-body leading-5 font-semibold text-foreground">
-            {emptyTitle}
-          </h3>
-          <p className="m-0 text-small leading-5 text-text-secondary">
-            {emptyPrompt}
-          </p>
+          <h3 className="m-0 text-body leading-5 font-semibold text-foreground">{emptyTitle}</h3>
+          <p className="m-0 text-small leading-5 text-text-secondary">{emptyPrompt}</p>
           <div className="mt-1.5">{emptyActions}</div>
         </div>
       )}

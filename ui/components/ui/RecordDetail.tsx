@@ -1,7 +1,10 @@
 import type { HTMLAttributes } from 'react';
 import './RecordDetail.css';
 
-type BlockProps = HTMLAttributes<HTMLElement> & { as?: 'div' | 'span' | 'section' | 'footer' | 'details' | 'li'; variant?: 'record' | 'issue' };
+type BlockProps = HTMLAttributes<HTMLElement> & {
+  as?: 'div' | 'span' | 'section' | 'footer' | 'details' | 'li';
+  variant?: 'record' | 'issue';
+};
 export function RecordDetail({ as: Element = 'section', variant = 'record', className = '', ...props }: BlockProps) {
   return <Element {...props} className={`${variant === 'issue' ? 'ax-detail' : 'center-detail'} ${className}`} />;
 }

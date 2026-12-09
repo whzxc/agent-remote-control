@@ -1,7 +1,7 @@
-import { controlSource, sourcePlatforms } from "../controlSources";
-import { Plus, Plug } from "lucide-react";
-import { sourceImages, sourceVectors } from "../assets/brand-reserve/control-sources";
-import { BrandMark, Icon, type IconSize } from "./ui";
+import { controlSource, sourcePlatforms } from '../controlSources';
+import { Plus, Plug } from 'lucide-react';
+import { sourceImages, sourceVectors } from '../assets/brand-reserve/control-sources';
+import { BrandMark, Icon, type IconSize } from './ui';
 export default function SourceIcon({
   platform,
   add = false,
@@ -15,12 +15,14 @@ export default function SourceIcon({
   size?: IconSize;
   iconSize?: IconSize;
 }) {
-  const icon = sourcePlatforms.find(p => p.id === platform)?.icon || controlSource(platform)?.icon || platform;
-  const raw = sourceVectors[icon], image = sourceImages[icon];
+  const icon = sourcePlatforms.find((p) => p.id === platform)?.icon || controlSource(platform)?.icon || platform;
+  const raw = sourceVectors[icon],
+    image = sourceImages[icon];
   if (size !== undefined) {
     if (add) return <Icon icon={Plus} size={size} />;
     if (raw) return <BrandMark markup={raw} size={size} />;
-    if (image) return <img src={image} alt="" draggable={false} style={{ width: size, height: size, objectFit: 'contain' }} />;
+    if (image)
+      return <img src={image} alt="" draggable={false} style={{ width: size, height: size, objectFit: 'contain' }} />;
     return <Icon icon={Plug} size={iconSize ?? size} />;
   }
   return (

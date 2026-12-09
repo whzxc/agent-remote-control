@@ -1,14 +1,14 @@
 export interface NofileLimits {
-  state: "available" | "unknown" | "not_applicable";
-  soft: number | "unlimited" | null;
-  hard: number | "unlimited" | null;
-  source: "self-measured" | "inherited-at-spawn" | "child-measured" | "unavailable";
+  state: 'available' | 'unknown' | 'not_applicable';
+  soft: number | 'unlimited' | null;
+  hard: number | 'unlimited' | null;
+  source: 'self-measured' | 'inherited-at-spawn' | 'child-measured' | 'unavailable';
   observedAt: string | null;
   error: string | null;
   measurementError?: string;
 }
 export interface ResourceSnapshot {
-  state: "ok" | "degraded" | "pressure" | "unknown" | "not_applicable";
+  state: 'ok' | 'degraded' | 'pressure' | 'unknown' | 'not_applicable';
   nofile: NofileLimits;
   startup?: {
     targetSoft: number;
@@ -20,7 +20,13 @@ export interface ResourceSnapshot {
     reasons: string[];
     observedAt: string;
   };
-  fd?: { state: string; count: number | null; sampledAt: string | null; attemptedAt: string | null; error: string | null };
+  fd?: {
+    state: string;
+    count: number | null;
+    sampledAt: string | null;
+    attemptedAt: string | null;
+    error: string | null;
+  };
   usageRatio?: number | null;
   warningRatio?: number;
 }
@@ -59,7 +65,7 @@ export interface CoreSnapshot {
   operationVerified: string;
 }
 
-export type AgentPhase = "thinking" | "command" | "file" | "tool" | "text" | "interaction" | "idle";
+export type AgentPhase = 'thinking' | 'command' | 'file' | 'tool' | 'text' | 'interaction' | 'idle';
 export interface DispatchSummary {
   caller?: { agent: string; conversationId: string };
   controlSource?: { id?: string; accountId?: string; label?: string; kind?: string; deviceId?: string };
@@ -68,9 +74,9 @@ export interface DispatchSummary {
   serviceTier?: string;
 }
 export interface AgentInteraction {
-  kind: "permission" | "question";
+  kind: 'permission' | 'question';
   summary: string;
-  respond: { via?: "act"; op?: "agent_respond" | "codex_respond"; args?: Record<string, unknown>; hint?: string };
+  respond: { via?: 'act'; op?: 'agent_respond' | 'codex_respond'; args?: Record<string, unknown>; hint?: string };
   command?: string | null;
   path?: string | null;
   title?: string | null;
@@ -80,17 +86,33 @@ export interface AgentInteraction {
   reason?: string;
   cwd?: string;
   preview?: string;
-  questions?: { id: string; question: string; isOther?: boolean; isSecret?: boolean; multiSelect?: boolean; options?: { label: string; description?: string }[] }[];
+  questions?: {
+    id: string;
+    question: string;
+    isOther?: boolean;
+    isSecret?: boolean;
+    multiSelect?: boolean;
+    options?: { label: string; description?: string }[];
+  }[];
 }
 export interface AgentActivitySession {
   parentSessionId?: string;
-  relationKind?: "side-chat" | "subagent";
+  relationKind?: 'side-chat' | 'subagent';
   turnCount?: number;
   projectName?: string | null;
   dispatchSummary?: DispatchSummary;
-  origin?: { ingressId?: string; sourceId?: string; accountId?: string; controlSource?: string; deviceId?: string; sourceLabel?: string; authType?: string; peerOrigin?: { sourceId?: string; sourceLabel?: string; controlSource?: string } };
+  origin?: {
+    ingressId?: string;
+    sourceId?: string;
+    accountId?: string;
+    controlSource?: string;
+    deviceId?: string;
+    sourceLabel?: string;
+    authType?: string;
+    peerOrigin?: { sourceId?: string; sourceLabel?: string; controlSource?: string };
+  };
   id: string;
-  source: "arc-task" | "codex-thread" | "transcript";
+  source: 'arc-task' | 'codex-thread' | 'transcript';
   turnId?: string | null;
   nativeSessionId?: string;
   title?: string;
@@ -99,7 +121,7 @@ export interface AgentActivitySession {
   headline: string;
   fallbackHeadline?: string;
   recentContent?: string[];
-  recentSteps?: Exclude<AgentPhase, "idle">[];
+  recentSteps?: Exclude<AgentPhase, 'idle'>[];
   startedAt?: string | null;
   turnStartedAt?: string | null;
   turnEndedAt?: string | null;
@@ -117,14 +139,14 @@ export interface AgentActivitySnapshot {
 export interface AgentConversation {
   agent?: string;
   parentSessionId?: string;
-  relationKind?: AgentActivitySession["relationKind"];
+  relationKind?: AgentActivitySession['relationKind'];
   preview?: string;
   metadataPartial?: boolean;
   dispatchSummary?: DispatchSummary | null;
   turnCount?: number | null;
   projectName?: string | null;
   id: string;
-  source: "arc-task" | "codex-thread" | "native";
+  source: 'arc-task' | 'codex-thread' | 'native';
   status?: string | null;
   title?: string | null;
   project?: string | null;
@@ -135,21 +157,33 @@ export interface AgentConversation {
   turnEndedAt?: string | null;
   turnDurationMs?: number | null;
   nativeSessionId?: string | null;
-  open?: AgentActivitySession["open"];
+  open?: AgentActivitySession['open'];
 }
 export interface AgentConversationPage {
   data: AgentConversation[];
   nextCursor: string | null;
-  scope: "native-unarchived" | "arc-tasks" | "native-and-arc-tasks";
+  scope: 'native-unarchived' | 'arc-tasks' | 'native-and-arc-tasks';
 }
-export interface AnsweredBy { kind: "source" | "local-ui" | "unknown"; sourceId?: string; label?: string; brand?: string; }
+export interface AnsweredBy {
+  kind: 'source' | 'local-ui' | 'unknown';
+  sourceId?: string;
+  label?: string;
+  brand?: string;
+}
 export interface AgentTimelineEntry {
-  response?: { answeredBy?: AnsweredBy; skipped?: boolean; result?: { answer?: string; answers?: Record<string, { answers: string[] }>; decision?: string }; error?: unknown; origin: { controlSource?: string; sourceLabel?: string; sourceId?: string }; resolvedAt: string };
-  controlSource?: DispatchSummary["controlSource"];
+  response?: {
+    answeredBy?: AnsweredBy;
+    skipped?: boolean;
+    result?: { answer?: string; answers?: Record<string, { answers: string[] }>; decision?: string };
+    error?: unknown;
+    origin: { controlSource?: string; sourceLabel?: string; sourceId?: string };
+    resolvedAt: string;
+  };
+  controlSource?: DispatchSummary['controlSource'];
   phase?: string;
   id: string;
-  type: "user" | "text" | "thinking" | "command" | "file" | "tool" | "plan" | "interaction" | "error" | "notice";
-  status: "pending" | "running" | "completed" | "failed" | "cancelled" | "unknown";
+  type: 'user' | 'text' | 'thinking' | 'command' | 'file' | 'tool' | 'plan' | 'interaction' | 'error' | 'notice';
+  status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled' | 'unknown';
   startedAt: string | null;
   updatedAt: string;
   position?: number;
@@ -162,23 +196,29 @@ export interface AgentTimelineEntry {
   command?: string;
   cwd?: string;
   path?: string | null;
-  operation?: "read" | "write" | "edit" | "create" | "delete";
+  operation?: 'read' | 'write' | 'edit' | 'create' | 'delete';
   commandActions?: { type: string; path?: string }[];
   exitCode?: number;
-  exitCodeSource?: "rawOutput" | "output";
+  exitCodeSource?: 'rawOutput' | 'output';
   input?: AgentTrackingExcerpt;
   output?: AgentTrackingExcerpt;
   plan?: { content: AgentTrackingExcerpt; status: string; priority?: string | null }[];
-  changes?: { path: string; operation?: "create" | "edit" | "delete" | null; added?: number; removed?: number; diff?: AgentTrackingExcerpt }[];
+  changes?: {
+    path: string;
+    operation?: 'create' | 'edit' | 'delete' | null;
+    added?: number;
+    removed?: number;
+    diff?: AgentTrackingExcerpt;
+  }[];
   interaction?: AgentInteraction;
   truncated?: boolean;
 }
 export interface AgentTrackingExcerpt {
-  state: "available";
+  state: 'available';
   text: string;
   truncated: boolean;
   sha256: string;
-  hashScope: "excerpt";
+  hashScope: 'excerpt';
 }
 export interface TurnTiming {
   startedAt?: string | null;
@@ -193,12 +233,19 @@ interface WriterEvidence {
   parentExecutable?: string;
 }
 export interface TaskOwnership extends WriterEvidence {
-  dispatchBackend?: { backend: "arc" | "shared"; reason?: string | null };
+  dispatchBackend?: { backend: 'arc' | 'shared'; reason?: string | null };
   handback?: {
     state: string;
     holder?: WriterEvidence;
     descendants?: { threadId: string; state: string; holder?: WriterEvidence }[];
-    ownHold?: { state: "dropped"; connection: string; evidence: string; nativeStatus?: string; observedAt: string; reason: string };
+    ownHold?: {
+      state: 'dropped';
+      connection: string;
+      evidence: string;
+      nativeStatus?: string;
+      observedAt: string;
+      reason: string;
+    };
   };
   owner?: string;
   currentOwner?: string;
@@ -209,7 +256,7 @@ export interface TaskOwnership extends WriterEvidence {
 
 export interface AgentTimeline {
   preview?: boolean;
-  srcConversation?: import("./srcConversations").SrcConversationRef | null;
+  srcConversation?: import('./srcConversations').SrcConversationRef | null;
   ownership?: TaskOwnership;
   turnTimings?: Record<string, TurnTiming>;
   projectName?: string | null;
@@ -221,20 +268,20 @@ export interface AgentTimeline {
   sessionId: string;
   entries: AgentTimelineEntry[];
   cursor: number;
-  coverage: { state: "complete" | "partial"; truncated: boolean; reason?: string };
-  executionEvidence: boolean | "partial";
+  coverage: { state: 'complete' | 'partial'; truncated: boolean; reason?: string };
+  executionEvidence: boolean | 'partial';
 }
 
 export interface AccountAgentProfile {
   agent: string;
   profileId: string;
-  kind: "cli-profile";
-  state: "signed-in" | "signed-out" | "unfinished" | "invalid";
+  kind: 'cli-profile';
+  state: 'signed-in' | 'signed-out' | 'unfinished' | 'invalid';
   default: boolean;
 }
 export interface AccountNotifications {
   reachable?: boolean;
-  state: "verified" | "not-bound" | "mcp-events" | "n/a" | "removed";
+  state: 'verified' | 'not-bound' | 'mcp-events' | 'n/a' | 'removed';
   sessions: Array<{
     sourceId?: string;
     accountId?: string | null;
@@ -248,14 +295,22 @@ export interface AccountNotifications {
   }>;
 }
 export interface SourceIdentityResolution {
-  state: "unresolved" | "resolved" | "conflict";
+  state: 'unresolved' | 'resolved' | 'conflict';
   accountId?: string;
-  code?: "ACCOUNT_IDENTITY_CONFLICT";
+  code?: 'ACCOUNT_IDENTITY_CONFLICT';
   reason?: string;
-  authorization?: { kind: "authorization"; identityKey: string; observedAt: string };
-  evidence?: { kind: "claude-session-handshake"; sourceId: string; target: string; profileId: string; accountId: string; identityKey: string; confirmedAt: string };
-  previousEvidence?: SourceIdentityResolution["evidence"];
-  confirmation?: { kind: "user-confirmed-merge"; confirmedAt: string };
+  authorization?: { kind: 'authorization'; identityKey: string; observedAt: string };
+  evidence?: {
+    kind: 'claude-session-handshake';
+    sourceId: string;
+    target: string;
+    profileId: string;
+    accountId: string;
+    identityKey: string;
+    confirmedAt: string;
+  };
+  previousEvidence?: SourceIdentityResolution['evidence'];
+  confirmation?: { kind: 'user-confirmed-merge'; confirmedAt: string };
 }
 export interface ProviderAccount {
   id: string;
@@ -273,13 +328,20 @@ export interface ProviderAccount {
   notifications: AccountNotifications;
   quota: {
     state: string;
-    windows: Array<{ id: string; poolId: string; label: string; usedPercent: number; resetsAt?: string; exhausted?: boolean }>;
+    windows: Array<{
+      id: string;
+      poolId: string;
+      label: string;
+      usedPercent: number;
+      resetsAt?: string;
+      exhausted?: boolean;
+    }>;
     observedAt?: string;
     error?: unknown;
     accountBlocked?: boolean | null;
     blockedPoolIds?: string[];
   };
-  health: { state: "ready" | "attention" | "removed" };
+  health: { state: 'ready' | 'attention' | 'removed' };
   removedAt?: string;
   mergedInto?: string;
   mergedAccountIds?: string[];
@@ -288,7 +350,7 @@ export interface ProviderAccount {
 }
 export interface AccountLogin {
   loginId: string;
-  kind: "claude" | "detect";
+  kind: 'claude' | 'detect';
   state: string;
   accountId?: string;
   loginUrl?: string | null;
@@ -299,4 +361,7 @@ export interface AccountLogin {
   errors?: string[];
   next?: { message: string };
 }
-export interface AccountsResult { accounts: ProviderAccount[]; login: AccountLogin | null }
+export interface AccountsResult {
+  accounts: ProviderAccount[];
+  login: AccountLogin | null;
+}

@@ -1,10 +1,16 @@
-import { ExternalLink } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
-import { api } from "../api";
-import { controlSource } from "../controlSources";
-import { t } from "../i18n";
-import { connectionKind, isPendingSource, localClients, localSourceRevokedOnly, localTargetForMethod } from "../sourcePresentation";
-import { connector, refreshConnector } from "../state/connector";
+import { ExternalLink } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { api } from '../api';
+import { controlSource } from '../controlSources';
+import { t } from '../i18n';
+import {
+  connectionKind,
+  isPendingSource,
+  localClients,
+  localSourceRevokedOnly,
+  localTargetForMethod,
+} from '../sourcePresentation';
+import { connector, refreshConnector } from '../state/connector';
 import {
   connectionSwitch,
   onboarding,
@@ -12,31 +18,28 @@ import {
   type ConnectionMethod,
   type ConnectionSetup,
   type LocalTarget,
-} from "../state/onboarding";
-import { usePrivacy } from "../state/privacy";
-import {
-  useRelayProgress,
-  type RelayProgress as Progress,
-} from "../state/relay";
+} from '../state/onboarding';
+import { usePrivacy } from '../state/privacy';
+import { useRelayProgress, type RelayProgress as Progress } from '../state/relay';
 import {
   ConnectionJoinStepView,
   ConnectionLocalStepView,
   ConnectionMethodStepView,
   ConnectionReadyStepView,
-} from "./connectivity/ConnectionOnboardingView";
-import IngressDialog from "./IngressDialog";
-import { Alert } from "./kit/alert";
-import { Button } from "./kit/button";
-import { PrivacyProvider } from "./kit/privacy";
-import RelayProgress from "./RelayProgress";
-import { SensitiveInput, useSensitiveText } from "./Sensitive";
-import { DialogClose } from "./ui";
-import { useDialogCompletion } from "./ui/Dialog";
-import { SetupFlow } from "./ui/SetupFlow";
-import { useSubmittedDirty } from "./ui/useSubmittedDirty";
+} from './connectivity/ConnectionOnboardingView';
+import IngressDialog from './IngressDialog';
+import { Alert } from './kit/alert';
+import { Button } from './kit/button';
+import { PrivacyProvider } from './kit/privacy';
+import RelayProgress from './RelayProgress';
+import { SensitiveInput, useSensitiveText } from './Sensitive';
+import { DialogClose } from './ui';
+import { useDialogCompletion } from './ui/Dialog';
+import { SetupFlow } from './ui/SetupFlow';
+import { useSubmittedDirty } from './ui/useSubmittedDirty';
 
 type LocalAccess = Record<`${LocalTarget}Available`, boolean>;
-const steps = ["method", "address", "success"] as const;
+const steps = ['method', 'address', 'success'] as const;
 
 export default function AddConnection({
   options,
@@ -52,34 +55,25 @@ export default function AddConnection({
   const completion = useDialogCompletion(onClose);
   const { status, sources } = connector.use();
   const hidden = usePrivacy();
-  const [step, setStep] = useState<(typeof steps)[number]>(
-    options.step ?? (options.method ? "address" : "method"),
-  );
+  const [step, setStep] = useState<(typeof steps)[number]>(options.step ?? (options.method ? 'address' : 'method'));
   const [method, setMethod] = useState<ConnectionMethod>(
-    options.localTarget
-      ? `local-${options.localTarget}`
-      : (options.method ?? "create"),
+    options.localTarget ? `local-${options.localTarget}` : (options.method ?? 'create'),
   );
   const initialMethod = useRef(method);
   const [busy, setBusy] = useState(false);
   const [configBusy, setConfigBusy] = useState(false);
   const [configDirty, setConfigDirty] = useState(false);
-  const [error, setError] = useState("");
-  const [link, setLink] = useState("");
-  const [account, setAccount] = useState("");
-  const [deviceName, setDeviceName] = useState(status?.deviceName ?? "");
+  const [error, setError] = useState('');
+  const [link, setLink] = useState('');
+  const [account, setAccount] = useState('');
+  const [deviceName, setDeviceName] = useState(status?.deviceName ?? '');
   const draft = useSubmittedDirty(
     { method, link, account, deviceName },
-    method !== initialMethod.current ||
-      !!link ||
-      !!account ||
-      deviceName !== (status?.deviceName ?? ""),
+    method !== initialMethod.current || !!link || !!account || deviceName !== (status?.deviceName ?? ''),
   );
   const protect = useSensitiveText([link]);
-  const [createdId, setCreatedId] = useState<string | undefined>(
-    options.createdId,
-  );
-  const [operation, setOperation] = useState<"create" | "join" | "redeploy">();
+  const [createdId, setCreatedId] = useState<string | undefined>(options.createdId);
+  const [operation, setOperation] = useState<'create' | 'join' | 'redeploy'>();
   const [local, setLocal] = useState<LocalAccess>();
   const formId = useId();
   const target = localTargetForMethod(method);
@@ -100,20 +94,20 @@ export default function AddConnection({
 
   useEffect(() => {
     let alive = true;
-    void api<Progress>("relay/progress")
+    void api<Progress>('relay/progress')
       .then((value) => {
         if (!alive) return;
         if (
-          !["login", "deploying", "connecting"].includes(value.phase) ||
-          !["create", "join", "redeploy"].includes(value.action ?? "")
+          !['login', 'deploying', 'connecting'].includes(value.phase) ||
+          !['create', 'join', 'redeploy'].includes(value.action ?? '')
         ) {
-          if (options.method === "create" && !options.step) void startRelay();
+          if (options.method === 'create' && !options.step) void startRelay();
           return;
         }
         setProgress(value);
-        setOperation(value.action as "create" | "join" | "redeploy");
-        setStep("address");
-        setMethod(value.action === "join" ? "join" : "create");
+        setOperation(value.action as 'create' | 'join' | 'redeploy');
+        setStep('address');
+        setMethod(value.action === 'join' ? 'join' : 'create');
       })
       .catch(() => {});
     return () => {
@@ -124,7 +118,7 @@ export default function AddConnection({
   useEffect(() => {
     if (!target) return;
     let alive = true;
-    void api<LocalAccess>("local-access/status")
+    void api<LocalAccess>('local-access/status')
       .then((value) => {
         if (alive) setLocal(value);
       })
@@ -139,16 +133,16 @@ export default function AddConnection({
   async function perform(action: () => Promise<void>) {
     draft.submit();
     setBusy(true);
-    setError("");
+    setError('');
     try {
       await action();
     } catch (e) {
       const failure = String(e);
       setError(
-        target === "antigravity" && /LOCAL_CONFIG_CONFLICT|PLUGIN_(CONFLICT|MODIFIED)/.test(failure)
-          ? t("connect.antigravityConflict")
-          : failure.includes("LOCAL_CONFIG_CONFLICT")
-            ? t("connect.localConflict")
+        target === 'antigravity' && /LOCAL_CONFIG_CONFLICT|PLUGIN_(CONFLICT|MODIFIED)/.test(failure)
+          ? t('connect.antigravityConflict')
+          : failure.includes('LOCAL_CONFIG_CONFLICT')
+            ? t('connect.localConflict')
             : failure,
       );
       completion.feedback(String(e), true);
@@ -159,30 +153,30 @@ export default function AddConnection({
 
   function complete(id: string) {
     if (!completion.isOpen()) {
-      completion.feedback(t("connection.added"));
+      completion.feedback(t('connection.added'));
       return;
     }
     setCreatedId(id);
-    setStep("success");
+    setStep('success');
   }
 
   async function startRelay(retry = false) {
     const action =
-      retry && progress.relayId && operation !== "join"
-        ? "redeploy"
+      retry && progress.relayId && operation !== 'join'
+        ? 'redeploy'
         : retry
-          ? (operation ?? "create")
-          : (method as "create" | "join");
+          ? (operation ?? 'create')
+          : (method as 'create' | 'join');
     await perform(async () => {
       const value = await api<Progress>(
         `relay/${action}`,
-        "POST",
-        action === "join"
+        'POST',
+        action === 'join'
           ? { link: link.trim(), name: deviceName.trim() }
           : {
               ...(retry && progress.relayId ? { id: progress.relayId } : {}),
               ...(account ? { accountId: account } : {}),
-              name: status?.deviceName || t("connect.thisComputer"),
+              name: status?.deviceName || t('connect.thisComputer'),
             },
       );
       setProgress(value);
@@ -196,11 +190,7 @@ export default function AddConnection({
       return;
     }
     await perform(async () => {
-      const result = await api<{ ingressId: string }>(
-        "local-access/install",
-        "POST",
-        { target },
-      );
+      const result = await api<{ ingressId: string }>('local-access/install', 'POST', { target });
       complete(result.ingressId);
       await refreshConnector();
     });
@@ -208,33 +198,27 @@ export default function AddConnection({
 
   function reason(value: ConnectionMethod) {
     if (options.localTarget) {
-      return value !== `local-${options.localTarget}`
-        ? t("setup.localOnly")
-        : "";
+      return value !== `local-${options.localTarget}` ? t('setup.localOnly') : '';
     }
-    if (value.startsWith("local-") && options.product) {
-      return t("setup.localOnly");
+    if (value.startsWith('local-') && options.product) {
+      return t('setup.localOnly');
     }
-    return value === "openai-tunnel" &&
-      options.product &&
-      options.product !== "chatgpt"
-      ? t("setup.chatgptOnly")
-      : "";
+    return value === 'openai-tunnel' && options.product && options.product !== 'chatgpt' ? t('setup.chatgptOnly') : '';
   }
 
   const methodLabels = {
-    create: t("source.createRelay"),
-    join: t("source.pasteRelay"),
-    https: t("setup.ownAddress"),
-    "openai-tunnel": "OpenAI Secure Tunnel",
-    "local-code": t(localClients.code.label),
-    "local-desktop": t(localClients.desktop.label),
-    "local-antigravity": t(localClients.antigravity.label),
+    create: t('source.createRelay'),
+    join: t('source.pasteRelay'),
+    https: t('setup.ownAddress'),
+    'openai-tunnel': 'OpenAI Secure Tunnel',
+    'local-code': t(localClients.code.label),
+    'local-desktop': t(localClients.desktop.label),
+    'local-antigravity': t(localClients.antigravity.label),
   } satisfies Record<ConnectionMethod, string>;
   const methodDescriptions: Partial<Record<ConnectionMethod, string>> = {
-    create: t("setup.relayRecommended"),
-    join: t("setup.joinHint"),
-    https: t("setup.ownAddressHint"),
+    create: t('setup.relayRecommended'),
+    join: t('setup.joinHint'),
+    https: t('setup.ownAddressHint'),
   };
   const methods = (Object.keys(methodLabels) as ConnectionMethod[]).map((value) => {
     const disabledReason = reason(value);
@@ -247,17 +231,14 @@ export default function AddConnection({
   });
 
   const methodName = methodLabels[method];
-  const editing =
-    step === "address" &&
-    !operation &&
-    ["https", "openai-tunnel"].includes(method);
-  const waiting = !!operation && progress.phase !== "failed";
+  const editing = step === 'address' && !operation && ['https', 'openai-tunnel'].includes(method);
+  const waiting = !!operation && progress.phase !== 'failed';
 
   async function cancelRelay() {
     setBusy(true);
-    setError("");
+    setError('');
     try {
-      await api("relay/cancel", "POST");
+      await api('relay/cancel', 'POST');
       setOperation(undefined);
       return true;
     } catch (failure) {
@@ -269,37 +250,32 @@ export default function AddConnection({
   }
 
   const flow = onboarding.get();
-  const stacked = Boolean(
-    options.forSource || options.forSwitch || options.forConnections,
-  );
+  const stacked = Boolean(options.forSource || options.forSwitch || options.forConnections);
   const parentTitle = options.forConnections
-    ? t("connections.title")
+    ? t('connections.title')
     : options.forSwitch
-      ? t("switch.sourceTitle", {
-          name:
-            sources.find((item) => item.id === connectionSwitch.get()?.sourceId)
-              ?.label ?? "",
+      ? t('switch.sourceTitle', {
+          name: sources.find((item) => item.id === connectionSwitch.get()?.sourceId)?.label ?? '',
         })
       : flow?.source
-        ? t("setup.addProduct", {
-            name:
-              flow.localTarget
-                ? t(localClients[flow.localTarget].label)
-                : (controlSource(flow.source)?.shortName ?? t("setup.otherClient")),
+        ? t('setup.addProduct', {
+            name: flow.localTarget
+              ? t(localClients[flow.localTarget].label)
+              : (controlSource(flow.source)?.shortName ?? t('setup.otherClient')),
           })
-        : t("addControlSource");
+        : t('addControlSource');
 
   return (
     <SetupFlow
       layerId={completion.layerId}
-      title={t("source.newConnection")}
+      title={t('source.newConnection')}
       steps={[
-        { label: t("setup.method"), value: methodName },
-        { label: t("source.step.address") },
-        { label: t("setup.ready") },
+        { label: t('setup.method'), value: methodName },
+        { label: t('source.step.address') },
+        { label: t('setup.ready') },
       ]}
       active={steps.indexOf(step)}
-      done={step === "success"}
+      done={step === 'success'}
       stacked={stacked}
       parentTitle={parentTitle}
       busy={busy || configBusy || waiting}
@@ -307,72 +283,59 @@ export default function AddConnection({
       onCancel={waiting ? cancelRelay : undefined}
       onClose={onClose}
       returnFocus={returnFocus}
-      actionLayout={step === "method" || step === "success" ? "end" : "split"}
+      actionLayout={step === 'method' || step === 'success' ? 'end' : 'split'}
       footer={
         <>
-          {step === "address" && !waiting && (
+          {step === 'address' && !waiting && (
             <Button
               disabled={busy || configBusy}
               variant="ghost"
               onClick={() => {
-                setError("");
-                setStep("method");
+                setError('');
+                setStep('method');
               }}
             >
-              {t("back")}
+              {t('back')}
             </Button>
           )}
-          {step === "method" && (
+          {step === 'method' && (
             <Button
               variant="primary"
               disabled={!!reason(method)}
               onClick={() => {
-                setError("");
-                setStep("address");
-                if (method === "create") void startRelay();
+                setError('');
+                setStep('address');
+                if (method === 'create') void startRelay();
               }}
             >
-              {method === "create" && (
-                <ExternalLink
-                  size={15}
-                  strokeWidth={1.75}
-                  absoluteStrokeWidth
-                  aria-hidden="true"
-                />
+              {method === 'create' && (
+                <ExternalLink size={15} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
               )}
-              {t(method === "create" ? "setup.deploy" : "source.next")}
+              {t(method === 'create' ? 'setup.deploy' : 'source.next')}
             </Button>
           )}
-          {step === "address" && !operation && (
+          {step === 'address' && !operation && (
             <Button
               type="submit"
               form={formId}
               variant="primary"
               busy={busy || configBusy}
-              disabled={
-                !!reason(method) || (!!target && !available)
-              }
+              disabled={!!reason(method) || (!!target && !available)}
             >
-              {t(
-                editing
-                  ? "setup.saveStart"
-                  : method === "create"
-                    ? "setup.deploy"
-                    : "source.next",
-              )}
+              {t(editing ? 'setup.saveStart' : method === 'create' ? 'setup.deploy' : 'source.next')}
             </Button>
           )}
           {waiting && (
             <>
               <DialogClose asChild>
-                <Button variant="ghost">{t("cancel")}</Button>
+                <Button variant="ghost">{t('cancel')}</Button>
               </DialogClose>
               <Button variant="primary" busy>
-                {t("connect.inProgress")}
+                {t('connect.inProgress')}
               </Button>
             </>
           )}
-          {step === "success" && (
+          {step === 'success' && (
             <Button
               variant="primary"
               disabled={!created || busy}
@@ -380,18 +343,14 @@ export default function AddConnection({
                 if (!createdId) return;
                 onAdded(createdId);
                 if (!stacked) {
-                  openOnboarding("product", {
+                  openOnboarding('product', {
                     ingressId: createdId,
                     fixedConnection: true,
                   });
                 }
               }}
             >
-              {t(
-                stacked
-                  ? "setup.continueConnection"
-                  : "setup.addSourceForConnection",
-              )}
+              {t(stacked ? 'setup.continueConnection' : 'setup.addSourceForConnection')}
             </Button>
           )}
         </>
@@ -400,47 +359,43 @@ export default function AddConnection({
       <PrivacyProvider hidden={hidden}>
         <div className="grid min-w-0 gap-5">
           {error && <Alert tone="danger">{protect(error)}</Alert>}
-          {step === "method" && (
+          {step === 'method' && (
             <ConnectionMethodStepView
-              label={t("connectionMethod")}
+              label={t('connectionMethod')}
               value={method}
               secondaryFrom={stacked ? undefined : 3}
               onChange={(value) => {
                 setMethod(value as ConnectionMethod);
-                setError("");
+                setError('');
               }}
               options={methods.filter((option) => !option.disabled)}
             />
           )}
-          {["https", "openai-tunnel"].includes(method) && (
+          {['https', 'openai-tunnel'].includes(method) && (
             <div hidden={!editing}>
               <IngressDialog
                 key={method}
                 setupFormId={formId}
-                initialTransport={
-                  method === "openai-tunnel" ? "openai-tunnel" : "https"
-                }
+                initialTransport={method === 'openai-tunnel' ? 'openai-tunnel' : 'https'}
                 onBusy={setConfigBusy}
                 onDirty={setConfigDirty}
-                onClose={() => setStep("method")}
+                onClose={() => setStep('method')}
                 onRemoved={onClose}
                 onSaved={(entry) => {
                   complete(entry.id);
                   void perform(async () => {
-                    await api(`ingress/${entry.id}/start`, "POST");
+                    await api(`ingress/${entry.id}/start`, 'POST');
                     await refreshConnector();
                   });
                 }}
               />
             </div>
           )}
-          {step === "address" &&
+          {step === 'address' &&
             !editing &&
             (operation ? (
               <div className="grid min-w-0 gap-4">
-                {progressError && (
-                  <Alert tone="danger">{t("connect.readFailed")}</Alert>
-                )}
+                {progressError && <Alert tone="danger">{t('connect.readFailed')}</Alert>}
                 <RelayProgress
                   cancelInFooter={waiting}
                   progress={progress}
@@ -459,10 +414,10 @@ export default function AddConnection({
                   void configure();
                 }}
               >
-                {method === "join" && (
+                {method === 'join' && (
                   <ConnectionJoinStepView
                     linkId={`${formId}-link`}
-                    linkLabel={t("connect.sharedLink")}
+                    linkLabel={t('connect.sharedLink')}
                     linkInput={
                       <SensitiveInput
                         id={`${formId}-link`}
@@ -473,87 +428,74 @@ export default function AddConnection({
                       />
                     }
                     deviceId={`${formId}-device`}
-                    deviceLabel={t("setup.deviceName")}
+                    deviceLabel={t('setup.deviceName')}
                     deviceValue={deviceName}
                     onDeviceChange={setDeviceName}
-                    visibilityHint={t("setup.hostSees")}
+                    visibilityHint={t('setup.hostSees')}
                   />
                 )}
-                {method === "create" && (
-                  <p className="m-0 text-body leading-6 text-foreground">
-                    {t("connection.relayLogin")}
-                  </p>
+                {method === 'create' && (
+                  <p className="m-0 text-body leading-6 text-foreground">{t('connection.relayLogin')}</p>
                 )}
                 {target && (
                   <ConnectionLocalStepView
-                    description={target === "antigravity"
-                      ? t("connection.antigravitySetup")
-                      : t("connection.localSetup", { name: methodName })}
+                    description={
+                      target === 'antigravity'
+                        ? t('connection.antigravitySetup')
+                        : t('connection.localSetup', { name: methodName })
+                    }
                     loading={!local && !error}
-                    retryLabel={!local && error ? t("retry") : undefined}
+                    retryLabel={!local && error ? t('retry') : undefined}
                     retryBusy={busy}
                     onRetry={
                       !local && error
-                        ? () =>
-                            void perform(async () =>
-                              setLocal(
-                                await api<LocalAccess>("local-access/status"),
-                              ),
-                            )
+                        ? () => void perform(async () => setLocal(await api<LocalAccess>('local-access/status')))
                         : undefined
                     }
-                    unavailableWarning={
-                      local && !available
-                        ? t("connect.unavailable")
-                        : undefined
-                    }
-                    revokedWarning={
-                      revoked ? t("connect.localRevokedReauthorize", { name: methodName }) : undefined
-                    }
+                    unavailableWarning={local && !available ? t('connect.unavailable') : undefined}
+                    revokedWarning={revoked ? t('connect.localRevokedReauthorize', { name: methodName }) : undefined}
                   />
                 )}
               </form>
             ))}
-          {step === "success" && (
+          {step === 'success' && (
             <ConnectionReadyStepView
-              heading={t("connection.added")}
+              heading={t('connection.added')}
               connection={
                 created
                   ? {
                       name: created.name,
-                      online: created.state === "ready",
-                      statusLabel: t(
-                        created.state === "ready"
-                          ? "connect.online"
-                          : "connect.offline",
-                      ),
-                      sourceCountLabel: t("source.count", {
+                      online: created.state === 'ready',
+                      statusLabel: t(created.state === 'ready' ? 'connect.online' : 'connect.offline'),
+                      sourceCountLabel: t('source.count', {
                         count: sources.filter(
                           (source) =>
                             source.ingressId === created.id &&
-                            source.state !== "revoked" &&
+                            source.state !== 'revoked' &&
                             !isPendingSource(source, status?.ingresses ?? []),
                         ).length,
                       }),
                       kindLabel: t(`source.kind.${connectionKind(created)}`),
                       address: created.url || undefined,
-                      copyAddressLabel: t("source.copyAddress"),
+                      copyAddressLabel: t('source.copyAddress'),
                     }
                   : undefined
               }
-              restartHint={target ? t(target === "antigravity" ? "connect.restartAntigravity" : "connect.restartClaude") : undefined}
-              error={created?.error ? protect(created.error) : undefined}
-              retryLabel={
-                !created || created.state !== "ready" ? t("retry") : undefined
+              restartHint={
+                target
+                  ? t(target === 'antigravity' ? 'connect.restartAntigravity' : 'connect.restartClaude')
+                  : undefined
               }
+              error={created?.error ? protect(created.error) : undefined}
+              retryLabel={!created || created.state !== 'ready' ? t('retry') : undefined}
               retryBusy={busy}
               onRetry={
                 !created
                   ? () => void perform(refreshConnector)
-                  : created.state !== "ready"
+                  : created.state !== 'ready'
                     ? () =>
                         void perform(async () => {
-                          await api(`ingress/${created.id}/start`, "POST");
+                          await api(`ingress/${created.id}/start`, 'POST');
                           await refreshConnector();
                         })
                     : undefined

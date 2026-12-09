@@ -1,14 +1,24 @@
-import { deg, type Side, type Layout, type Point } from "./solve";
-import { arcPath, grownWire, tentacle, finitePoints } from "./geometry";
-import { TopologyAnimator, nodeKey } from "./animate";
+import { deg, type Side, type Layout, type Point } from './solve';
+import { arcPath, grownWire, tentacle, finitePoints } from './geometry';
+import { TopologyAnimator, nodeKey } from './animate';
 
-export type WireState = "normal" | "connecting" | "error" | "inactive";
-export interface PaintNode { id: string; side: Side; parent?: string; state: WireState; attention: boolean; selected: boolean; label?: string; hasChildren?: boolean }
-const ns = "http://www.w3.org/2000/svg";
+export type WireState = 'normal' | 'connecting' | 'error' | 'inactive';
+export interface PaintNode {
+  id: string;
+  side: Side;
+  parent?: string;
+  state: WireState;
+  attention: boolean;
+  selected: boolean;
+  label?: string;
+  hasChildren?: boolean;
+}
+const ns = 'http://www.w3.org/2000/svg';
 function element<K extends keyof SVGElementTagNameMap>(tag: K, parent: SVGElement, attrs: Record<string, string> = {}) {
   const el = document.createElementNS(ns, tag);
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-  parent.append(el); return el;
+  parent.append(el);
+  return el;
 }
 const attr = (el: SVGElement, attrs: Record<string, string | number>) => {
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
@@ -16,14 +26,31 @@ const attr = (el: SVGElement, attrs: Record<string, string | number>) => {
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 
 export class TopologyPainter {
-  private groups = new Map<string, { group: SVGGElement; outline: SVGPathElement; flow: SVGPathElement; gap: SVGPathElement;
-    arc: SVGPathElement; hit: SVGPathElement; arcHit: SVGPathElement; gradient: SVGLinearGradientElement; solid: SVGStopElement; fade: SVGStopElement; end: SVGStopElement }>();
+  private groups = new Map<
+    string,
+    {
+      group: SVGGElement;
+      outline: SVGPathElement;
+      flow: SVGPathElement;
+      gap: SVGPathElement;
+      arc: SVGPathElement;
+      hit: SVGPathElement;
+      arcHit: SVGPathElement;
+      gradient: SVGLinearGradientElement;
+      solid: SVGStopElement;
+      fade: SVGStopElement;
+      end: SVGStopElement;
+    }
+  >();
   private ears = new Map<Side, SVGPathElement>();
   private sequence = 0;
   private guides: SVGGElement | null = null;
-  constructor(readonly svg: SVGSVGElement, readonly prefix: string,
+  constructor(
+    readonly svg: SVGSVGElement,
+    readonly prefix: string,
     readonly onHover?: (target: { side: Side; id: string } | null) => void,
-    readonly onPointerDown?: (event: PointerEvent, target: { side: Side; id: string }) => void) {}
+    readonly onPointerDown?: (event: PointerEvent, target: { side: Side; id: string }) => void,
+  ) {}
   contact(key: string, fraction: number) {
     const path = this.groups.get(key)?.hit;
     if (!path?.getAttribute('d')) return undefined;
@@ -33,91 +60,169 @@ export class TopologyPainter {
   private branch(key: string) {
     let branch = this.groups.get(key);
     if (branch) return branch;
-    const group = element("g", this.svg), defs = element("defs", group);
-    const gradient = element("linearGradient", defs, { id: `${this.prefix}-${++this.sequence}`, gradientUnits: "userSpaceOnUse" });
-    element("stop", gradient, { offset: "0", "stop-opacity": "1" });
-    const solid = element("stop", gradient, { "stop-opacity": "1" }), fade = element("stop", gradient), end = element("stop", gradient, { offset: "1" });
-    const outline = element("path", group), flow = element("path", group), gap = element("path", group), arc = element("path", group);
-    const hit = element("path", group, { class: "topology-path-hit" }), arcHit = element("path", group, { class: "topology-path-hit" });
+    const group = element('g', this.svg),
+      defs = element('defs', group);
+    const gradient = element('linearGradient', defs, {
+      id: `${this.prefix}-${++this.sequence}`,
+      gradientUnits: 'userSpaceOnUse',
+    });
+    element('stop', gradient, { offset: '0', 'stop-opacity': '1' });
+    const solid = element('stop', gradient, { 'stop-opacity': '1' }),
+      fade = element('stop', gradient),
+      end = element('stop', gradient, { offset: '1' });
+    const outline = element('path', group),
+      flow = element('path', group),
+      gap = element('path', group),
+      arc = element('path', group);
+    const hit = element('path', group, { class: 'topology-path-hit' }),
+      arcHit = element('path', group, { class: 'topology-path-hit' });
     const [, side, id] = JSON.parse(key) as [string, Side, string];
     for (const target of [hit, arcHit]) {
-      target.onpointerdown = event => this.onPointerDown?.(event, { side, id });
+      target.onpointerdown = (event) => this.onPointerDown?.(event, { side, id });
       target.onpointerenter = () => this.onHover?.({ side, id });
       target.onpointerleave = target.onpointercancel = () => this.onHover?.(null);
     }
     branch = { group, outline, flow, gap, arc, hit, arcHit, gradient, solid, fade, end };
-    this.groups.set(key, branch); return branch;
+    this.groups.set(key, branch);
+    return branch;
   }
   paint(animator: TopologyAnimator, nodes: PaintNode[], debug: Layout | null = null) {
-    const h = animator.values("hub");
+    const h = animator.values('hub');
     if (!h) return;
-    const p = animator.values("shape")!, scale = h.Re / 130, keep = new Set<string>();
+    const p = animator.values('shape')!,
+      scale = h.Re / 130,
+      keep = new Set<string>();
     this.guides?.replaceChildren();
-    if (debug && !this.guides) this.guides = element("g", this.svg, { class: "topology-guides" });
+    if (debug && !this.guides) this.guides = element('g', this.svg, { class: 'topology-guides' });
     const controls = (end: Point, c1: Point, c2: Point, port: Point) => {
       if (!debug || !finitePoints(end, c1, c2, port)) return;
-      element("path", this.guides!, { d: `M${end.x},${end.y} L${c1.x},${c1.y} M${c2.x},${c2.y} L${port.x},${port.y}`, class: "guide-tangent" });
-      for (const point of [c1, c2]) element("circle", this.guides!, { cx: String(point.x), cy: String(point.y), r: "3" });
+      element('path', this.guides!, {
+        d: `M${end.x},${end.y} L${c1.x},${c1.y} M${c2.x},${c2.y} L${port.x},${port.y}`,
+        class: 'guide-tangent',
+      });
+      for (const point of [c1, c2])
+        element('circle', this.guides!, { cx: String(point.x), cy: String(point.y), r: '3' });
     };
     for (const n of nodes) {
-      const key = nodeKey(n.side, n.id), v = animator.values(key);
+      const key = nodeKey(n.side, n.id),
+        v = animator.values(key);
       if (!v) continue;
       keep.add(key);
-      const b = this.branch(key), a = deg(v.port), radial = { x: n.side * Math.cos(a), y: Math.sin(a) };
+      const b = this.branch(key),
+        a = deg(v.port),
+        radial = { x: n.side * Math.cos(a), y: Math.sin(a) };
       const ancestor = n.parent ? animator.values(nodeKey(n.side, n.parent)) : undefined;
-      const port = ancestor ? { x: ancestor.x + ancestor.radius * radial.x, y: ancestor.y + ancestor.radius * radial.y }
+      const port = ancestor
+        ? { x: ancestor.x + ancestor.radius * radial.x, y: ancestor.y + ancestor.radius * radial.y }
         : { x: h.x + h.Re * radial.x, y: h.y + h.Re * radial.y };
-      const start = { x: v.x - n.side * (v.size / 2 * v.scale + 6), y: v.y }, D = Math.hypot(start.x - port.x, start.y - port.y);
+      const start = { x: v.x - n.side * ((v.size / 2) * v.scale + 6), y: v.y },
+        D = Math.hypot(start.x - port.x, start.y - port.y);
       const c1 = { x: start.x - n.side * D * p.t1Node, y: start.y };
       const c2 = { x: port.x + radial.x * D * p.t1Root, y: port.y + radial.y * D * p.t1Root };
-      const shape = ancestor ? tentacle(start, port, radial, n.side, scale, { t2End: p.t2End, t2Root: p.t2Root, flare: p.flare }, n.state === "connecting")
-        : { ...grownWire(start, c1, c2, port, scale, p.flare, false, n.state === "connecting"), c1, c2 };
-      if (n.state !== "inactive") controls(start, shape.c1, shape.c2, port);
-      attr(b.group, { class: `topology-branch primary ${n.side === 1 ? "right" : "left"}`, "data-state": n.state,
-        "data-selected": String(n.selected), "data-topology-node": key,
-        opacity: v.presence });
+      const shape = ancestor
+        ? tentacle(
+            start,
+            port,
+            radial,
+            n.side,
+            scale,
+            { t2End: p.t2End, t2Root: p.t2Root, flare: p.flare },
+            n.state === 'connecting',
+          )
+        : { ...grownWire(start, c1, c2, port, scale, p.flare, false, n.state === 'connecting'), c1, c2 };
+      if (n.state !== 'inactive') controls(start, shape.c1, shape.c2, port);
+      attr(b.group, {
+        class: `topology-branch primary ${n.side === 1 ? 'right' : 'left'}`,
+        'data-state': n.state,
+        'data-selected': String(n.selected),
+        'data-topology-node': key,
+        opacity: v.presence,
+      });
       attr(b.gradient, { x1: port.x, y1: port.y, x2: start.x, y2: start.y });
-      attr(b.solid, { offset: Math.min(0.29, 10 * scale / Math.max(1, D)) });
-      attr(b.fade, { offset: n.state === "connecting" ? Math.min(1, 26 * scale / Math.max(1, D)) : 0.3,
-        "stop-opacity": n.state === "connecting" ? 0 : 1 });
-      attr(b.end, { "stop-opacity": n.state === "connecting" ? 0 : 1 });
-      attr(b.outline, { d: shape.outline, fill: `url(#${b.gradient.id})`, opacity: v.availability * (n.state === "connecting" ? 1 : 0.35 / 0.78) * clamp(v.wireOpacity + 0.12 * clamp(v.emphasis, 0, 1), 0, 1) });
-      attr(b.flow, { class: "connecting-wire", d: n.state === "connecting" ? shape.centerline : "", "stroke-width": 3 * scale });
-      attr(b.gap, { class: "wire-break", d: n.state === "error" ? shape.gap : "", "stroke-width": 18 * scale });
-      attr(b.arc, { class: `topology-outer-arc ${n.attention ? "needs-attention" : ""}`,
-        d: n.hasChildren ? arcPath(v.x, v.y, v.radius, v.alo, v.ahi, n.side) : "", opacity: v.aop, "stroke-width": (4 + 0.5 * clamp(v.emphasis, 0, 1)) * Math.max(0.8, scale) });
+      attr(b.solid, { offset: Math.min(0.29, (10 * scale) / Math.max(1, D)) });
+      attr(b.fade, {
+        offset: n.state === 'connecting' ? Math.min(1, (26 * scale) / Math.max(1, D)) : 0.3,
+        'stop-opacity': n.state === 'connecting' ? 0 : 1,
+      });
+      attr(b.end, { 'stop-opacity': n.state === 'connecting' ? 0 : 1 });
+      attr(b.outline, {
+        d: shape.outline,
+        fill: `url(#${b.gradient.id})`,
+        opacity:
+          v.availability *
+          (n.state === 'connecting' ? 1 : 0.35 / 0.78) *
+          clamp(v.wireOpacity + 0.12 * clamp(v.emphasis, 0, 1), 0, 1),
+      });
+      attr(b.flow, {
+        class: 'connecting-wire',
+        d: n.state === 'connecting' ? shape.centerline : '',
+        'stroke-width': 3 * scale,
+      });
+      attr(b.gap, { class: 'wire-break', d: n.state === 'error' ? shape.gap : '', 'stroke-width': 18 * scale });
+      attr(b.arc, {
+        class: `topology-outer-arc ${n.attention ? 'needs-attention' : ''}`,
+        d: n.hasChildren ? arcPath(v.x, v.y, v.radius, v.alo, v.ahi, n.side) : '',
+        opacity: v.aop,
+        'stroke-width': (4 + 0.5 * clamp(v.emphasis, 0, 1)) * Math.max(0.8, scale),
+      });
       const interactive = animator.live.get(key)?.alive && v.presence >= 0.02;
-      attr(b.hit, { d: !interactive || n.state === "inactive" ? "" : shape.centerline, "aria-label": `${n.label ?? n.id} connection` });
-      attr(b.arcHit, { d: !n.hasChildren || !interactive || v.aop < 0.02 ? "" : arcPath(v.x, v.y, v.radius, v.alo, v.ahi, n.side), "aria-label": `${n.label ?? n.id} arc` });
+      attr(b.hit, {
+        d: !interactive || n.state === 'inactive' ? '' : shape.centerline,
+        'aria-label': `${n.label ?? n.id} connection`,
+      });
+      attr(b.arcHit, {
+        d: !n.hasChildren || !interactive || v.aop < 0.02 ? '' : arcPath(v.x, v.y, v.radius, v.alo, v.ahi, n.side),
+        'aria-label': `${n.label ?? n.id} arc`,
+      });
     }
-    for (const [key, b] of this.groups) if (!keep.has(key)) { b.group.remove(); this.groups.delete(key); }
+    for (const [key, b] of this.groups)
+      if (!keep.has(key)) {
+        b.group.remove();
+        this.groups.delete(key);
+      }
     for (const side of [-1, 1] as const) {
       let ear = this.ears.get(side);
-      if (!ear) { ear = element("path", this.svg, { class: `topology-ear ${side === 1 ? "right" : "left"}` }); this.ears.set(side, ear); }
+      if (!ear) {
+        ear = element('path', this.svg, { class: `topology-ear ${side === 1 ? 'right' : 'left'}` });
+        this.ears.set(side, ear);
+      }
       const v = animator.values(`ear${side}`)!;
-      attr(ear, { d: arcPath(h.x, h.y, h.Re, v.lo, v.hi, side), "stroke-width": 14 * scale, opacity: 1 });
+      attr(ear, { d: arcPath(h.x, h.y, h.Re, v.lo, v.hi, side), 'stroke-width': 14 * scale, opacity: 1 });
       this.svg.append(ear);
     }
     if (debug) {
-      const g = this.guides!, height = animator.values("scene")!.height, middle = debug.vw / 2;
-      const line = (x1: number, y1: number, x2: number, y2: number, name = "") =>
-        [x1, y1, x2, y2].every(Number.isFinite) && element("path", g, { d: `M${x1},${y1} L${x2},${y2}`, class: name });
-      const label = (x: number, y: number, text: string, anchor = "middle") => {
-        element("text", g, { x: String(x), y: String(y), "text-anchor": anchor }).textContent = text;
+      const g = this.guides!,
+        height = animator.values('scene')!.height,
+        middle = debug.vw / 2;
+      const line = (x1: number, y1: number, x2: number, y2: number, name = '') =>
+        [x1, y1, x2, y2].every(Number.isFinite) && element('path', g, { d: `M${x1},${y1} L${x2},${y2}`, class: name });
+      const label = (x: number, y: number, text: string, anchor = 'middle') => {
+        element('text', g, { x: String(x), y: String(y), 'text-anchor': anchor }).textContent = text;
       };
-      line(middle, 0, middle, height, "guide-midline");
-      line(h.x, 0, h.x, height, "guide-hubline");
+      line(middle, 0, middle, height, 'guide-midline');
+      line(h.x, 0, h.x, height, 'guide-hubline');
       const y = Math.max(22, h.y - h.Re - 38);
       line(middle, y, h.x, y);
       label((middle + h.x) / 2, y - 8, `Δx ${(h.x - middle).toFixed(1)} px`);
       for (const [index, side] of ([-1, 1] as const).entries()) {
-        const b = debug.balance[index], edge = h.x + side * b.full;
-        line(h.x, y + 24, edge, y + 24, side === -1 ? "guide-left" : "guide-right");
+        const b = debug.balance[index],
+          edge = h.x + side * b.full;
+        line(h.x, y + 24, edge, y + 24, side === -1 ? 'guide-left' : 'guide-right');
         line(edge, y + 18, edge, y + 30);
-        label(h.x + side * 18, y + 46, `${side === -1 ? "L" : "R"} ${b.full.toFixed(1)} px · ×${b.squeeze.toFixed(2)}`, side === -1 ? "end" : "start");
+        label(
+          h.x + side * 18,
+          y + 46,
+          `${side === -1 ? 'L' : 'R'} ${b.full.toFixed(1)} px · ×${b.squeeze.toFixed(2)}`,
+          side === -1 ? 'end' : 'start',
+        );
       }
       this.svg.append(g);
     }
   }
-  dispose() { this.svg.replaceChildren(); this.groups.clear(); this.ears.clear(); this.guides = null; }
+  dispose() {
+    this.svg.replaceChildren();
+    this.groups.clear();
+    this.ears.clear();
+    this.guides = null;
+  }
 }

@@ -15,13 +15,19 @@ export function macosSigningIdentity(env, { release = false } = {}) {
   if (process.platform === 'darwin' && release) {
     const requested = env.APPLE_SIGNING_IDENTITY?.trim();
     if (requested && requested !== releaseCertificateName && requested.toUpperCase() !== releaseCertificate) {
-      throw new Error('Production macOS builds must use the fixed personal self-signed certificate. Ad-hoc signatures and other Teams are not allowed.');
+      throw new Error(
+        'Production macOS builds must use the fixed personal self-signed certificate. Ad-hoc signatures and other Teams are not allowed.',
+      );
     }
     const identities = execFileSync('security', ['find-identity', '-p', 'codesigning'], {
-      encoding: 'utf8', timeout: 3000, killSignal: 'SIGKILL',
+      encoding: 'utf8',
+      timeout: 3000,
+      killSignal: 'SIGKILL',
     });
     if (!identities.includes(releaseCertificate)) {
-      throw new Error('The keychain lacks the production certificate and private key Local Connector Self Signed. Import the original certificate. Do not generate a replacement or fall back to ad-hoc signing.');
+      throw new Error(
+        'The keychain lacks the production certificate and private key Local Connector Self Signed. Import the original certificate. Do not generate a replacement or fall back to ad-hoc signing.',
+      );
     }
     for (const key of Object.keys(env)) if (key.startsWith('APPLE_')) delete env[key];
     env.APPLE_SIGNING_IDENTITY = releaseCertificate;
@@ -38,16 +44,28 @@ export function macosSigningIdentity(env, { release = false } = {}) {
 
 export function macosSigningArgs(identity, identifier, hardenedRuntime = true) {
   return [
-    '--force', '--sign', identity, '--identifier', identifier,
+    '--force',
+    '--sign',
+    identity,
+    '--identifier',
+    identifier,
     ...(identity !== '-' && hardenedRuntime ? ['--options', 'runtime'] : []),
     ...(isDeveloperId(identity) ? ['--timestamp'] : []),
   ];
 }
 
 export function verifyMacosReleaseSignature(file, identifier) {
-  execFileSync('codesign', ['--verify', '--strict', '-R',
-    `=identifier "${identifier}" and certificate leaf = H"${releaseCertificate.toLowerCase()}"`, file],
-  { stdio: 'inherit' });
+  execFileSync(
+    'codesign',
+    [
+      '--verify',
+      '--strict',
+      '-R',
+      `=identifier "${identifier}" and certificate leaf = H"${releaseCertificate.toLowerCase()}"`,
+      file,
+    ],
+    { stdio: 'inherit' },
+  );
 }
 
 export function preflightMacosSigning(env) {
@@ -57,7 +75,10 @@ export function preflightMacosSigning(env) {
     const probe = join(directory, 'probe');
     copyFileSync('/usr/bin/true', probe);
     execFileSync('codesign', [...macosSigningArgs(identity, 'com.whzxc.agent-remote-control.signing-probe'), probe], {
-      env, timeout: 3000, killSignal: 'SIGKILL', stdio: ['ignore', 'ignore', 'pipe'],
+      env,
+      timeout: 3000,
+      killSignal: 'SIGKILL',
+      stdio: ['ignore', 'ignore', 'pipe'],
     });
     return identity;
   } finally {

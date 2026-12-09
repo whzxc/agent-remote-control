@@ -1,21 +1,21 @@
-import type { ToolPolicy } from "../toolPolicy";
-import type { CoreSnapshot } from "../types";
+import type { ToolPolicy } from '../toolPolicy';
+import type { CoreSnapshot } from '../types';
 export interface Config {
-  proxyMode: "system" | "direct" | "custom";
+  proxyMode: 'system' | 'direct' | 'custom';
   proxyUrl: string;
-  connectionMode: "tunnel" | "https";
-  httpsProvider: "cloudflare" | "ngrok" | "pinggy" | "localxpose" | "custom";
+  connectionMode: 'tunnel' | 'https';
+  httpsProvider: 'cloudflare' | 'ngrok' | 'pinggy' | 'localxpose' | 'custom';
   hasNgrokAuthtoken: boolean;
-  ngrokMode: "quick" | "named";
+  ngrokMode: 'quick' | 'named';
   ngrokEndpoint: string;
-  pinggyMode: "quick" | "named";
+  pinggyMode: 'quick' | 'named';
   hasPinggyToken: boolean;
-  localxposeMode: "quick" | "named";
+  localxposeMode: 'quick' | 'named';
   hasLocalxposeAccessToken: boolean;
-  localxposeRegion: "us" | "eu" | "ap";
-  cloudflareMode: "quick" | "named";
+  localxposeRegion: 'us' | 'eu' | 'ap';
+  cloudflareMode: 'quick' | 'named';
   hasCloudflareToken: boolean;
-  cloudflareAuth: "token" | "login";
+  cloudflareAuth: 'token' | 'login';
   cloudflareTunnelId: string;
   httpsUrl: string;
   httpsHost: string;
@@ -27,9 +27,49 @@ export interface Config {
   autoStart: boolean;
   hasApiKey: boolean;
 }
-export type ControlSource = { authorizationFacts?: { email?: string; orgName?: string; accountId?: string }; retiredIngressIds?: string[]; switchSourceId?: string; connectionRemoved?: boolean; connectionName?: string; pendingSwitch?: { ingressId: string; expiresAt: number; requestId?: string }; id: string; ingressId: string; credential: { type: "oauth-grant" | "ingress" | "local" | "peer"; deviceId?: string; grantId?: string; clientId?: string }; product: string; platform: string; label: string; createdAt: string; connectedAt: number | null; lastSeenAt: number | null; state: "connected" | "disconnected" | "revoked" };
-export type OAuthRequest = { switchSourceId?: string; sourceId?: string; product?: string; sourceCandidates?: ControlSource[]; id: string; status: string; clientName: string; redirectUri: string; resource: string; pairingCode?: string; expiresAt?: number };
-export type OAuthGrant = { id: string; clientName: string; clientId: string; connectedAt: number | null; registeredAt: number | null };
+export type ControlSource = {
+  authorizationFacts?: { email?: string; orgName?: string; accountId?: string };
+  retiredIngressIds?: string[];
+  switchSourceId?: string;
+  connectionRemoved?: boolean;
+  connectionName?: string;
+  pendingSwitch?: { ingressId: string; expiresAt: number; requestId?: string };
+  id: string;
+  ingressId: string;
+  credential: {
+    type: 'oauth-grant' | 'ingress' | 'local' | 'peer';
+    deviceId?: string;
+    grantId?: string;
+    clientId?: string;
+  };
+  product: string;
+  platform: string;
+  label: string;
+  createdAt: string;
+  connectedAt: number | null;
+  lastSeenAt: number | null;
+  state: 'connected' | 'disconnected' | 'revoked';
+};
+export type OAuthRequest = {
+  switchSourceId?: string;
+  sourceId?: string;
+  product?: string;
+  sourceCandidates?: ControlSource[];
+  id: string;
+  status: string;
+  clientName: string;
+  redirectUri: string;
+  resource: string;
+  pairingCode?: string;
+  expiresAt?: number;
+};
+export type OAuthGrant = {
+  id: string;
+  clientName: string;
+  clientId: string;
+  connectedAt: number | null;
+  registeredAt: number | null;
+};
 export interface Ingress {
   sources?: ControlSource[];
   oauth?: { pending: OAuthRequest[]; grants: OAuthGrant[] };
@@ -50,7 +90,7 @@ export interface Ingress {
 }
 export type RemoteFault = { id: string; name: string };
 export type HubHealth = {
-  core: "ready" | "stopped" | "unavailable";
+  core: 'ready' | 'stopped' | 'unavailable';
   remoteFaults: RemoteFault[];
   remoteUnavailable: boolean;
 };
@@ -62,7 +102,7 @@ export interface Status {
   taskApprovalEnabled: boolean;
   requestRoutingDelaySeconds?: number;
   autoOpenCodex: boolean;
-  desktopRecovery?: "prompt" | "restart" | "independent";
+  desktopRecovery?: 'prompt' | 'restart' | 'independent';
   notificationsEnabled: boolean;
   core: CoreSnapshot;
   connection?: { running: boolean; updateAvailable: boolean; mcpUrl: string };

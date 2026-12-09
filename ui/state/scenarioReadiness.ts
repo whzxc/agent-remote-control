@@ -1,4 +1,6 @@
-let current: { name: string; initialized: boolean; taskId?: string; error?: string; missingRoutes: string[] } | undefined;
+let current:
+  | { name: string; initialized: boolean; taskId?: string; error?: string; missingRoutes: string[] }
+  | undefined;
 export function beginScenario(name: string, taskId?: string) {
   current = { name, taskId, initialized: false, missingRoutes: [] };
   if (typeof document !== 'undefined') {
@@ -20,8 +22,14 @@ export function missingScenarioRoute(path: string, method: string) {
 }
 export function scenarioReadiness(detail: Record<string, unknown> | null) {
   if (!current) return null;
-  const detailReady = !current.taskId || detail?.id === current.taskId && !!detail.timeline;
+  const detailReady = !current.taskId || (detail?.id === current.taskId && !!detail.timeline);
   const ready = current.initialized && !current.error && detailReady;
-  return { name: current.name, ready, state: current.error ? 'failed' : ready ? 'ready' : 'opening', expectedTaskId: current.taskId,
-    error: current.error ?? null, missingRoutes: [...current.missingRoutes] };
+  return {
+    name: current.name,
+    ready,
+    state: current.error ? 'failed' : ready ? 'ready' : 'opening',
+    expectedTaskId: current.taskId,
+    error: current.error ?? null,
+    missingRoutes: [...current.missingRoutes],
+  };
 }

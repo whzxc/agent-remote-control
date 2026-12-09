@@ -1,8 +1,8 @@
-import type { ReactElement, ReactNode } from "react";
-import { Alert } from "../kit/alert";
-import { Field } from "../kit/field";
-import { SegmentedControl, type SegmentedOption } from "../kit/segmented-control";
-import { cn } from "../kit/utils";
+import type { ReactElement, ReactNode } from 'react';
+import { Alert } from '../kit/alert';
+import { Field } from '../kit/field';
+import { SegmentedControl, type SegmentedOption } from '../kit/segmented-control';
+import { cn } from '../kit/utils';
 
 export interface IngressChoiceFieldConfig {
   label: string;
@@ -51,13 +51,13 @@ export function IngressFormView({
   className,
 }: IngressFormViewProps): ReactElement {
   return (
-    <div className={cn("grid min-w-0 gap-5", className)}>
+    <div className={cn('grid min-w-0 gap-5', className)}>
       {!setupLayout && topNameField}
       {connectionMode && (
         <Field label={connectionMode.label}>
           <SegmentedControl
             equal={connectionMode.equal ?? setupLayout}
-            className={setupLayout ? "w-full" : undefined}
+            className={setupLayout ? 'w-full' : undefined}
             aria-label={connectionMode.ariaLabel ?? connectionMode.label}
             value={connectionMode.value}
             onValueChange={connectionMode.onChange}
@@ -78,7 +78,7 @@ export function IngressFormView({
             <Field label={httpsProvider.label}>
               <SegmentedControl
                 equal={httpsProvider.equal ?? setupLayout}
-                className={setupLayout ? "w-full" : undefined}
+                className={setupLayout ? 'w-full' : undefined}
                 aria-label={httpsProvider.ariaLabel ?? httpsProvider.label}
                 value={httpsProvider.value}
                 onValueChange={httpsProvider.onChange}
@@ -91,7 +91,7 @@ export function IngressFormView({
             <Field label={domainMode.label}>
               <SegmentedControl
                 equal={domainMode.equal ?? setupLayout}
-                className={setupLayout ? "w-full" : undefined}
+                className={setupLayout ? 'w-full' : undefined}
                 aria-label={domainMode.ariaLabel ?? domainMode.label}
                 value={domainMode.value}
                 onValueChange={domainMode.onChange}
@@ -100,17 +100,12 @@ export function IngressFormView({
               />
             </Field>
           )}
-          {cloudflareManagedNotice && (
-            <Alert tone="info">{cloudflareManagedNotice}</Alert>
-          )}
+          {cloudflareManagedNotice && <Alert tone="info">{cloudflareManagedNotice}</Alert>}
           {(domainField || (setupLayout && setupNameField)) && (
             <div
               className={cn(
-                "grid min-w-0 gap-4",
-                setupLayout &&
-                  domainField &&
-                  setupNameField &&
-                  "grid-cols-2 max-[540px]:grid-cols-1",
+                'grid min-w-0 gap-4',
+                setupLayout && domainField && setupNameField && 'grid-cols-2 max-[540px]:grid-cols-1',
               )}
             >
               {domainField}
@@ -122,7 +117,7 @@ export function IngressFormView({
             <Field label={authentication.label}>
               <SegmentedControl
                 equal={authentication.equal ?? setupLayout}
-                className={setupLayout ? "w-full" : undefined}
+                className={setupLayout ? 'w-full' : undefined}
                 aria-label={authentication.ariaLabel ?? authentication.label}
                 value={authentication.value}
                 onValueChange={authentication.onChange}

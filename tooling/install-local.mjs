@@ -5,7 +5,13 @@ import { existsSync, readFileSync, mkdtempSync, renameSync, rmSync, mkdirSync, r
 import { createInterface } from 'node:readline';
 import { backupRoot, pruneInstallBackups } from './install-backups.mjs';
 import path from 'node:path';
-import { developmentConfig, developmentEnvironment, desktopIdentifier, desktopName, desktopExecutable } from './dev-identity.mjs';
+import {
+  developmentConfig,
+  developmentEnvironment,
+  desktopIdentifier,
+  desktopName,
+  desktopExecutable,
+} from './dev-identity.mjs';
 
 function hashBinary(file) {
   return createHash('sha256').update(readFileSync(file)).digest('hex');
@@ -17,14 +23,23 @@ export async function installLocal(candidateArg, testDestination) {
   const destination = testInstall ? path.resolve(testDestination) : path.join('/Applications', desktopName + '.app');
   const targetHome = realpathSync(path.dirname(destination));
   const target = path.join(targetHome, path.basename(destination));
-  if (!target.endsWith('.app') || !candidate.endsWith('.app') || realpathSync(candidate) === target) throw new Error('Choose a separate candidate .app bundle.');
+  if (!target.endsWith('.app') || !candidate.endsWith('.app') || realpathSync(candidate) === target)
+    throw new Error('Choose a separate candidate .app bundle.');
   const env = testInstall ? developmentEnvironment(targetHome) : process.env;
   const run = (file, args) => execFileSync(file, args, { encoding: 'utf8', timeout: 30_000, env });
-  const identifier = run('/usr/libexec/PlistBuddy', ['-c', 'Print :CFBundleIdentifier', path.join(candidate, 'Contents/Info.plist')]).trim();
+  const identifier = run('/usr/libexec/PlistBuddy', [
+    '-c',
+    'Print :CFBundleIdentifier',
+    path.join(candidate, 'Contents/Info.plist'),
+  ]).trim();
   if (testInstall ? identifier !== developmentConfig(env).identifier : identifier !== desktopIdentifier) {
     throw new Error('Use a package matching the selected installation identity.');
   }
-  run(process.execPath, [path.join(import.meta.dirname, 'check-package.mjs'), candidate, ...(testInstall ? ['--adhoc'] : [])]);
+  run(process.execPath, [
+    path.join(import.meta.dirname, 'check-package.mjs'),
+    candidate,
+    ...(testInstall ? ['--adhoc'] : []),
+  ]);
   const backups = testInstall ? path.join(targetHome, 'install-backups') : backupRoot;
   const cli = path.join(target, 'Contents/Resources/bin/arc');
   const read = (...args) => JSON.parse(run(cli, ['cli', ...args])).result;
@@ -41,11 +56,14 @@ export async function installLocal(candidateArg, testDestination) {
     const { build: sourceRevision } = JSON.parse(readFileSync(path.join(resources, 'build-metadata.json'), 'utf8'));
     const coreBuild = hashBinary(path.join(resources, 'arc'));
     const desktopBuild = hashBinary(path.join(staged, 'Contents/MacOS', desktopExecutable));
-    const preparation = spawn(path.join(resources, 'arc'), ['front-door-prepare', '--hold'], { env, stdio: ['pipe', 'pipe', 'inherit'] });
-    const preparedExit = new Promise(resolve => preparation.once('close', resolve));
+    const preparation = spawn(path.join(resources, 'arc'), ['front-door-prepare', '--hold'], {
+      env,
+      stdio: ['pipe', 'pipe', 'inherit'],
+    });
+    const preparedExit = new Promise((resolve) => preparation.once('close', resolve));
     const lines = createInterface({ input: preparation.stdout })[Symbol.asyncIterator]();
     preparation.stdin.on('error', () => {});
-    const waitFor = async expected => {
+    const waitFor = async (expected) => {
       const timer = setTimeout(() => preparation.kill(), 35_000);
       try {
         if ((await lines.next()).value !== expected) {
@@ -64,8 +82,13 @@ export async function installLocal(candidateArg, testDestination) {
     await waitFor('locked');
     const installed = existsSync(target);
     if (testInstall && installed) {
-      const existing = run('/usr/libexec/PlistBuddy', ['-c', 'Print :CFBundleIdentifier', path.join(target, 'Contents/Info.plist')]).trim();
-      if (existing !== identifier || realpathSync(target) !== target) throw new Error('The test destination already contains a different application.');
+      const existing = run('/usr/libexec/PlistBuddy', [
+        '-c',
+        'Print :CFBundleIdentifier',
+        path.join(target, 'Contents/Info.plist'),
+      ]).trim();
+      if (existing !== identifier || realpathSync(target) !== target)
+        throw new Error('The test destination already contains a different application.');
     }
     mkdirSync(backups, { recursive: true });
     directory = mkdtempSync(path.join(backups, '.pending-'));
@@ -77,18 +100,31 @@ export async function installLocal(candidateArg, testDestination) {
     if (!testInstall) {
       const oldDesktop = read('app', 'status');
       const oldCore = read('call', 'health');
-      if (!oldDesktop.executable.startsWith(target + '/Contents/')) throw new Error('The running Desktop must be the installed target.');
+      if (!oldDesktop.executable.startsWith(target + '/Contents/'))
+        throw new Error('The running Desktop must be the installed target.');
       quitRequested = true;
       read('app', 'quit');
       const pids = [oldDesktop.pid, oldCore.pid];
       for (const pid of pids) {
-        try { process.kill(pid, 'SIGTERM'); } catch (error) { if (error.code !== 'ESRCH') throw error; }
+        try {
+          process.kill(pid, 'SIGTERM');
+        } catch (error) {
+          if (error.code !== 'ESRCH') throw error;
+        }
       }
-      const alive = pid => { try { process.kill(pid, 0); return true; } catch (error) { if (error.code === 'ESRCH') return false; throw error; } };
+      const alive = (pid) => {
+        try {
+          process.kill(pid, 0);
+          return true;
+        } catch (error) {
+          if (error.code === 'ESRCH') return false;
+          throw error;
+        }
+      };
       const deadline = Date.now() + 10_000;
       while (pids.some(alive)) {
         if (Date.now() > deadline) throw new Error('Installed processes did not exit.');
-        await new Promise(resolve => setTimeout(resolve, 100));
+        await new Promise((resolve) => setTimeout(resolve, 100));
       }
     }
     preparation.stdin.write('1');
@@ -116,9 +152,12 @@ export async function installLocal(candidateArg, testDestination) {
           core = read('call', 'health');
           desktop = read('app', 'status');
           if (core?.state === 'ready' && core.build === coreBuild && desktop?.build === desktopBuild) break;
-        } catch {  }
-        if (Date.now() > healthDeadline) throw new Error('Desktop and Core did not report the installed build; retain the pending backup for recovery.');
-        await new Promise(resolve => setTimeout(resolve, 200));
+        } catch {}
+        if (Date.now() > healthDeadline)
+          throw new Error(
+            'Desktop and Core did not report the installed build; retain the pending backup for recovery.',
+          );
+        await new Promise((resolve) => setTimeout(resolve, 200));
       }
     }
     console.log(`Installed: ${target}`);

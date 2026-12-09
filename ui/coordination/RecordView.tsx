@@ -7,13 +7,7 @@ type BlockProps = HTMLAttributes<HTMLElement> & {
   variant?: 'record' | 'issue';
 };
 
-export function RecordCardView({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+export function RecordCardView({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <Card
       className={cn(
@@ -26,11 +20,7 @@ export function RecordCardView({
   );
 }
 
-export function RecordRowView({
-  children,
-  className,
-  ...props
-}: ButtonHTMLAttributes<HTMLButtonElement>) {
+export function RecordRowView({ children, className, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <Card
       render={<button type="button" {...props} />}
@@ -84,9 +74,7 @@ export function RecordHeadingView({
     >
       {children}
       {count !== undefined && count > 0 && (
-        <span className="record-count font-normal tabular-nums text-text-tertiary">
-          {count}
-        </span>
+        <span className="record-count font-normal tabular-nums text-text-tertiary">{count}</span>
       )}
       {note && (
         <span role="status" className="record-note ml-1 font-normal text-text-secondary">
@@ -97,25 +85,11 @@ export function RecordHeadingView({
   );
 }
 
-export function RecordListRowView({
-  as: Element = 'div',
-  className,
-  ...props
-}: BlockProps) {
-  return (
-    <Element
-      {...props}
-      className={cn('ax-row-body flex min-w-0 flex-1 flex-col gap-1', className)}
-    />
-  );
+export function RecordListRowView({ as: Element = 'div', className, ...props }: BlockProps) {
+  return <Element {...props} className={cn('ax-row-body flex min-w-0 flex-1 flex-col gap-1', className)} />;
 }
 
-export function RecordFooterView({
-  as: Element = 'footer',
-  variant = 'record',
-  className,
-  ...props
-}: BlockProps) {
+export function RecordFooterView({ as: Element = 'footer', variant = 'record', className, ...props }: BlockProps) {
   return (
     <Element
       {...props}
@@ -129,29 +103,15 @@ export function RecordFooterView({
   );
 }
 
-export function RecordDisclosureView({
-  className,
-  ...props
-}: HTMLAttributes<HTMLDetailsElement>) {
-  return (
-    <details
-      {...props}
-      className={cn('center-technical text-meta', className)}
-    />
-  );
+export function RecordDisclosureView({ className, ...props }: HTMLAttributes<HTMLDetailsElement>) {
+  return <details {...props} className={cn('center-technical text-meta', className)} />;
 }
 
-export function RecordEventView({
-  className,
-  ...props
-}: HTMLAttributes<HTMLLIElement>) {
+export function RecordEventView({ className, ...props }: HTMLAttributes<HTMLLIElement>) {
   return (
     <li
       {...props}
-      className={cn(
-        'center-event relative grid gap-1 py-2.5 pl-[22px] text-small leading-5',
-        className,
-      )}
+      className={cn('center-event relative grid gap-1 py-2.5 pl-[22px] text-small leading-5', className)}
     />
   );
 }

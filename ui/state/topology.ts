@@ -1,32 +1,43 @@
-import { createStore, preference } from "./store";
-import { DEFAULTS, type ParameterKey } from "../topology/solve";
-import { clampParameter, emptyParameters, importParameters, loadParameters, parameterDiff } from "../topology/parameters";
+import { createStore, preference } from './store';
+import { DEFAULTS, type ParameterKey } from '../topology/solve';
+import {
+  clampParameter,
+  emptyParameters,
+  importParameters,
+  loadParameters,
+  parameterDiff,
+} from '../topology/parameters';
 
-export const topologyTuningEnabled = preference("arc.topology-tuning", false, raw => JSON.parse(raw) === true);
-export const topologyParameters = preference("arc.topology-parameters", emptyParameters(), raw => {
+export const topologyTuningEnabled = preference('arc.topology-tuning', false, (raw) => JSON.parse(raw) === true);
+export const topologyParameters = preference('arc.topology-parameters', emptyParameters(), (raw) => {
   const input = JSON.parse(raw);
-  const overrides = input?.schemaVersion === 1 && input.overrides && typeof input.overrides === "object" && !Array.isArray(input.overrides)
-    ? input.overrides : null;
+  const overrides =
+    input?.schemaVersion === 1 &&
+    input.overrides &&
+    typeof input.overrides === 'object' &&
+    !Array.isArray(input.overrides)
+      ? input.overrides
+      : null;
   const removed = ['pitch', 'taskGap', 'bubbleWeight', 'activeScale', 'idleScale', 'minIdleScale'];
-  const migrated = overrides && removed.some(key => Object.hasOwn(overrides, key));
+  const migrated = overrides && removed.some((key) => Object.hasOwn(overrides, key));
   if (overrides) for (const key of removed) delete overrides[key];
   const result = importParameters(JSON.stringify(input));
   if (!result.ok) throw new Error(result.error);
-  if (migrated) queueMicrotask(() => {
-    if (topologyParameters.get() !== result.document) return;
-    try {
-      localStorage.removeItem("arc.topology-parameters");
-      topologyParameters.set({ ...result.document });
-    } catch {
-    }
-  });
+  if (migrated)
+    queueMicrotask(() => {
+      if (topologyParameters.get() !== result.document) return;
+      try {
+        localStorage.removeItem('arc.topology-parameters');
+        topologyParameters.set({ ...result.document });
+      } catch {}
+    });
   return result.document;
 });
 export const topologyValues = createStore(loadParameters(topologyParameters.get()));
 topologyParameters.subscribe(() => topologyValues.set(loadParameters(topologyParameters.get())));
 export function previewParameter(key: ParameterKey, value: number) {
   const clamped = clampParameter(key, value);
-  topologyValues.set(old => ({ ...old, [key]: clamped }));
+  topologyValues.set((old) => ({ ...old, [key]: clamped }));
   return !Number.isFinite(value) || clamped !== value;
 }
 export function saveTopologyParameters() {

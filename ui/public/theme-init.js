@@ -5,4 +5,4 @@ try {
   document.documentElement.dataset.themePreference = preference;
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
-} catch {  }
+} catch {}

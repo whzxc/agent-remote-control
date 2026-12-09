@@ -7,8 +7,11 @@ export function requireMainCheckout() {
   for (const start of [fileURLToPath(new URL('../', import.meta.url)), process.cwd()]) {
     for (let directory = path.resolve(start); ; directory = path.dirname(directory)) {
       let message;
-      try { message = readFileSync(path.join(directory, laneMarker), 'utf8'); }
-      catch (error) { if (error.code !== 'ENOENT') throw error; }
+      try {
+        message = readFileSync(path.join(directory, laneMarker), 'utf8');
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+      }
       if (message !== undefined) {
         console.error(message.trim());
         process.exit(1);

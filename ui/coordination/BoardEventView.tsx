@@ -64,9 +64,7 @@ export function BoardEventRowView({
         />
       )}
       <div className="flex min-w-0 items-baseline gap-2">
-        <strong className="min-w-0 flex-1 wrap-anywhere text-small font-semibold text-foreground">
-          {summary}
-        </strong>
+        <strong className="min-w-0 flex-1 wrap-anywhere text-small font-semibold text-foreground">{summary}</strong>
         <span className="shrink-0 text-meta tabular-nums text-text-tertiary">{timeNode}</span>
         <IconButton
           icon={Braces}
@@ -83,9 +81,7 @@ export function BoardEventRowView({
         />
       </div>
       <div className="flex flex-wrap items-center gap-1.5 text-meta text-text-secondary">
-        {statusLabel && statusTone && (
-          <BoardStatusPill tone={statusTone}>{statusLabel}</BoardStatusPill>
-        )}
+        {statusLabel && statusTone && <BoardStatusPill tone={statusTone}>{statusLabel}</BoardStatusPill>}
         <span>{originLabel}</span>
         {resources.map((resource) => (
           <Badge key={resource} size="sm" tone="neutral">
@@ -93,9 +89,7 @@ export function BoardEventRowView({
           </Badge>
         ))}
       </div>
-      {links && (
-        <div className="flex flex-wrap gap-1.5 [&>.task-card]:basis-full">{links}</div>
-      )}
+      {links && <div className="flex flex-wrap gap-1.5 [&>.task-card]:basis-full">{links}</div>}
       {rawOpen && (
         <pre
           id={`raw-${eventId}`}
@@ -136,15 +130,11 @@ export function BoardTimelineGroupView({
       <details className="center-group">
         <summary className="cursor-pointer list-none wrap-anywhere [&::-webkit-details-marker]:hidden">
           <span className="flex min-w-0 items-baseline gap-2">
-            <strong className="min-w-0 flex-1 wrap-anywhere text-small font-semibold text-foreground">
-              {summary}
-            </strong>
+            <strong className="min-w-0 flex-1 wrap-anywhere text-small font-semibold text-foreground">{summary}</strong>
             <Badge size="sm" tone="neutral">
               {count}
             </Badge>
-            <span className="shrink-0 text-meta tabular-nums text-text-tertiary">
-              {timeNode}
-            </span>
+            <span className="shrink-0 text-meta tabular-nums text-text-tertiary">{timeNode}</span>
           </span>
         </summary>
         <ol className="mt-1 grid list-none p-0">{children}</ol>

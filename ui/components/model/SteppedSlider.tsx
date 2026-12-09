@@ -1,10 +1,23 @@
-import type { CSSProperties } from "react";
-import { SliderPrimitive } from "../kit/slider";
-import "./SteppedSlider.css";
+import type { CSSProperties } from 'react';
+import { SliderPrimitive } from '../kit/slider';
+import './SteppedSlider.css';
 
-export default function SteppedSlider({ steps, value, label, valueText, disabled, onChange, onCommit }: {
-  steps: string[]; value: number; label: string; valueText: string; disabled?: boolean;
-  onChange: (value: number) => void; onCommit: (value: number) => void;
+export default function SteppedSlider({
+  steps,
+  value,
+  label,
+  valueText,
+  disabled,
+  onChange,
+  onCommit,
+}: {
+  steps: string[];
+  value: number;
+  label: string;
+  valueText: string;
+  disabled?: boolean;
+  onChange: (value: number) => void;
+  onCommit: (value: number) => void;
 }) {
   return (
     <SliderPrimitive.Root
@@ -14,8 +27,8 @@ export default function SteppedSlider({ steps, value, label, valueText, disabled
       value={value}
       disabled={disabled}
       thumbAlignment="edge"
-      onValueChange={next => onChange(next)}
-      onValueCommitted={next => onCommit(next)}
+      onValueChange={(next) => onChange(next)}
+      onValueCommitted={(next) => onCommit(next)}
     >
       <SliderPrimitive.Control className="stepped-slider">
         <SliderPrimitive.Track className="stepped-slider-track">
@@ -23,12 +36,12 @@ export default function SteppedSlider({ steps, value, label, valueText, disabled
             <span
               key={step}
               className="stepped-slider-mark"
-              style={{ "--mark": steps.length > 1 ? index / (steps.length - 1) : 0 } as CSSProperties}
+              style={{ '--mark': steps.length > 1 ? index / (steps.length - 1) : 0 } as CSSProperties}
             />
           ))}
           <SliderPrimitive.Thumb
             className="stepped-slider-thumb"
-            style={{ visibility: "visible" }}
+            style={{ visibility: 'visible' }}
             getAriaLabel={() => label}
             aria-valuetext={valueText}
           />

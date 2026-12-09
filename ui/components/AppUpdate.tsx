@@ -1,16 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUp, Ellipsis, LoaderCircle } from "lucide-react";
-import ReactMarkdown from "react-markdown";
-import { locale, t } from "../i18n";
-import { isDesktop, openUrl } from "../platform";
-import { connector } from "../state/connector";
-import { navigation } from "../state/navigation";
-import {
-  groupedReleaseNotes,
-  releaseList,
-  updateRange,
-  type PublishedRelease,
-} from "../state/releaseNotes";
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ArrowUp, Ellipsis, LoaderCircle } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import { locale, t } from '../i18n';
+import { isDesktop, openUrl } from '../platform';
+import { connector } from '../state/connector';
+import { navigation } from '../state/navigation';
+import { groupedReleaseNotes, releaseList, updateRange, type PublishedRelease } from '../state/releaseNotes';
 import {
   available,
   checkUpdate,
@@ -23,27 +18,24 @@ import {
   updateActive,
   updates,
   updateVisible,
-} from "../state/updates";
-import { Notice } from "./kit/alert";
-import { IconButton } from "./kit/button";
-import { PopoverPrimitive } from "./kit/popover";
-import { consumeOutsidePointerGesture } from "./kit/outside-pointer";
-import { Icon, Menu } from "./ui";
-import Dialog, { useDialogFeedback } from "./ui/Dialog";
-import { UpdateAboutView } from "./updates/UpdateAboutView";
-import { UpdateHistoryView } from "./updates/UpdateHistoryView";
-import {
-  UpdatePanelView,
-  type ReleaseNoteGroup,
-} from "./updates/UpdatePanelView";
-import "./AppUpdate.css";
+} from '../state/updates';
+import { Notice } from './kit/alert';
+import { IconButton } from './kit/button';
+import { PopoverPrimitive } from './kit/popover';
+import { consumeOutsidePointerGesture } from './kit/outside-pointer';
+import { Icon, Menu } from './ui';
+import Dialog, { useDialogFeedback } from './ui/Dialog';
+import { UpdateAboutView } from './updates/UpdateAboutView';
+import { UpdateHistoryView } from './updates/UpdateHistoryView';
+import { UpdatePanelView, type ReleaseNoteGroup } from './updates/UpdatePanelView';
+import './AppUpdate.css';
 
-const repository = "https://github.com/whzxc/agent-remote-control";
+const repository = 'https://github.com/whzxc/agent-remote-control';
 
 function useUpdateAction() {
   const feedback = useDialogFeedback();
   const mounted = useRef(true);
-  const [actionError, setActionError] = useState("");
+  const [actionError, setActionError] = useState('');
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -51,7 +43,7 @@ function useUpdateAction() {
     };
   }, []);
   const action = (promise: Promise<unknown>) => {
-    setActionError("");
+    setActionError('');
     void promise.catch((error) => {
       if (mounted.current) setActionError(String(error));
       else feedback(String(error), true);
@@ -62,10 +54,7 @@ function useUpdateAction() {
 
 const mb = (bytes: number) => (bytes / 1048576).toFixed(1);
 
-function toNoteGroups(
-  releases: PublishedRelease[],
-  language: "en" | "zh-CN",
-): ReleaseNoteGroup[] {
+function toNoteGroups(releases: PublishedRelease[], language: 'en' | 'zh-CN'): ReleaseNoteGroup[] {
   return groupedReleaseNotes(releases, language).map((group) => {
     const bullets = group.entries.flatMap(({ markdown, version }) =>
       markdown
@@ -89,13 +78,7 @@ function toNoteGroups(
   });
 }
 
-function ReleaseMarkdown({
-  text,
-  inline = false,
-}: {
-  text: string;
-  inline?: boolean;
-}) {
+function ReleaseMarkdown({ text, inline = false }: { text: string; inline?: boolean }) {
   const { action, actionError } = useUpdateAction();
   return (
     <>
@@ -106,11 +89,11 @@ function ReleaseMarkdown({
       )}
       <ReactMarkdown
         skipHtml
-        disallowedElements={["img"]}
+        disallowedElements={['img']}
         components={{
           ...(inline ? { p: ({ children }) => <>{children}</> } : {}),
           a: ({ href, children }) =>
-            href?.startsWith("https://") ? (
+            href?.startsWith('https://') ? (
               <a
                 href={href}
                 className="text-accent-text underline"
@@ -154,14 +137,10 @@ function PanelContents() {
   }, [state.panelOpen, state.version]);
 
   const currentVersion = state.currentVersion ?? status?.version;
-  const notes = state.notesZh
-    ? `${state.notes ?? ""}\n\n<!-- lang:zh-CN -->\n\n${state.notesZh}`
-    : (state.notes ?? "");
-  const releases = state.version
-    ? updateRange(history, currentVersion, { version: state.version, notes })
-    : [];
+  const notes = state.notesZh ? `${state.notes ?? ''}\n\n<!-- lang:zh-CN -->\n\n${state.notesZh}` : (state.notes ?? '');
+  const releases = state.version ? updateRange(history, currentVersion, { version: state.version, notes }) : [];
   const noteGroups = toNoteGroups(releases, language);
-  const downloading = state.phase === "downloading";
+  const downloading = state.phase === 'downloading';
 
   return (
     <UpdatePanelView
@@ -177,25 +156,15 @@ function PanelContents() {
             : `${mb(state.downloaded)} MB`
           : undefined
       }
-      progressPercent={
-        downloading && state.total
-          ? (state.downloaded / state.total) * 100
-          : undefined
-      }
+      progressPercent={downloading && state.total ? (state.downloaded / state.total) * 100 : undefined}
       error={state.error}
       actionError={actionError}
       message={state.message}
       noteGroups={noteGroups}
       showNoteVersions={releases.length > 1}
-      renderMarkdown={(text, inline) => (
-        <ReleaseMarkdown text={text} inline={inline} />
-      )}
+      renderMarkdown={(text, inline) => <ReleaseMarkdown text={text} inline={inline} />}
       onDismiss={dismissUpdate}
-      onPrimaryAction={() =>
-        action(
-          state.ready ? installUpdate(state.version) : downloadUpdate(),
-        )
-      }
+      onPrimaryAction={() => action(state.ready ? installUpdate(state.version) : downloadUpdate())}
       onRetryCheck={() => action(checkUpdate())}
     />
   );
@@ -205,7 +174,7 @@ export function UpdateDock() {
   const state = updates.use();
   if (!updateVisible() && !state.panelOpen) return null;
   const active = updateActive();
-  const installing = state.phase === "installing";
+  const installing = state.phase === 'installing';
 
   return (
     <>
@@ -214,7 +183,7 @@ export function UpdateDock() {
         modal={false}
         open={state.panelOpen}
         onOpenChange={(open, details) => {
-          if (details.reason === "escape-key") {
+          if (details.reason === 'escape-key') {
             details.event.stopPropagation();
             if (installing) {
               details.cancel();
@@ -225,11 +194,7 @@ export function UpdateDock() {
             details.cancel();
             return;
           }
-          if (
-            !open &&
-            (details.reason === "outside-press" ||
-              details.reason === "focus-out")
-          ) {
+          if (!open && (details.reason === 'outside-press' || details.reason === 'focus-out')) {
             consumeOutsidePointerGesture(details.event);
           }
           if (open) showUpdate();
@@ -242,15 +207,11 @@ export function UpdateDock() {
               type="button"
               className="update-dock-entry"
               data-hover-target="updates"
-              aria-label={t("viewUpdate")}
+              aria-label={t('viewUpdate')}
             />
           }
         >
-          <Icon
-            icon={active ? LoaderCircle : ArrowUp}
-            size={20}
-            className={active ? "update-ring" : undefined}
-          />
+          <Icon icon={active ? LoaderCircle : ArrowUp} size={20} className={active ? 'update-ring' : undefined} />
           {available() && <span className="update-available-dot" />}
         </PopoverPrimitive.Trigger>
         <PopoverPrimitive.Portal>
@@ -264,10 +225,9 @@ export function UpdateDock() {
             <PopoverPrimitive.Popup
               data-slot="popover-popup"
               className="update-panel rounded-dialog"
-              aria-label={t("appUpdates")}
+              aria-label={t('appUpdates')}
               style={{
-                maxHeight:
-                  "min(650px, calc(100dvh - 100px), var(--available-height, 650px))",
+                maxHeight: 'min(650px, calc(100dvh - 100px), var(--available-height, 650px))',
               }}
             >
               <PanelContents />
@@ -307,11 +267,7 @@ function UpdateHistory({ currentVersion, onClose }: { currentVersion?: string; o
   };
 
   return (
-    <Dialog
-      title={t("updates.history")}
-      className="update-history"
-      onClose={onClose}
-    >
+    <Dialog title={t('updates.history')} className="update-history" onClose={onClose}>
       <UpdateHistoryView
         releases={releases?.map((release) => ({
           version: release.version,
@@ -320,9 +276,7 @@ function UpdateHistory({ currentVersion, onClose }: { currentVersion?: string; o
         loading={!releases && !failed}
         failed={failed}
         actionError={actionError}
-        renderMarkdown={(text, inline) => (
-          <ReleaseMarkdown text={text} inline={inline} />
-        )}
+        renderMarkdown={(text, inline) => <ReleaseMarkdown text={text} inline={inline} />}
         onRetry={retry}
         onOpenAllReleases={() => action(openUrl(`${repository}/releases`))}
       />
@@ -336,17 +290,17 @@ export function AppUpdate({ children }: { children?: ReactNode }) {
   const state = updates.use();
   const [historyOpen, setHistoryOpen] = useState(false);
   const currentVersion = state.currentVersion ?? status?.version;
-  const checking = state.phase === "checking";
+  const checking = state.phase === 'checking';
   const feedback = state.error || state.message;
   const label = checking
-    ? t("checkingLabel")
-    : state.phase === "downloading"
-      ? t("downloadingValueMb", { size: mb(state.downloaded) })
+    ? t('checkingLabel')
+    : state.phase === 'downloading'
+      ? t('downloadingValueMb', { size: mb(state.downloaded) })
       : feedback
         ? state.error
-          ? t("updateCheckRetry")
+          ? t('updateCheckRetry')
           : state.message!
-        : t("checkForUpdates");
+        : t('checkForUpdates');
 
   return (
     <>
@@ -360,13 +314,11 @@ export function AppUpdate({ children }: { children?: ReactNode }) {
         actionError={!state.error ? actionError : undefined}
         overflowMenuSlot={
           <Menu
-            label={t("appUpdates")}
-            trigger={
-              <IconButton compact icon={Ellipsis} label={t("appUpdates")} />
-            }
+            label={t('appUpdates')}
+            trigger={<IconButton compact icon={Ellipsis} label={t('appUpdates')} />}
             items={[
               {
-                label: t("skipThisVersion"),
+                label: t('skipThisVersion'),
                 action: skipUpdate,
                 disabled: updateActive(),
               },
@@ -376,18 +328,13 @@ export function AppUpdate({ children }: { children?: ReactNode }) {
         trailingNavSlot={children}
         onCheckUpdate={() => action(checkUpdate())}
         onViewUpdate={() => {
-          navigation.set((old) => ({ ...old, page: "overview" }));
+          navigation.set((old) => ({ ...old, page: 'overview' }));
           showUpdate();
         }}
         onOpenHistory={() => setHistoryOpen(true)}
         onOpenRepository={() => action(openUrl(repository))}
       />
-      {historyOpen && (
-        <UpdateHistory
-          currentVersion={currentVersion}
-          onClose={() => setHistoryOpen(false)}
-        />
-      )}
+      {historyOpen && <UpdateHistory currentVersion={currentVersion} onClose={() => setHistoryOpen(false)} />}
     </>
   );
 }

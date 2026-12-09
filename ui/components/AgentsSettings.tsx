@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
-import { RefreshCw } from "lucide-react";
-import { readOnlyBrowser } from "../browserMode";
-import { t } from "../i18n";
-import { openUrl } from "../platform";
-import { refreshAccountQuota, useAccounts } from "../state/accounts";
-import { agentActivity } from "../state/activity";
+import { useRef, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
+import { readOnlyBrowser } from '../browserMode';
+import { t } from '../i18n';
+import { openUrl } from '../platform';
+import { refreshAccountQuota, useAccounts } from '../state/accounts';
+import { agentActivity } from '../state/activity';
 import {
   agentLinks,
   agents,
@@ -15,60 +15,44 @@ import {
   refreshAgents,
   toggleAgent,
   type Agent,
-} from "../state/agents";
-import { useAppNow } from "../state/appEnvironment";
-import { resolveAgentQuota } from "../state/quota";
-import { subscriptions } from "../state/subscriptions";
-import { iconWindows } from "../subscriptions/AgentQuotaIcon";
-import {
-  quotaDisplay,
-  quotaLabel,
-  quotaPercent,
-} from "../subscriptions/displayPreferences";
-import { windowLabel } from "../subscriptions/labels";
-import {
-  errorLabels,
-  isSoftProviderError,
-  readingStatus,
-} from "../subscriptions/presentation";
-import QuotaBubble from "../subscriptions/QuotaBubble";
-import type { ProviderSnapshot } from "../subscriptions/types";
-import UsageOverview from "../subscriptions/UsageOverview";
-import AgentDispatchDefaults from "./AgentDispatchDefaults";
-import AgentDisplaySettings from "./AgentDisplaySettings";
-import { IconButton } from "./kit/button";
-import { AgentDetailView } from "./settings/AgentDetailView";
-import {
-  AgentInventoryCardView,
-  AgentSettingsGridView,
-  type AgentCardItem,
-} from "./settings/AgentSettingsGridView";
-import Panel from "./ui/Panel";
-import { SettingsDialog as Dialog } from "./ui/Settings";
+} from '../state/agents';
+import { useAppNow } from '../state/appEnvironment';
+import { resolveAgentQuota } from '../state/quota';
+import { subscriptions } from '../state/subscriptions';
+import { iconWindows } from '../subscriptions/AgentQuotaIcon';
+import { quotaDisplay, quotaLabel, quotaPercent } from '../subscriptions/displayPreferences';
+import { windowLabel } from '../subscriptions/labels';
+import { errorLabels, isSoftProviderError, readingStatus } from '../subscriptions/presentation';
+import QuotaBubble from '../subscriptions/QuotaBubble';
+import type { ProviderSnapshot } from '../subscriptions/types';
+import UsageOverview from '../subscriptions/UsageOverview';
+import AgentDispatchDefaults from './AgentDispatchDefaults';
+import AgentDisplaySettings from './AgentDisplaySettings';
+import { IconButton } from './kit/button';
+import { AgentDetailView } from './settings/AgentDetailView';
+import { AgentInventoryCardView, AgentSettingsGridView, type AgentCardItem } from './settings/AgentSettingsGridView';
+import Panel from './ui/Panel';
+import { SettingsDialog as Dialog } from './ui/Settings';
 
 const adapterErrorKeys: Record<string, string> = {
-  CLAUDE_ADAPTER_DOWNLOAD_FAILED: "agentAdapterDownloadFailed",
-  CLAUDE_ADAPTER_CHECKSUM_FAILED: "agentAdapterChecksumFailed",
-  CLAUDE_ADAPTER_EXTRACT_FAILED: "agentAdapterExtractFailed",
-  CLAUDE_ADAPTER_PROBE_FAILED: "agentAdapterProbeFailed",
+  CLAUDE_ADAPTER_DOWNLOAD_FAILED: 'agentAdapterDownloadFailed',
+  CLAUDE_ADAPTER_CHECKSUM_FAILED: 'agentAdapterChecksumFailed',
+  CLAUDE_ADAPTER_EXTRACT_FAILED: 'agentAdapterExtractFailed',
+  CLAUDE_ADAPTER_PROBE_FAILED: 'agentAdapterProbeFailed',
 };
 
 const discoveryMessage = (agent: Agent) => {
-  if (!agent.discoveryError) return "";
-  if (agent.discoveryError === "AGENT_NOT_INSTALLED") {
-    return t("agentNotInstalled");
+  if (!agent.discoveryError) return '';
+  if (agent.discoveryError === 'AGENT_NOT_INSTALLED') {
+    return t('agentNotInstalled');
   }
-  return t(
-    agent.agent === "antigravity"
-      ? "agentDiscoveryAntigravity"
-      : "agentDiscoveryFailed",
-  );
+  return t(agent.agent === 'antigravity' ? 'agentDiscoveryAntigravity' : 'agentDiscoveryFailed');
 };
 
 const readiness = (agent: Agent) => {
-  if (!agent.installed) return t("agentNotInstalled");
-  if (!agent.available) return t("agentUnavailable");
-  return t(agent.enabled ? "agentReady" : "agentDisabled");
+  if (!agent.installed) return t('agentNotInstalled');
+  if (!agent.available) return t('agentUnavailable');
+  return t(agent.enabled ? 'agentReady' : 'agentDisabled');
 };
 
 function toAgentCardItem(
@@ -84,34 +68,23 @@ function toAgentCardItem(
   const hardQuotaError = !!quotaError && !isSoftProviderError(quotaError.code);
   const quotaText = provider
     ? quotaError
-      ? t(errorLabels[quotaError.code] ?? "usageUnavailable")
+      ? t(errorLabels[quotaError.code] ?? 'usageUnavailable')
       : window
         ? `${windowLabel(window.label)} · ${quotaLabel()} ${quotaPercent(window)}`
-        : t("usageUnavailable")
+        : t('usageUnavailable')
     : undefined;
   const rank = provider && readingStatus(window, provider, now).rank;
-  const quotaTone =
-    rank === 4
-      ? "danger"
-      : rank === 3 || rank === 2
-        ? "warning"
-        : rank === 1
-          ? "success"
-          : "muted";
+  const quotaTone = rank === 4 ? 'danger' : rank === 3 || rank === 2 ? 'warning' : rank === 1 ? 'success' : 'muted';
   const adapter = agent.adapter;
   const adapterMessage =
-    adapter && adapter.state !== "ready"
+    adapter && adapter.state !== 'ready'
       ? `${t(
-          adapter.state === "preparing"
-            ? "agentAdapterPreparing"
-            : adapter.state === "failed"
-              ? "agentAdapterFailed"
-              : "agentAdapterMissing",
-        )}${
-          adapter.error
-            ? ` · ${t(adapterErrorKeys[adapter.error] || "agentAdapterSetupFailed")}`
-            : ""
-        }`
+          adapter.state === 'preparing'
+            ? 'agentAdapterPreparing'
+            : adapter.state === 'failed'
+              ? 'agentAdapterFailed'
+              : 'agentAdapterMissing',
+        )}${adapter.error ? ` · ${t(adapterErrorKeys[adapter.error] || 'agentAdapterSetupFailed')}` : ''}`
       : undefined;
 
   return {
@@ -120,30 +93,35 @@ function toAgentCardItem(
     link: agentLinks[agent.agent],
     iconMarkup: icons[agent.agent],
     version: agent.version || undefined,
-    metaText: [agentVersionText(agent), readiness(agent)]
-      .filter(Boolean)
-      .join(" · "),
+    metaText: [agentVersionText(agent), readiness(agent)].filter(Boolean).join(' · '),
     enabled: agent.enabled === true,
-    switchDisabled:
-      readOnlyBrowser ||
-      busy ||
-      adapter?.state === "preparing" ||
-      typeof agent.enabled !== "boolean",
+    switchDisabled: readOnlyBrowser || busy || adapter?.state === 'preparing' || typeof agent.enabled !== 'boolean',
     quotaText,
     quotaTooltip: quotaError?.message || quotaText,
     quotaTone,
     hardQuotaError,
-    statusText: activeCount
-      ? t("agentPanel.inProgress", { count: activeCount })
-      : readiness(agent),
+    statusText: activeCount ? t('agentPanel.inProgress', { count: activeCount }) : readiness(agent),
     adapterMessage,
-    adapterFailed: adapter?.state === "failed",
+    adapterFailed: adapter?.state === 'failed',
   };
 }
 
-function AgentCard({ agent, provider, activeCount, busy, now, onOpen, onError }: {
-  agent: Agent; provider?: ProviderSnapshot; activeCount: number; busy: boolean; now: number;
-  onOpen: () => void; onError: (error: string) => void;
+function AgentCard({
+  agent,
+  provider,
+  activeCount,
+  busy,
+  now,
+  onOpen,
+  onError,
+}: {
+  agent: Agent;
+  provider?: ProviderSnapshot;
+  activeCount: number;
+  busy: boolean;
+  now: number;
+  onOpen: () => void;
+  onError: (error: string) => void;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const open = () => {
@@ -171,8 +149,7 @@ export function AgentDetails({
   onClose: () => void;
 }) {
   const inventory = agents.use();
-  const agent =
-    inventory.items.find((item) => item.agent === selected.agent) || selected;
+  const agent = inventory.items.find((item) => item.agent === selected.agent) || selected;
   const { snapshot } = subscriptions.use();
   const [savingDefaults, setSavingDefaults] = useState(false);
   const { items: accounts } = useAccounts();
@@ -190,39 +167,26 @@ export function AgentDetails({
           agent.installed !== undefined
             ? agent.installed
               ? agentVersionText(agent)
-              : t("agentNotInstalled")
+              : t('agentNotInstalled')
             : undefined
         }
         officialLink={link}
         discoveryMessage={
-          agent.discoveryError && agent.discoveryError !== "AGENT_NOT_INSTALLED"
-            ? discoveryMessage(agent)
-            : undefined
+          agent.discoveryError && agent.discoveryError !== 'AGENT_NOT_INSTALLED' ? discoveryMessage(agent) : undefined
         }
         discoveryError={
-          agent.discoveryError && agent.discoveryError !== "AGENT_NOT_INSTALLED"
-            ? agent.discoveryError
-            : undefined
+          agent.discoveryError && agent.discoveryError !== 'AGENT_NOT_INSTALLED' ? agent.discoveryError : undefined
         }
         quotaSlot={
           provider && (
             <QuotaBubble
               provider={provider}
-              onRefresh={
-                quotaAccountId
-                  ? () => refreshAccountQuota(quotaAccountId)
-                  : undefined
-              }
+              onRefresh={quotaAccountId ? () => refreshAccountQuota(quotaAccountId) : undefined}
             />
           )
         }
         dispatchDefaultsSlot={
-          agent.installed && (
-            <AgentDispatchDefaults
-              agent={agent.agent}
-              onBusy={setSavingDefaults}
-            />
-          )
+          agent.installed && <AgentDispatchDefaults agent={agent.agent} onBusy={setSavingDefaults} />
         }
         onOpenOfficialLink={link ? () => void openUrl(link) : undefined}
       />
@@ -230,19 +194,13 @@ export function AgentDetails({
   );
 }
 
-export default function AgentsSettings({
-  onClose,
-  initialAgent,
-}: {
-  onClose: () => void;
-  initialAgent?: Agent;
-}) {
+export default function AgentsSettings({ onClose, initialAgent }: { onClose: () => void; initialAgent?: Agent }) {
   const state = agents.use();
   const items = orderedAgents();
   const [detail, setDetail] = useState<Agent | undefined>(initialAgent);
   const [display, setDisplay] = useState(false);
   const [overview, setOverview] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const { snapshot } = subscriptions.use();
   const { items: accounts } = useAccounts();
   const activity = agentActivity.use().snapshot;
@@ -257,14 +215,14 @@ export default function AgentsSettings({
     <>
       <Panel
         className="settings-dialog"
-        title={t("agents")}
+        title={t('agents')}
         busy={busy}
         onClose={onClose}
         actions={
           <IconButton
             compact
             icon={RefreshCw}
-            label={t("refreshAgents")}
+            label={t('refreshAgents')}
             busy={state.loading}
             disabled={!!state.saving}
             onClick={() => void refreshAgents(true)}
@@ -293,9 +251,7 @@ export default function AgentsSettings({
           actionError={error || undefined}
           onOpenOverview={() => setOverview(true)}
           onOpenDisplaySettings={() => setDisplay(true)}
-          onOpenLink={(href) =>
-            void openUrl(href).catch((failure) => setError(String(failure)))
-          }
+          onOpenLink={(href) => void openUrl(href).catch((failure) => setError(String(failure)))}
           renderInstalledCard={(card) => {
             const agent = installed.find((entry) => entry.agent === card.id)!;
             return (
@@ -313,13 +269,7 @@ export default function AgentsSettings({
           }}
         />
       </Panel>
-      {detail && (
-        <AgentDetails
-          showOfficialLink
-          agent={detail}
-          onClose={() => setDetail(undefined)}
-        />
-      )}
+      {detail && <AgentDetails showOfficialLink agent={detail} onClose={() => setDetail(undefined)} />}
       {overview && (
         <UsageOverview
           onClose={() => setOverview(false)}

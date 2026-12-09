@@ -4,10 +4,11 @@ import { fileURLToPath } from 'node:url';
 
 export async function retainBuildArtifacts(root, apply = false) {
   const report = { retained: [], removed: [] };
-  const list = directory => readdir(directory, { withFileTypes: true }).catch(error => {
-    if (error.code === 'ENOENT') return [];
-    throw error;
-  });
+  const list = (directory) =>
+    readdir(directory, { withFileTypes: true }).catch((error) => {
+      if (error.code === 'ENOENT') return [];
+      throw error;
+    });
   const desktop = path.join(root, 'dist/desktop');
   for (const platform of ['darwin-arm64', 'windows-amd64']) {
     const packages = [];
@@ -15,12 +16,19 @@ export async function retainBuildArtifacts(root, apply = false) {
       if (!entry.isDirectory() || !/^\d+\.\d+\.\d+$/.test(entry.name)) continue;
       const directory = path.join(desktop, entry.name, platform);
       const image = await list(directory);
-      if (!image.some(file => file.isFile() && /\.(dmg|exe)$/.test(file.name) &&
-        (file.name.endsWith('.dmg') || file.name.endsWith('-setup.exe')))) continue;
+      if (
+        !image.some(
+          (file) =>
+            file.isFile() &&
+            /\.(dmg|exe)$/.test(file.name) &&
+            (file.name.endsWith('.dmg') || file.name.endsWith('-setup.exe')),
+        )
+      )
+        continue;
       packages.push({ directory, modified: (await stat(directory)).mtimeMs });
     }
     packages.sort((a, b) => b.modified - a.modified);
-    report.retained.push(...packages.slice(0, 2).map(value => value.directory));
+    report.retained.push(...packages.slice(0, 2).map((value) => value.directory));
     for (const { directory } of packages.slice(2)) {
       if (apply) await rm(directory, { recursive: true });
       report.removed.push(directory);
@@ -32,8 +40,12 @@ export async function retainBuildArtifacts(root, apply = false) {
     if (!entry.isDirectory() || !entry.name.startsWith('v')) continue;
     const folder = path.join(directory, entry.name);
     let state;
-    try { state = JSON.parse(await readFile(path.join(folder, 'release-state.json'), 'utf8')); }
-    catch (error) { if (error.code === 'ENOENT') continue; throw error; }
+    try {
+      state = JSON.parse(await readFile(path.join(folder, 'release-state.json'), 'utf8'));
+    } catch (error) {
+      if (error.code === 'ENOENT') continue;
+      throw error;
+    }
     if (!state.complete) continue;
     for (const platform of state.platforms) {
       const group = groups.get(platform) || [];
@@ -55,7 +67,7 @@ export async function retainBuildArtifacts(root, apply = false) {
       if (path.basename(asset.name) !== asset.name) throw new Error(`Invalid artifact name: ${asset.name}`);
       if (!/\.(dmg|exe|tar\.gz)(\.sig)?$/.test(asset.name)) continue;
       const file = path.join(folder, asset.name);
-      if (!(await list(folder)).some(entry => entry.isFile() && entry.name === asset.name)) continue;
+      if (!(await list(folder)).some((entry) => entry.isFile() && entry.name === asset.name)) continue;
       if (apply) await rm(file);
       report.removed.push(file);
     }
@@ -66,5 +78,7 @@ export async function retainBuildArtifacts(root, apply = false) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { parseArgs } = await import('node:util');
   const { values } = parseArgs({ options: { apply: { type: 'boolean', default: false } } });
-  console.log(JSON.stringify(await retainBuildArtifacts(fileURLToPath(new URL('../', import.meta.url)), values.apply), null, 2));
+  console.log(
+    JSON.stringify(await retainBuildArtifacts(fileURLToPath(new URL('../', import.meta.url)), values.apply), null, 2),
+  );
 }

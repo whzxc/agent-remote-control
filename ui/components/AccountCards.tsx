@@ -13,10 +13,19 @@ import AgentQuota from './AgentQuota';
 import { accountQuotaProvider } from '../subscriptions/accountQuota';
 import { AccountCardView, EditAccountAliasFormView, RemoveAccountFormView } from './AccountCardView';
 
-export function AgentAccountCard({ account, profile, onSelect, onReauth }: {
-  account: Account; profile: AccountAgentProfile; onSelect: () => void; onReauth?: () => void;
+export function AgentAccountCard({
+  account,
+  profile,
+  onSelect,
+  onReauth,
+}: {
+  account: Account;
+  profile: AccountAgentProfile;
+  onSelect: () => void;
+  onReauth?: () => void;
 }) {
-  const [refreshing, setRefreshing] = useState(false), [error, setError] = useState('');
+  const [refreshing, setRefreshing] = useState(false),
+    [error, setError] = useState('');
   const [editing, setEditing] = useState<'alias' | 'remove'>();
   const id = useId();
   const provider = accountQuotaProvider(profile.agent, account.quota);
@@ -24,10 +33,15 @@ export function AgentAccountCard({ account, profile, onSelect, onReauth }: {
   const canRemove = account.agentProfiles.length === 1 && !account.sources.length;
 
   async function refresh() {
-    setRefreshing(true); setError('');
-    try { await refreshAccountQuota(account.id); }
-    catch (err) { setError(String(err)); }
-    finally { setRefreshing(false); }
+    setRefreshing(true);
+    setError('');
+    try {
+      await refreshAccountQuota(account.id);
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setRefreshing(false);
+    }
   }
 
   return (
@@ -49,7 +63,13 @@ export function AgentAccountCard({ account, profile, onSelect, onReauth }: {
         editLabel={t('accounts.editAliasAction')}
         refreshLabel={t('usageRefresh')}
         removeLabel={t('accounts.removeAction')}
-        statusLabel={t(signedIn ? 'accounts.quotaUnavailable' : profile.state === 'signed-out' ? 'accounts.agentSignedOut' : `accounts.profile.${profile.state}`)}
+        statusLabel={t(
+          signedIn
+            ? 'accounts.quotaUnavailable'
+            : profile.state === 'signed-out'
+              ? 'accounts.agentSignedOut'
+              : `accounts.profile.${profile.state}`,
+        )}
         reauthLabel={profile.state === 'signed-out' && onReauth ? t('accounts.reauth') : undefined}
         quotaSlot={signedIn && provider.windows.length > 0 ? <AgentQuota provider={provider} /> : undefined}
         onSelect={onSelect}
@@ -71,12 +91,24 @@ export function AgentAccountCard({ account, profile, onSelect, onReauth }: {
   );
 }
 
-function AccountEdit({ account, profile, action, returnFocus, onClose }: {
-  account: Account; profile: AccountAgentProfile; action: 'alias' | 'remove'; returnFocus: string; onClose: () => void;
+function AccountEdit({
+  account,
+  profile,
+  action,
+  returnFocus,
+  onClose,
+}: {
+  account: Account;
+  profile: AccountAgentProfile;
+  action: 'alias' | 'remove';
+  returnFocus: string;
+  onClose: () => void;
 }) {
   const id = useId();
-  const [alias, setAlias] = useState(account.alias), [invalid, setInvalid] = useState(false);
-  const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const [alias, setAlias] = useState(account.alias),
+    [invalid, setInvalid] = useState(false);
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState('');
   const removing = action === 'remove';
   const completion = useDialogCompletion(onClose);
   const draft = useSubmittedDirty(alias, !removing && alias !== account.alias);
@@ -88,13 +120,19 @@ function AccountEdit({ account, profile, action, returnFocus, onClose }: {
       document.getElementById(id)?.focus();
       return;
     }
-    draft.submit(); setBusy(true); setError('');
+    draft.submit();
+    setBusy(true);
+    setError('');
     try {
       if (removing) await accountsApi.remove({ id: account.id, agent: profile.agent, running: 'finish' });
       else await accountsApi.update({ id: account.id, alias: alias.trim() });
       await completion.finish();
       void refreshAccounts(true);
-    } catch (err) { setError(String(err)); } finally { setBusy(false); }
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -118,7 +156,7 @@ function AccountEdit({ account, profile, action, returnFocus, onClose }: {
           formId={`${id}-form`}
           consequence={t('accounts.removeAgentConsequence')}
           error={error || undefined}
-          onSubmit={event => void submit(event)}
+          onSubmit={(event) => void submit(event)}
         />
       ) : (
         <EditAccountAliasFormView
@@ -128,8 +166,11 @@ function AccountEdit({ account, profile, action, returnFocus, onClose }: {
           alias={alias}
           invalidError={invalid ? t('accounts.aliasRequired') : undefined}
           error={error || undefined}
-          onAliasChange={value => { setAlias(value); setInvalid(false); }}
-          onSubmit={event => void submit(event)}
+          onAliasChange={(value) => {
+            setAlias(value);
+            setInvalid(false);
+          }}
+          onSubmit={(event) => void submit(event)}
         />
       )}
     </Dialog>

@@ -1,12 +1,29 @@
-import { BellOff, CircleArrowDown, CirclePause, CircleX, Lightbulb, Megaphone, MessageCircleQuestion, OctagonAlert, Unplug, type LucideIcon } from 'lucide-react';
+import {
+  BellOff,
+  CircleArrowDown,
+  CirclePause,
+  CircleX,
+  Lightbulb,
+  Megaphone,
+  MessageCircleQuestion,
+  OctagonAlert,
+  Unplug,
+  type LucideIcon,
+} from 'lucide-react';
 import type { Locale } from '../i18nMessage';
 import type { Attention, BoardRecord, JournalEvent } from './model';
 
 export type Tone = 'neutral' | 'success' | 'warning' | 'danger' | 'accent';
 
 export function attentionLook(item: Attention): { icon: LucideIcon; tone: Tone } {
-  if (item.kind === 'task') return item.state === 'needsYou' ? { icon: MessageCircleQuestion, tone: 'warning' } : item.state === 'failed' ? { icon: CircleX, tone: 'danger' } : { icon: CirclePause, tone: 'warning' };
-  if (item.kind === 'connection') return item.notification ? { icon: BellOff, tone: 'warning' } : { icon: Unplug, tone: 'danger' };
+  if (item.kind === 'task')
+    return item.state === 'needsYou'
+      ? { icon: MessageCircleQuestion, tone: 'warning' }
+      : item.state === 'failed'
+        ? { icon: CircleX, tone: 'danger' }
+        : { icon: CirclePause, tone: 'warning' };
+  if (item.kind === 'connection')
+    return item.notification ? { icon: BellOff, tone: 'warning' } : { icon: Unplug, tone: 'danger' };
   if (item.kind === 'update') return { icon: CircleArrowDown, tone: 'warning' };
   if (item.kind === 'ax') return { icon: Lightbulb, tone: 'neutral' };
   return { icon: OctagonAlert, tone: 'warning' };
@@ -32,7 +49,10 @@ export function eventTone(event: JournalEvent): Tone {
 }
 
 export function duration(seconds: number, locale: Locale) {
-  const unit = (value: number, name: 'second' | 'minute' | 'hour') => new Intl.NumberFormat(locale, { style: 'unit', unit: name, unitDisplay: 'short', maximumFractionDigits: 1 }).format(value);
+  const unit = (value: number, name: 'second' | 'minute' | 'hour') =>
+    new Intl.NumberFormat(locale, { style: 'unit', unit: name, unitDisplay: 'short', maximumFractionDigits: 1 }).format(
+      value,
+    );
   if (seconds < 60) return unit(seconds, 'second');
   if (seconds < 3600) return unit(Math.round(seconds / 60), 'minute');
   return unit(Math.round(seconds / 360) / 10, 'hour');

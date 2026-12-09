@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
-import { useCopyState } from "../components/ui/useCopyState";
-import { McpDisclosureView, McpPromptView } from "./McpControlsView";
-import "./Controls.css";
+import type { ReactNode } from 'react';
+import { useCopyState } from '../components/ui/useCopyState';
+import { McpDisclosureView, McpPromptView } from './McpControlsView';
+import './Controls.css';
 
 export function Disclosure({
   expanded,
@@ -26,14 +26,14 @@ export function Prompt({
   label,
   context,
   actionBelow = false,
-  layout = "inline",
+  layout = 'inline',
   className,
 }: {
   text: string;
   label: string;
   context?: string;
   actionBelow?: boolean;
-  layout?: "inline" | "stacked";
+  layout?: 'inline' | 'stacked';
   className?: string;
 }) {
   const { copied, error, copy } = useCopyState();

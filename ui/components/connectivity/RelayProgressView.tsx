@@ -1,23 +1,17 @@
-import { Check, Circle } from "lucide-react";
-import type { ReactElement, ReactNode } from "react";
-import { Alert } from "../kit/alert";
-import { Button } from "../kit/button";
-import { Field } from "../kit/field";
-import {
-  Select,
-  SelectItem,
-  SelectPopup,
-  SelectTrigger,
-  SelectValue,
-} from "../kit/select";
-import { Spinner } from "../kit/spinner";
-import { cn } from "../kit/utils";
+import { Check, Circle } from 'lucide-react';
+import type { ReactElement, ReactNode } from 'react';
+import { Alert } from '../kit/alert';
+import { Button } from '../kit/button';
+import { Field } from '../kit/field';
+import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '../kit/select';
+import { Spinner } from '../kit/spinner';
+import { cn } from '../kit/utils';
 
 export interface RelayProgressStep {
   id: string;
   label: string;
   detail?: string;
-  state: "complete" | "running" | "waiting";
+  state: 'complete' | 'running' | 'waiting';
 }
 
 export interface RelayAccountOption {
@@ -47,10 +41,10 @@ export function RelayProgressView({
   failed = false,
   failureMessage,
   accounts = [],
-  selectedAccount = "",
-  chooseAccountLabel = "Account",
+  selectedAccount = '',
+  chooseAccountLabel = 'Account',
   onSelectAccount,
-  retryLabel = "Retry",
+  retryLabel = 'Retry',
   retryBusy = false,
   retryDisabled = false,
   onRetry,
@@ -60,11 +54,10 @@ export function RelayProgressView({
   footer,
   className,
 }: RelayProgressViewProps): ReactElement {
-  const selectedLabel =
-    accounts.find((item) => item.id === selectedAccount)?.label ?? "";
+  const selectedLabel = accounts.find((item) => item.id === selectedAccount)?.label ?? '';
 
   return (
-    <div className={cn("grid min-w-0 gap-5", className)}>
+    <div className={cn('grid min-w-0 gap-5', className)}>
       {failed ? (
         <div className="grid min-w-0 gap-4">
           {failureMessage && <Alert tone="danger">{failureMessage}</Alert>}
@@ -73,16 +66,11 @@ export function RelayProgressView({
               <Select
                 value={selectedAccount}
                 onValueChange={(next) => {
-                  if (typeof next === "string") onSelectAccount?.(next);
+                  if (typeof next === 'string') onSelectAccount?.(next);
                 }}
               >
-                <SelectTrigger
-                  aria-label={chooseAccountLabel}
-                  className="w-full"
-                >
-                  <SelectValue placeholder={chooseAccountLabel}>
-                    {selectedLabel || chooseAccountLabel}
-                  </SelectValue>
+                <SelectTrigger aria-label={chooseAccountLabel} className="w-full">
+                  <SelectValue placeholder={chooseAccountLabel}>{selectedLabel || chooseAccountLabel}</SelectValue>
                 </SelectTrigger>
                 <SelectPopup>
                   {accounts.map((account) => (
@@ -95,12 +83,7 @@ export function RelayProgressView({
             </Field>
           )}
           <div>
-            <Button
-              variant="primary"
-              busy={retryBusy}
-              disabled={retryDisabled}
-              onClick={onRetry}
-            >
+            <Button variant="primary" busy={retryBusy} disabled={retryDisabled} onClick={onRetry}>
               {retryLabel}
             </Button>
           </div>
@@ -110,37 +93,31 @@ export function RelayProgressView({
           {steps.map((step) => (
             <li
               key={step.id}
-              aria-current={step.state === "running" ? "step" : undefined}
+              aria-current={step.state === 'running' ? 'step' : undefined}
               className="flex min-h-10 items-center gap-4"
             >
               <span
                 aria-hidden="true"
                 className={cn(
-                  "grid size-10 shrink-0 place-items-center rounded-tile",
-                  step.state === "complete"
-                    ? "bg-success/12 text-success"
-                    : step.state === "running"
-                      ? "bg-accent/12 text-accent"
-                      : "bg-surface-subtle text-text-tertiary",
+                  'grid size-10 shrink-0 place-items-center rounded-tile',
+                  step.state === 'complete'
+                    ? 'bg-success/12 text-success'
+                    : step.state === 'running'
+                      ? 'bg-accent/12 text-accent'
+                      : 'bg-surface-subtle text-text-tertiary',
                 )}
               >
-                {step.state === "complete" ? (
+                {step.state === 'complete' ? (
                   <Check size={18} strokeWidth={2} absoluteStrokeWidth />
-                ) : step.state === "running" ? (
+                ) : step.state === 'running' ? (
                   <Spinner size={18} />
                 ) : (
                   <Circle size={18} strokeWidth={1.75} absoluteStrokeWidth />
                 )}
               </span>
               <div className="grid min-w-0 gap-1">
-                <strong className="text-body leading-5 font-semibold text-foreground">
-                  {step.label}
-                </strong>
-                {step.detail && (
-                  <small className="text-meta leading-4 text-text-secondary">
-                    {step.detail}
-                  </small>
-                )}
+                <strong className="text-body leading-5 font-semibold text-foreground">{step.label}</strong>
+                {step.detail && <small className="text-meta leading-4 text-text-secondary">{step.detail}</small>}
               </div>
             </li>
           ))}

@@ -8,15 +8,18 @@ const updaterKeys = {
   'darwin-arm64': ['darwin-aarch64'],
   'windows-amd64': ['windows-x86_64', 'windows-x86_64-nsis'],
 };
-export const fragmentName = target => updaterKeys[target][0] + '.json';
-export const installerName = (target, version) => target === 'darwin-arm64'
-  ? `agent-remote-control_${version}_aarch64.dmg` : `agent-remote-control_${version}_x64-setup.exe`;
-export const legacyPayloadName = (target, version) => target === 'darwin-arm64'
-  ? `agent-remote-control_${version}_aarch64.app.tar.gz` : installerName(target, version);
+export const fragmentName = (target) => updaterKeys[target][0] + '.json';
+export const installerName = (target, version) =>
+  target === 'darwin-arm64'
+    ? `agent-remote-control_${version}_aarch64.dmg`
+    : `agent-remote-control_${version}_x64-setup.exe`;
+export const legacyPayloadName = (target, version) =>
+  target === 'darwin-arm64' ? `agent-remote-control_${version}_aarch64.app.tar.gz` : installerName(target, version);
 
 function archive(output, directory, entries) {
   execFileSync('tar', ['-czf', output, '-C', directory, ...entries], {
-    env: { ...buildOnlyEnv(), COPYFILE_DISABLE: '1' }, stdio: 'inherit',
+    env: { ...buildOnlyEnv(), COPYFILE_DISABLE: '1' },
+    stdio: 'inherit',
   });
 }
 
@@ -30,7 +33,8 @@ export async function collectDesktop({ target, version, input, output }) {
   } else if (target === 'windows-amd64') {
     const list = (await readFile(path.join(input, '.mygo-files'), 'utf8')).trim().split(/\r?\n/);
     const expected = [desktopExecutable + '.exe', 'bin', 'licenses', 'plugins', 'skills', 'tray-logo.png'];
-    if (list.sort().join('\n') !== expected.sort().join('\n')) throw new Error('Unexpected Windows installed payload inventory.');
+    if (list.sort().join('\n') !== expected.sort().join('\n'))
+      throw new Error('Unexpected Windows installed payload inventory.');
     archive(mygoArchive, input, ['.mygo-files', ...list]);
   } else throw new Error(`Unknown desktop target ${target}`);
   return mygoArchive;
@@ -41,7 +45,7 @@ export async function signLegacyPayload({ target, version, output, base, env }) 
   const file = path.join(output, name);
   console.log(verifier('sign-tauri', version, [file], { env }));
   const value = { url: `${base}/${name}`, signature: (await readFile(file + '.sig', 'utf8')).trim() };
-  const platforms = Object.fromEntries(updaterKeys[target].map(key => [key, value]));
+  const platforms = Object.fromEntries(updaterKeys[target].map((key) => [key, value]));
   await writeFile(path.join(output, fragmentName(target)), JSON.stringify({ version, platforms }, null, 2) + '\n');
 }
 

@@ -1,13 +1,7 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  type ReactElement,
-  type ReactNode,
-} from "react";
-import { useI18n } from "../../i18n/react";
-import { maskSensitive, sensitiveParts } from "../../privacyMask";
-import { cn } from "./utils";
+import { createContext, useCallback, useContext, type ReactElement, type ReactNode } from 'react';
+import { useI18n } from '../../i18n/react';
+import { maskSensitive, sensitiveParts } from '../../privacyMask';
+import { cn } from './utils';
 
 export interface PrivacyContextValue {
   hidden: boolean;
@@ -30,33 +24,25 @@ export function PrivacyProvider({
   values?: readonly string[];
   children: ReactNode;
 }): ReactElement {
-  return (
-    <PrivacyContext.Provider value={{ hidden, values }}>
-      {children}
-    </PrivacyContext.Provider>
-  );
+  return <PrivacyContext.Provider value={{ hidden, values }}>{children}</PrivacyContext.Provider>;
 }
 
-export function usePrivacyRedactor(
-  additionalValues: readonly string[] = [],
-): (text: string) => string {
+export function usePrivacyRedactor(additionalValues: readonly string[] = []): (text: string) => string {
   const { hidden, values } = useContext(PrivacyContext);
   return useCallback(
     (text: string) => {
       if (!hidden || !text) return text;
-      const targets = additionalValues.length
-        ? [...values, ...additionalValues]
-        : values;
+      const targets = additionalValues.length ? [...values, ...additionalValues] : values;
       return sensitiveParts(text, targets)
         .map((part) => (part.sensitive ? maskSensitive(part.text, true) : part.text))
-        .join("");
+        .join('');
     },
     [hidden, values, additionalValues],
   );
 }
 
 export function SensitiveText({
-  children = "",
+  children = '',
   bullets = false,
   hidden: hiddenProp,
   className,
@@ -69,20 +55,17 @@ export function SensitiveText({
   const { hidden: contextHidden } = useContext(PrivacyContext);
   const { t } = useI18n();
   const hidden = hiddenProp ?? contextHidden;
-  const value = children ?? "";
+  const value = children ?? '';
   const displayed = hidden ? maskSensitive(value, bullets) : value;
 
   return (
     <span
       data-slot="sensitive-text"
       data-hidden={hidden || undefined}
-      className={cn("inline", className)}
-      aria-label={hidden && value ? t("accounts.hidden") : undefined}
+      className={cn('inline', className)}
+      aria-label={hidden && value ? t('accounts.hidden') : undefined}
     >
-      <span
-        aria-hidden={hidden || undefined}
-        className={cn(hidden && "blur-[2px] opacity-50")}
-      >
+      <span aria-hidden={hidden || undefined} className={cn(hidden && 'blur-[2px] opacity-50')}>
         {displayed}
       </span>
     </span>

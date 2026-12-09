@@ -33,11 +33,7 @@ export function isTransientTarget(target: EventTarget | null): boolean {
 export function hasOpenTransient(): boolean {
   if (typeof document === 'undefined') return false;
   for (const node of document.querySelectorAll(transientSelector)) {
-    if (
-      node.closest('[hidden]') ||
-      node.hasAttribute('data-closed') ||
-      node.getAttribute('data-state') === 'closed'
-    ) {
+    if (node.closest('[hidden]') || node.hasAttribute('data-closed') || node.getAttribute('data-state') === 'closed') {
       continue;
     }
     return true;
@@ -47,7 +43,11 @@ export function hasOpenTransient(): boolean {
 
 export function isFocusableTarget(target: HTMLElement | null | undefined): target is HTMLElement {
   if (!target?.isConnected || target === document.body) return false;
-  if (target.closest('[inert], [hidden]') || target.matches(':disabled') || target.getAttribute('aria-disabled') === 'true') {
+  if (
+    target.closest('[inert], [hidden]') ||
+    target.matches(':disabled') ||
+    target.getAttribute('aria-disabled') === 'true'
+  ) {
     return false;
   }
   const style = getComputedStyle(target);
@@ -73,12 +73,14 @@ function createLayerStore() {
   const subscribers = new Set<() => void>();
   const publish = (next: Layer[]) => {
     current = next;
-    subscribers.forEach(listener => listener());
+    subscribers.forEach((listener) => listener());
   };
   const get = () => current;
   const subscribe = (listener: () => void) => {
     subscribers.add(listener);
-    return () => { subscribers.delete(listener); };
+    return () => {
+      subscribers.delete(listener);
+    };
   };
   const top = () => current.at(-1);
   const closing = new Set<string>();
@@ -86,11 +88,11 @@ function createLayerStore() {
   let switchTrigger: HTMLElement | null | undefined;
 
   const setDismissal = (id: string, dismissal: Dismissal) => {
-    publish(current.map(layer => layer.id === id ? { ...layer, dismissal } : layer));
+    publish(current.map((layer) => (layer.id === id ? { ...layer, dismissal } : layer)));
   };
 
   const finishClose = async (id: string, complete?: () => void | Promise<void>) => {
-    const layer = current.find(item => item.id === id);
+    const layer = current.find((item) => item.id === id);
     if (!layer || closing.has(id)) return;
     closing.add(id);
     try {
@@ -108,7 +110,7 @@ function createLayerStore() {
   };
 
   const close = (id: string) => {
-    if (current.find(layer => layer.id === id)?.busy) {
+    if (current.find((layer) => layer.id === id)?.busy) {
       setDismissal(id, 'running');
       return Promise.resolve();
     }
@@ -120,8 +122,8 @@ function createLayerStore() {
   const canOpen = (kind: LayerKind, id: string) => {
     if (
       kind !== 'dialog' ||
-      current.some(layer => layer.id === id) ||
-      current.filter(layer => layer.kind === 'dialog').length < 2
+      current.some((layer) => layer.id === id) ||
+      current.filter((layer) => layer.kind === 'dialog').length < 2
     ) {
       return true;
     }
@@ -151,7 +153,7 @@ function createLayerStore() {
     canOpen,
     use: () => useSyncExternalStore(subscribe, get, get),
     stack(id?: string) {
-      const depth = current.filter(layer => layer.kind === 'dialog').findIndex(layer => layer.id === id);
+      const depth = current.filter((layer) => layer.kind === 'dialog').findIndex((layer) => layer.id === id);
       const scrim = 50 + Math.max(0, depth) * 4;
       return { panel: 40, switcher: 45, scrim, dialog: scrim + 1, transient: 65 };
     },
@@ -161,7 +163,7 @@ function createLayerStore() {
       return target;
     },
     async complete(id: string, onComplete: () => void | Promise<void>) {
-      const layer = current.find(item => item.id === id);
+      const layer = current.find((item) => item.id === id);
       if (layer?.keepAfterWork) return;
       if (layer) await finishClose(id, onComplete);
       else await onComplete();
@@ -169,7 +171,7 @@ function createLayerStore() {
     switchPanel(open: () => void, toggle = false) {
       if (top()?.kind === 'dialog') return;
       switchTrigger = undefined;
-      const panel = current.find(layer => layer.kind === 'panel');
+      const panel = current.find((layer) => layer.kind === 'panel');
       if (!panel) {
         open();
         return;
@@ -185,27 +187,29 @@ function createLayerStore() {
       }
     },
     open(layer: LayerInput) {
-      if (current.some(item => item.id === layer.id)) return;
+      if (current.some((item) => item.id === layer.id)) return;
       if (!canOpen(layer.kind, layer.id)) return;
       if (layer.kind === 'panel') {
-        const previous = current.filter(item => item.kind === 'panel');
+        const previous = current.filter((item) => item.kind === 'panel');
         pendingSwitch = undefined;
         publish([
           { ...layer, dismissal: 'none', keepAfterWork: false },
-          ...current.filter(item => item.kind !== 'panel'),
+          ...current.filter((item) => item.kind !== 'panel'),
         ]);
-        previous.forEach(item => { void item.onClose(); });
+        previous.forEach((item) => {
+          void item.onClose();
+        });
       } else {
         publish([...current, { ...layer, dismissal: 'none', keepAfterWork: false }]);
       }
     },
     remove(id: string) {
-      if (!current.some(layer => layer.id === id)) return;
+      if (!current.some((layer) => layer.id === id)) return;
       if (pendingSwitch?.id === id) pendingSwitch = undefined;
-      publish(current.filter(layer => layer.id !== id));
+      publish(current.filter((layer) => layer.id !== id));
     },
     update(id: string, next: Pick<Layer, 'dirty' | 'busy' | 'onClose' | 'onCancel'>) {
-      const previous = current.find(layer => layer.id === id);
+      const previous = current.find((layer) => layer.id === id);
       if (!previous) return;
       previous.onClose = next.onClose;
       previous.onCancel = next.onCancel;
@@ -213,7 +217,7 @@ function createLayerStore() {
       const finished = previous.busy && !next.busy && previous.dismissal === 'running';
       const dismissal = previous.dismissal === 'discard' && !next.dirty ? 'none' : previous.dismissal;
       publish(
-        current.map(layer =>
+        current.map((layer) =>
           layer.id === id
             ? {
                 ...layer,
@@ -233,10 +237,8 @@ function createLayerStore() {
       if (top()?.id !== id) return;
       if (pendingSwitch?.id === id) pendingSwitch = undefined;
       publish(
-        current.map(layer =>
-          layer.id === id
-            ? { ...layer, dismissal: 'none', keepAfterWork: layer.dismissal === 'running' }
-            : layer,
+        current.map((layer) =>
+          layer.id === id ? { ...layer, dismissal: 'none', keepAfterWork: layer.dismissal === 'running' } : layer,
         ),
       );
     },

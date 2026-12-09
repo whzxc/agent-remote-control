@@ -1,23 +1,19 @@
-import { useEffect, useRef, useState } from "react";
-import { api } from "../api";
-import { readOnlyBrowser } from "../browserMode";
-import { nextSourceName } from "../controlSources";
-import { t } from "../i18n";
-import { sourceCandidates } from "../sourcePresentation";
-import { connector, refreshConnector } from "../state/connector";
-import { layers } from "../state/layers";
-import { navigation } from "../state/navigation";
-import {
-  connectionSetup,
-  connectionSwitch,
-  onboarding,
-} from "../state/onboarding";
-import type { Ingress, OAuthRequest } from "../state/types";
-import { OAuthApprovalView } from "./connectivity/OAuthApprovalView";
-import { SetupApproval } from "./onboarding/SetupApproval";
-import { Dialog } from "./ui";
-import { DialogActions, useDialogCompletion } from "./ui/Dialog";
-import { useSubmittedDirty } from "./ui/useSubmittedDirty";
+import { useEffect, useRef, useState } from 'react';
+import { api } from '../api';
+import { readOnlyBrowser } from '../browserMode';
+import { nextSourceName } from '../controlSources';
+import { t } from '../i18n';
+import { sourceCandidates } from '../sourcePresentation';
+import { connector, refreshConnector } from '../state/connector';
+import { layers } from '../state/layers';
+import { navigation } from '../state/navigation';
+import { connectionSetup, connectionSwitch, onboarding } from '../state/onboarding';
+import type { Ingress, OAuthRequest } from '../state/types';
+import { OAuthApprovalView } from './connectivity/OAuthApprovalView';
+import { SetupApproval } from './onboarding/SetupApproval';
+import { Dialog } from './ui';
+import { DialogActions, useDialogCompletion } from './ui/Dialog';
+import { useSubmittedDirty } from './ui/useSubmittedDirty';
 
 export function ApprovalCard({
   request,
@@ -37,24 +33,23 @@ export function ApprovalCard({
   onDirty?: (dirty: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [sourceId, setSourceId] = useState(request.switchSourceId || "new");
+  const [error, setError] = useState('');
+  const [sourceId, setSourceId] = useState(request.switchSourceId || 'new');
   const [label, setLabel] = useState(() =>
     nextSourceName(
-      product ?? request.product ?? "custom",
+      product ?? request.product ?? 'custom',
       connector
         .get()
         .sources.filter((source) => source.id !== request.sourceId)
         .map((source) => source.label),
     ),
   );
-  const [labelError, setLabelError] = useState("");
+  const [labelError, setLabelError] = useState('');
   const { status, sources } = connector.use();
   const initialLabel = useRef(label);
   const draft = useSubmittedDirty(
     { label, sourceId },
-    label !== initialLabel.current ||
-      sourceId !== (request.switchSourceId || "new"),
+    label !== initialLabel.current || sourceId !== (request.switchSourceId || 'new'),
   );
 
   useEffect(() => {
@@ -62,21 +57,19 @@ export function ApprovalCard({
   }, [draft.dirty, onDirty]);
 
   const fixed = sources.find((source) => source.id === request.switchSourceId);
-  const oldConnection = status?.ingresses.find(
-    (item) => item.id === fixed?.ingressId,
-  );
+  const oldConnection = status?.ingresses.find((item) => item.id === fixed?.ingressId);
   const remaining = sources.filter(
     (source) =>
       source.ingressId === fixed?.ingressId &&
       source.id !== fixed?.id &&
-      source.state !== "revoked" &&
+      source.state !== 'revoked' &&
       source.connectedAt !== null,
   );
   const candidates = sourceCandidates(
     sources,
     status?.ingresses ?? [],
     ingress.id,
-    product ?? request.product ?? "custom",
+    product ?? request.product ?? 'custom',
     request.sourceId,
   );
 
@@ -88,38 +81,29 @@ export function ApprovalCard({
   async function decide(allow: boolean) {
     if (
       busy ||
-      (allow &&
-        !request.switchSourceId &&
-        sourceId !== "new" &&
-        !candidates.some((source) => source.id === sourceId))
+      (allow && !request.switchSourceId && sourceId !== 'new' && !candidates.some((source) => source.id === sourceId))
     ) {
       return;
     }
-    if (
-      allow &&
-      sourceId === "new" &&
-      new TextEncoder().encode(label.trim()).length > 120
-    ) {
-      setLabelError(t("sourceNameTooLong"));
+    if (allow && sourceId === 'new' && new TextEncoder().encode(label.trim()).length > 120) {
+      setLabelError(t('sourceNameTooLong'));
       document.getElementById(`approval-label-${request.id}`)?.focus();
       return;
     }
     draft.submit();
     setBusy(true);
-    setError("");
+    setError('');
     try {
       if (allow && request.sourceId) {
-        if (!request.switchSourceId && (product || (sourceId === "new" && label.trim()))) {
-          await api(`source/${request.sourceId}`, "PUT", {
+        if (!request.switchSourceId && (product || (sourceId === 'new' && label.trim()))) {
+          await api(`source/${request.sourceId}`, 'PUT', {
             ...(product ? { product } : {}),
-            ...(sourceId === "new" && label.trim()
-              ? { label: label.trim() }
-              : {}),
+            ...(sourceId === 'new' && label.trim() ? { label: label.trim() } : {}),
           });
         }
-        await api(`source/${request.sourceId}/claim`, "POST", { sourceId });
+        await api(`source/${request.sourceId}/claim`, 'POST', { sourceId });
       } else {
-        await api(`ingress/${ingress.id}/oauth/decision`, "POST", {
+        await api(`ingress/${ingress.id}/oauth/decision`, 'POST', {
           id: request.id,
           allow,
           sourceId,
@@ -128,7 +112,7 @@ export function ApprovalCard({
       await refreshConnector();
       onDecided?.(allow);
     } catch (e) {
-      setError(`${t("connect.approvalFailed")} ${String(e)}`);
+      setError(`${t('connect.approvalFailed')} ${String(e)}`);
     } finally {
       setBusy(false);
     }
@@ -137,97 +121,77 @@ export function ApprovalCard({
   return (
     <SetupApproval
       id={`approval-${request.id}`}
-      className={inline ? "pairing-inline" : ""}
+      className={inline ? 'pairing-inline' : ''}
       aria-live="polite"
       onSubmit={(event) => {
         event.preventDefault();
-        void decide(
-          (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") !==
-            "deny",
-        );
+        void decide((event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') !== 'deny');
       }}
     >
       <OAuthApprovalView
-        pending={request.status === "pending"}
+        pending={request.status === 'pending'}
         statusMessage={t(
-          request.status === "approved"
-            ? "connect.returning"
-            : request.status === "denied"
-              ? "oauthDenied"
-              : "oauthFinished",
+          request.status === 'approved'
+            ? 'connect.returning'
+            : request.status === 'denied'
+              ? 'oauthDenied'
+              : 'oauthFinished',
         )}
         inline={inline}
-        pairingCode={request.pairingCode ?? "—"}
-        compareCodeLabel={t("connect.compareCode")}
-        clientText={t("connect.client", { name: request.clientName })}
-        scopeText={t("connect.scope", {
-          scope:
-            ingress.toolPolicy === "all"
-              ? t("connect.allPermissions")
-              : t("connect.selectedPermissions"),
+        pairingCode={request.pairingCode ?? '—'}
+        compareCodeLabel={t('connect.compareCode')}
+        clientText={t('connect.client', { name: request.clientName })}
+        scopeText={t('connect.scope', {
+          scope: ingress.toolPolicy === 'all' ? t('connect.allPermissions') : t('connect.selectedPermissions'),
         })}
         switchClaimLabel={
           request.switchSourceId
-            ? t("switch.claim", {
+            ? t('switch.claim', {
                 name: fixed?.label ?? request.switchSourceId,
               })
             : undefined
         }
         switchSummary={
           request.switchSourceId
-            ? t(
-                fixed?.connectionRemoved
-                  ? "switch.detached"
-                  : "switch.remaining",
-                {
-                  connection:
-                    oldConnection?.name ??
-                    fixed?.connectionName ??
-                    t("source.connectionRemoved"),
-                  names:
-                    remaining.map((source) => source.label).join(", ") ||
-                    t("switch.none"),
-                },
-              )
+            ? t(fixed?.connectionRemoved ? 'switch.detached' : 'switch.remaining', {
+                connection: oldConnection?.name ?? fixed?.connectionName ?? t('source.connectionRemoved'),
+                names: remaining.map((source) => source.label).join(', ') || t('switch.none'),
+              })
             : undefined
         }
-        authorizationLabel={t("source.authorization")}
+        authorizationLabel={t('source.authorization')}
         authorizationValue={sourceId}
         authorizationOptions={
           !request.switchSourceId && candidates.length > 0
             ? [
-                { value: "new", label: t("source.new") },
+                { value: 'new', label: t('source.new') },
                 ...candidates.map((source) => ({
                   value: source.id,
-                  label: t("source.reauthorize", { name: source.label }),
+                  label: t('source.reauthorize', { name: source.label }),
                 })),
               ]
             : []
         }
         onAuthorizationChange={setSourceId}
-        showAccountName={!request.switchSourceId && sourceId === "new"}
+        showAccountName={!request.switchSourceId && sourceId === 'new'}
         accountNameId={`approval-label-${request.id}`}
-        accountNameLabel={t("setup.accountName")}
+        accountNameLabel={t('setup.accountName')}
         accountName={label}
         accountNameError={labelError || undefined}
         onAccountNameChange={(next) => {
           setLabel(next);
-          setLabelError("");
+          setLabelError('');
         }}
         disabled={readOnlyBrowser}
         busy={busy}
-        denyLabel={t("oauthDeny")}
-        allowLabel={t("oauthAllow")}
+        denyLabel={t('oauthDeny')}
+        allowLabel={t('oauthAllow')}
         allowDisabled={
-          !request.switchSourceId &&
-          sourceId !== "new" &&
-          !candidates.some((source) => source.id === sourceId)
+          !request.switchSourceId && sourceId !== 'new' && !candidates.some((source) => source.id === sourceId)
         }
         onDeny={() => void decide(false)}
         onAllow={() => void decide(true)}
-        actionsWrapper={(actions) => (
-          <DialogActions className="actions">{actions}</DialogActions>
-        )}
+        actionsWrapper={(actions) => <DialogActions className="actions">{actions}</DialogActions>}
         error={error || undefined}
       />
     </SetupApproval>
@@ -255,16 +219,11 @@ export default function OAuthApproval({
     request: OAuthRequest;
   }>();
   const completion = useDialogCompletion(close);
-  const keepAfterWork = layers
-    .use()
-    .find((layer) => layer.id === completion.layerId)?.keepAfterWork;
-  const previousSelection = useRef<
-    { ingress: Ingress; request: OAuthRequest } | undefined
-  >(undefined);
+  const keepAfterWork = layers.use().find((layer) => layer.id === completion.layerId)?.keepAfterWork;
+  const previousSelection = useRef<{ ingress: Ingress; request: OAuthRequest } | undefined>(undefined);
   const requests =
-    status?.ingresses.flatMap((ingress) =>
-      (ingress.oauth?.pending ?? []).map((request) => ({ ingress, request })),
-    ) ?? [];
+    status?.ingresses.flatMap((ingress) => (ingress.oauth?.pending ?? []).map((request) => ({ ingress, request }))) ??
+    [];
 
   useEffect(() => {
     if (!requested) return;
@@ -276,7 +235,7 @@ export default function OAuthApproval({
       onboarding.set(undefined);
       navigation.set((old) => ({
         ...old,
-        page: "overview",
+        page: 'overview',
         connectionsOpen: true,
         remoteSourceId: target.request.switchSourceId,
         remoteConnectionId: undefined,
@@ -285,15 +244,15 @@ export default function OAuthApproval({
         sourceId: target.request.switchSourceId,
         ingressId: target.ingress.id,
         requestId: target.request.id,
-        step: "approval",
+        step: 'approval',
       });
       onClose();
       return;
     }
-    navigation.set((old) => ({ ...old, page: "overview" }));
+    navigation.set((old) => ({ ...old, page: 'overview' }));
     onboarding.set((old) => ({
       ...(old?.ingressId === target.ingress.id ? old : {}),
-      step: "approval",
+      step: 'approval',
       ingressId: target.ingress.id,
       source: target.request.product ?? target.ingress.controlSource,
       requestId: requested.id,
@@ -303,24 +262,15 @@ export default function OAuthApproval({
 
   const inFlow = (id: string) =>
     requests.some(
-      (item) =>
-        item.request.id === id &&
-        item.request.switchSourceId === switching?.sourceId &&
-        !!switching,
+      (item) => item.request.id === id && item.request.switchSourceId === switching?.sourceId && !!switching,
     ) ||
     requests.some(
       (item) =>
-        item.request.id === id &&
-        item.ingress.id === flow?.ingressId &&
-        ["address", "approval"].includes(flow.step),
+        item.request.id === id && item.ingress.id === flow?.ingressId && ['address', 'approval'].includes(flow.step),
     );
 
-  const candidate = requested
-    ? requests.find((item) => item.request.id === requested.id)
-    : undefined;
-  const selected = keepAfterWork
-    ? (resolved ?? previousSelection.current ?? candidate)
-    : candidate;
+  const candidate = requested ? requests.find((item) => item.request.id === requested.id) : undefined;
+  const selected = keepAfterWork ? (resolved ?? previousSelection.current ?? candidate) : candidate;
 
   useEffect(() => {
     if (selected) previousSelection.current = selected;
@@ -337,13 +287,7 @@ export default function OAuthApproval({
   }
 
   return (
-    <Dialog
-      layerId={completion.layerId}
-      dirty={dirty}
-      busy={busy}
-      title={t("connect.approveTitle")}
-      onClose={close}
-    >
+    <Dialog layerId={completion.layerId} dirty={dirty} busy={busy} title={t('connect.approveTitle')} onClose={close}>
       {selected ? (
         <ApprovalCard
           key={selected.request.id}
@@ -355,7 +299,7 @@ export default function OAuthApproval({
               ...selected,
               request: {
                 ...selected.request,
-                status: allow ? "approved" : "denied",
+                status: allow ? 'approved' : 'denied',
               },
             });
             setDirty(false);
@@ -363,7 +307,7 @@ export default function OAuthApproval({
           }}
         />
       ) : (
-        <p>{t("oauthFinished")}</p>
+        <p>{t('oauthFinished')}</p>
       )}
     </Dialog>
   );

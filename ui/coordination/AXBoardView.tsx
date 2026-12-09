@@ -10,16 +10,27 @@ import { AXStatusBadgeView } from './AXEntryDetailView';
 import { RecordListRowView } from './RecordView';
 
 export function AXEntryRowView({
-  id, shortId, fullId, title, meta, status, statusLabel, statusNode, onClick,
+  id,
+  shortId,
+  fullId,
+  title,
+  meta,
+  status,
+  statusLabel,
+  statusNode,
+  onClick,
 }: {
-  id: string; shortId: string; fullId?: string; title: string; meta: string;
-  status: string; statusLabel: string; statusNode?: ReactNode; onClick?: () => void;
+  id: string;
+  shortId: string;
+  fullId?: string;
+  title: string;
+  meta: string;
+  status: string;
+  statusLabel: string;
+  statusNode?: ReactNode;
+  onClick?: () => void;
 }) {
-  const codeNode = (
-    <code className="shrink-0 font-mono text-meta leading-5 text-text-tertiary">
-      {shortId}
-    </code>
-  );
+  const codeNode = <code className="shrink-0 font-mono text-meta leading-5 text-text-tertiary">{shortId}</code>;
 
   return (
     <Card
@@ -43,11 +54,7 @@ export function AXEntryRowView({
       </span>
       <RecordListRowView as="span" className="gap-1">
         <span className="flex flex-col items-baseline gap-0.5 @[480px]:flex-row @[480px]:gap-3">
-          {fullId && fullId !== shortId ? (
-            <HintTooltip text={fullId}>{codeNode}</HintTooltip>
-          ) : (
-            codeNode
-          )}
+          {fullId && fullId !== shortId ? <HintTooltip text={fullId}>{codeNode}</HintTooltip> : codeNode}
           <strong id={`${id}-title`} className="wrap-anywhere text-small leading-5 font-semibold text-foreground">
             {title}
           </strong>
@@ -71,9 +78,13 @@ export function AXEntryRowView({
 }
 
 export function AXBoardFooterContent({
-  label, moreLabel, onMore,
+  label,
+  moreLabel,
+  onMore,
 }: {
-  label: string; moreLabel?: string; onMore?: () => void;
+  label: string;
+  moreLabel?: string;
+  onMore?: () => void;
 }) {
   return (
     <div className="flex w-full flex-none items-center justify-between gap-3 text-meta leading-4 text-text-tertiary">
@@ -89,24 +100,61 @@ export function AXBoardFooterContent({
 }
 
 export function AXBoardView({
-  Surface, EmptyContainer, loading = false, observed = false, loadingSlot,
-  error, errorTitle, retryLabel, onRetry, selectedContent, notFound = false,
-  notFoundMessage, backLabel, onBack, filterLabel, filterValue, filterOptions,
-  onFilterChange, searchPlaceholder, searchValue, onSearchChange, searchSlot,
-  listRef, empty = false, emptyMessage, children, footer,
+  Surface,
+  EmptyContainer,
+  loading = false,
+  observed = false,
+  loadingSlot,
+  error,
+  errorTitle,
+  retryLabel,
+  onRetry,
+  selectedContent,
+  notFound = false,
+  notFoundMessage,
+  backLabel,
+  onBack,
+  filterLabel,
+  filterValue,
+  filterOptions,
+  onFilterChange,
+  searchPlaceholder,
+  searchValue,
+  onSearchChange,
+  searchSlot,
+  listRef,
+  empty = false,
+  emptyMessage,
+  children,
+  footer,
 }: {
   Surface?: ComponentType<HTMLAttributes<HTMLElement> & { variant?: 'record' | 'issue' }>;
   EmptyContainer?: ComponentType<HTMLAttributes<HTMLElement>>;
-  loading?: boolean; observed?: boolean; loadingSlot?: ReactNode;
-  error?: string; errorTitle?: string; retryLabel?: string; onRetry?: () => void;
-  selectedContent?: ReactNode; notFound?: boolean; notFoundMessage?: string;
-  backLabel?: string; onBack?: () => void;
-  filterLabel: string; filterValue: 'open' | 'closed';
+  loading?: boolean;
+  observed?: boolean;
+  loadingSlot?: ReactNode;
+  error?: string;
+  errorTitle?: string;
+  retryLabel?: string;
+  onRetry?: () => void;
+  selectedContent?: ReactNode;
+  notFound?: boolean;
+  notFoundMessage?: string;
+  backLabel?: string;
+  onBack?: () => void;
+  filterLabel: string;
+  filterValue: 'open' | 'closed';
   filterOptions: readonly SegmentedOption<'open' | 'closed'>[];
   onFilterChange?: (value: 'open' | 'closed') => void;
-  searchPlaceholder: string; searchValue?: string; onSearchChange?: (value: string) => void;
-  searchSlot?: ReactNode; listRef?: Ref<HTMLDivElement>;
-  empty?: boolean; emptyMessage?: string; children?: ReactNode; footer?: ReactNode;
+  searchPlaceholder: string;
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
+  searchSlot?: ReactNode;
+  listRef?: Ref<HTMLDivElement>;
+  empty?: boolean;
+  emptyMessage?: string;
+  children?: ReactNode;
+  footer?: ReactNode;
 }) {
   const EmptyTag = EmptyContainer ?? 'div';
   const body = (
@@ -115,7 +163,13 @@ export function AXBoardView({
         <Notice
           tone="danger"
           title={errorTitle}
-          action={retryLabel ? <Button size="sm" busy={loading} onClick={onRetry}>{retryLabel}</Button> : undefined}
+          action={
+            retryLabel ? (
+              <Button size="sm" busy={loading} onClick={onRetry}>
+                {retryLabel}
+              </Button>
+            ) : undefined
+          }
         >
           {error}
         </Notice>
@@ -123,10 +177,20 @@ export function AXBoardView({
 
       {loading && !observed && loadingSlot}
 
-      {selectedContent ? selectedContent : notFound ? (
+      {selectedContent ? (
+        selectedContent
+      ) : notFound ? (
         <EmptyTag className="center-empty grid place-content-center justify-items-center gap-3 pt-6 text-center">
-          {backLabel && <Button size="sm" onClick={onBack}>{backLabel}</Button>}
-          {notFoundMessage && <p role="status" className="m-0 text-small text-text-secondary">{notFoundMessage}</p>}
+          {backLabel && (
+            <Button size="sm" onClick={onBack}>
+              {backLabel}
+            </Button>
+          )}
+          {notFoundMessage && (
+            <p role="status" className="m-0 text-small text-text-secondary">
+              {notFoundMessage}
+            </p>
+          )}
         </EmptyTag>
       ) : (
         <>
@@ -151,12 +215,22 @@ export function AXBoardView({
             )}
           </div>
 
-          <div ref={listRef} tabIndex={-1} className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto overscroll-contain outline-none">
+          <div
+            ref={listRef}
+            tabIndex={-1}
+            className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto overscroll-contain outline-none"
+          >
             <div className="flex flex-none flex-col gap-2">
               {children}
               {empty && emptyMessage && (
-                <EmptyTag role="status" className="center-empty grid place-content-center justify-items-center gap-3 pt-6 text-center text-text-tertiary">
-                  <span aria-hidden="true" className="grid size-10 place-items-center rounded-tile border border-border bg-surface-subtle text-text-secondary">
+                <EmptyTag
+                  role="status"
+                  className="center-empty grid place-content-center justify-items-center gap-3 pt-6 text-center text-text-tertiary"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="grid size-10 place-items-center rounded-tile border border-border bg-surface-subtle text-text-secondary"
+                  >
                     <Inbox size={20} strokeWidth={1.75} absoluteStrokeWidth />
                   </span>
                   <p className="m-0 text-small leading-5 text-text-secondary">{emptyMessage}</p>
@@ -173,7 +247,15 @@ export function AXBoardView({
 
   const surfaceClass = 'ax-panel @container flex min-h-0 min-w-0 flex-1 flex-col gap-5';
   if (Surface) {
-    return <Surface variant="issue" className={surfaceClass} aria-busy={loading || undefined}>{body}</Surface>;
+    return (
+      <Surface variant="issue" className={surfaceClass} aria-busy={loading || undefined}>
+        {body}
+      </Surface>
+    );
   }
-  return <div className={surfaceClass} aria-busy={loading || undefined}>{body}</div>;
+  return (
+    <div className={surfaceClass} aria-busy={loading || undefined}>
+      {body}
+    </div>
+  );
 }

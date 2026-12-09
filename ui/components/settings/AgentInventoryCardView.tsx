@@ -1,19 +1,19 @@
-import { Bot, ChevronRight, CircleAlert } from "lucide-react";
-import type { ReactElement, ReactNode, RefObject } from "react";
-import { useI18n } from "../../i18n/react";
-import { Badge } from "../kit/badge";
-import { Card } from "../kit/card";
-import { Switch } from "../kit/switch";
-import { HintTooltip } from "../kit/tooltip";
-import { cn } from "../kit/utils";
+import { Bot, ChevronRight, CircleAlert } from 'lucide-react';
+import type { ReactElement, ReactNode, RefObject } from 'react';
+import { useI18n } from '../../i18n/react';
+import { Badge } from '../kit/badge';
+import { Card } from '../kit/card';
+import { Switch } from '../kit/switch';
+import { HintTooltip } from '../kit/tooltip';
+import { cn } from '../kit/utils';
 
-export type QuotaTone = "success" | "warning" | "danger" | "muted";
+export type QuotaTone = 'success' | 'warning' | 'danger' | 'muted';
 
 const toneDotClass: Record<QuotaTone, string> = {
-  success: "bg-success",
-  warning: "bg-warning",
-  danger: "bg-danger",
-  muted: "bg-text-tertiary",
+  success: 'bg-success',
+  warning: 'bg-warning',
+  danger: 'bg-danger',
+  muted: 'bg-text-tertiary',
 };
 
 export function AgentBrandGlyph({
@@ -34,16 +34,9 @@ export function AgentBrandGlyph({
       {icon ? (
         icon
       ) : markup ? (
-        <span
-          className="block size-full"
-          dangerouslySetInnerHTML={{ __html: markup }}
-        />
+        <span className="block size-full" dangerouslySetInnerHTML={{ __html: markup }} />
       ) : (
-        <Bot
-          size={Math.round(size * 0.72)}
-          strokeWidth={1.75}
-          absoluteStrokeWidth
-        />
+        <Bot size={Math.round(size * 0.72)} strokeWidth={1.75} absoluteStrokeWidth />
       )}
     </span>
   );
@@ -90,7 +83,7 @@ export function AgentInventoryCardView({
       render={
         <article
           onClick={(event) => {
-            if (!(event.target as Element).closest("button, a")) {
+            if (!(event.target as Element).closest('button, a')) {
               onOpen?.();
             }
           }}
@@ -107,11 +100,7 @@ export function AgentInventoryCardView({
           onClick={onOpen}
           className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-kit-field border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <AgentBrandGlyph
-            markup={agent.iconMarkup}
-            icon={agent.icon}
-            size={28}
-          />
+          <AgentBrandGlyph markup={agent.iconMarkup} icon={agent.icon} size={28} />
         </button>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           {agent.link ? (
@@ -126,19 +115,15 @@ export function AgentInventoryCardView({
               {agent.title}
             </a>
           ) : (
-            <strong className="truncate text-body font-semibold leading-5 text-foreground">
-              {agent.title}
-            </strong>
+            <strong className="truncate text-body font-semibold leading-5 text-foreground">{agent.title}</strong>
           )}
           <HintTooltip text={agent.version || undefined}>
-            <span className="truncate text-caption leading-4 text-text-secondary">
-              {agent.metaText}
-            </span>
+            <span className="truncate text-caption leading-4 text-text-secondary">{agent.metaText}</span>
           </HintTooltip>
         </div>
         <span onClick={(event) => event.stopPropagation()}>
           <Switch
-            aria-label={t("allowConnectorToUseValue", { agent: agent.title })}
+            aria-label={t('allowConnectorToUseValue', { agent: agent.title })}
             checked={agent.enabled}
             disabled={agent.switchDisabled}
             onCheckedChange={(checked) => onToggle?.(checked)}
@@ -162,21 +147,14 @@ export function AgentInventoryCardView({
               />
             ) : (
               <span
-                className={cn(
-                  "size-1.5 shrink-0 rounded-full",
-                  toneDotClass[agent.quotaTone ?? "muted"],
-                )}
+                className={cn('size-1.5 shrink-0 rounded-full', toneDotClass[agent.quotaTone ?? 'muted'])}
                 aria-hidden="true"
               />
             )}
             <span className="truncate">{agent.quotaText}</span>
           </span>
         )}
-        <Badge
-          size="sm"
-          tone="neutral"
-          className="ml-auto max-w-[55%] truncate"
-        >
+        <Badge size="sm" tone="neutral" className="ml-auto max-w-[55%] truncate">
           <span className="truncate">{agent.statusText}</span>
         </Badge>
         <ChevronRight
@@ -191,7 +169,7 @@ export function AgentInventoryCardView({
       {agent.adapterMessage && (
         <p
           className="m-0 truncate text-caption leading-4 text-text-secondary"
-          role={agent.adapterFailed ? "alert" : "status"}
+          role={agent.adapterFailed ? 'alert' : 'status'}
         >
           {agent.adapterMessage}
         </p>

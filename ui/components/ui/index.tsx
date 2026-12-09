@@ -1,6 +1,6 @@
-import { useCopyState } from "./useCopyState";
-import { Sensitive, useSensitiveText } from "../Sensitive";
-import { maskSensitive } from "../../privacyMask";
+import { useCopyState } from './useCopyState';
+import { Sensitive, useSensitiveText } from '../Sensitive';
+import { maskSensitive } from '../../privacyMask';
 import {
   createContext,
   isValidElement,
@@ -16,7 +16,7 @@ import {
   type ReactElement,
   type ReactNode,
   type Ref,
-} from "react";
+} from 'react';
 import {
   Bot,
   Check,
@@ -29,31 +29,28 @@ import {
   LoaderCircle,
   Search,
   type LucideIcon,
-} from "lucide-react";
-import { t } from "../../i18n";
-import { Alert as KitAlert } from "../kit/alert";
-import { Button as KitButton } from "../kit/button";
-import { CheckboxPrimitive } from "../kit/checkbox";
-import { Empty as KitEmpty } from "../kit/empty";
-import { Field as KitField } from "../kit/field";
-import { InputPrimitive } from "../kit/input";
-import { MenuPrimitive } from "../kit/menu";
-import { consumeOutsidePointerGesture } from "../kit/outside-pointer";
-import { RadioGroupPrimitive, RadioPrimitive } from "../kit/radio-group";
-import { SelectPrimitive } from "../kit/select";
-import { Loading as KitLoading } from "../kit/spinner";
-import { SwitchPrimitive } from "../kit/switch";
-import {
-  TooltipPrimitive,
-  TooltipProvider as KitTooltipProvider,
-} from "../kit/tooltip";
-import { cn } from "../kit/utils";
-import { HoverScope } from "./HoverScope";
-import ChoiceTrigger from "./ChoiceTrigger";
+} from 'lucide-react';
+import { t } from '../../i18n';
+import { Alert as KitAlert } from '../kit/alert';
+import { Button as KitButton } from '../kit/button';
+import { CheckboxPrimitive } from '../kit/checkbox';
+import { Empty as KitEmpty } from '../kit/empty';
+import { Field as KitField } from '../kit/field';
+import { InputPrimitive } from '../kit/input';
+import { MenuPrimitive } from '../kit/menu';
+import { consumeOutsidePointerGesture } from '../kit/outside-pointer';
+import { RadioGroupPrimitive, RadioPrimitive } from '../kit/radio-group';
+import { SelectPrimitive } from '../kit/select';
+import { Loading as KitLoading } from '../kit/spinner';
+import { SwitchPrimitive } from '../kit/switch';
+import { TooltipPrimitive, TooltipProvider as KitTooltipProvider } from '../kit/tooltip';
+import { cn } from '../kit/utils';
+import { HoverScope } from './HoverScope';
+import ChoiceTrigger from './ChoiceTrigger';
 
 export { HoverScope };
-export { SetupAction } from "./SetupChoice";
-export { LoadingIndicator } from "./Feedback";
+export { SetupAction } from './SetupChoice';
+export { LoadingIndicator } from './Feedback';
 
 export type IconSize = 10 | 11 | 12 | 13 | 14 | 16 | 18 | 20 | 24 | 26 | 28 | 32;
 
@@ -61,7 +58,7 @@ export function Icon({
   icon: Component,
   size = 16,
   strokeWidth = 1.75,
-  className = "",
+  className = '',
 }: {
   icon: LucideIcon;
   size?: IconSize;
@@ -79,47 +76,27 @@ export function Icon({
   );
 }
 
-export function BrandMark({
-  markup,
-  size = 40,
-}: {
-  markup?: string;
-  size?: number;
-}) {
+export function BrandMark({ markup, size = 40 }: { markup?: string; size?: number }) {
   return (
-    <span
-      className="brand-mark"
-      style={{ width: size, height: size }}
-      aria-hidden="true"
-    >
-      {markup ? (
-        <span dangerouslySetInnerHTML={{ __html: markup }} />
-      ) : (
-        <Icon icon={Bot} size={20} />
-      )}
+    <span className="brand-mark" style={{ width: size, height: size }} aria-hidden="true">
+      {markup ? <span dangerouslySetInnerHTML={{ __html: markup }} /> : <Icon icon={Bot} size={20} />}
     </span>
   );
 }
 
 export function Button({
-  variant = "secondary",
+  variant = 'secondary',
   presentation,
   busy = false,
   children,
-  className = "",
+  className = '',
   disabled,
   title,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?:
-    | "primary"
-    | "secondary"
-    | "ghost"
-    | "link"
-    | "danger"
-    | "danger-outline";
+  variant?: 'primary' | 'secondary' | 'ghost' | 'link' | 'danger' | 'danger-outline';
   busy?: boolean;
-  presentation?: "record-link";
+  presentation?: 'record-link';
   ref?: Ref<HTMLButtonElement>;
 }) {
   return (
@@ -131,8 +108,8 @@ export function Button({
         busy={busy}
         disabled={disabled || busy}
         data-presentation={presentation}
-        aria-busy={busy || props["aria-busy"]}
-        className={cn("button", variant, busy && "pending", className)}
+        aria-busy={busy || props['aria-busy']}
+        className={cn('button', variant, busy && 'pending', className)}
       >
         {children}
       </KitButton>
@@ -147,9 +124,9 @@ export function IconButton({
   size = 16,
   compact = false,
   filled = false,
-  className = "",
+  className = '',
   ...props
-}: Omit<Parameters<typeof Button>[0], "children" | "title"> & {
+}: Omit<Parameters<typeof Button>[0], 'children' | 'title'> & {
   icon: LucideIcon;
   label: string;
   size?: IconSize;
@@ -159,46 +136,42 @@ export function IconButton({
   return (
     <Button
       {...props}
-      variant={props.variant ?? (filled ? "secondary" : "ghost")}
+      variant={props.variant ?? (filled ? 'secondary' : 'ghost')}
       disabled={props.disabled || busy}
       aria-busy={busy || undefined}
       aria-label={label}
       className={cn(
-        "icon-button h-(--icon-button-size) w-(--icon-button-size) min-h-0 rounded-circle p-0",
-        compact && "compact",
-        filled && "filled",
+        'icon-button h-(--icon-button-size) w-(--icon-button-size) min-h-0 rounded-circle p-0',
+        compact && 'compact',
+        filled && 'filled',
         className,
       )}
     >
-      <Icon
-        icon={busy ? LoaderCircle : icon}
-        size={size}
-        className={busy ? "spin" : ""}
-      />
+      <Icon icon={busy ? LoaderCircle : icon} size={size} className={busy ? 'spin' : ''} />
     </Button>
   );
 }
 
 export function Input({
-  className = "",
+  className = '',
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) {
-  return <InputPrimitive {...props} className={cn("input", className)} />;
+  return <InputPrimitive {...props} className={cn('input', className)} />;
 }
 
 export function SearchInput({
-  className = "",
+  className = '',
   placeholder,
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & { placeholder: string }) {
   return (
-    <label className={cn("search", className)}>
+    <label className={cn('search', className)}>
       <Icon icon={Search} size={14} />
       <InputPrimitive
         type="search"
         {...props}
         placeholder={placeholder}
-        aria-label={props["aria-label"] ?? placeholder}
+        aria-label={props['aria-label'] ?? placeholder}
         className="input"
       />
     </label>
@@ -210,7 +183,7 @@ export function Field({
   label,
   error,
   help,
-  helpPlacement = "end",
+  helpPlacement = 'end',
   compact = false,
   children,
 }: {
@@ -218,7 +191,7 @@ export function Field({
   label: ReactNode;
   error?: string;
   help?: ReactNode;
-  helpPlacement?: "end" | "label";
+  helpPlacement?: 'end' | 'label';
   compact?: boolean;
   children: ReactNode;
 }) {
@@ -240,7 +213,7 @@ export function Field({
 export function Notice({
   children,
   title,
-  tone = "danger",
+  tone = 'danger',
   action,
   actionBelow = false,
   layout,
@@ -249,15 +222,15 @@ export function Notice({
 }: {
   children: ReactNode;
   title?: ReactNode;
-  layout?: "inline" | "stacked";
-  tone?: "danger" | "warning" | "success";
+  layout?: 'inline' | 'stacked';
+  tone?: 'danger' | 'warning' | 'success';
   action?: ReactNode;
   actionBelow?: boolean;
   compact?: boolean;
   elevated?: boolean;
 }) {
   const protect = useSensitiveText();
-  const body = typeof children === "string" ? protect(children) : children;
+  const body = typeof children === 'string' ? protect(children) : children;
   return (
     <KitAlert
       tone={tone}
@@ -267,12 +240,7 @@ export function Notice({
       layout={layout}
       compact={compact}
       elevated={elevated}
-      className={cn(
-        "notice",
-        layout && `notice-${layout}`,
-        tone,
-        actionBelow && "notice-action-below",
-      )}
+      className={cn('notice', layout && `notice-${layout}`, tone, actionBelow && 'notice-action-below')}
     >
       {body}
     </KitAlert>
@@ -291,18 +259,13 @@ export function Empty({
   inset?: boolean;
 }) {
   return (
-    <KitEmpty
-      icon={icon}
-      action={action}
-      inset={inset}
-      className={cn("empty", !inset && "empty-flush")}
-    >
+    <KitEmpty icon={icon} action={action} inset={inset} className={cn('empty', !inset && 'empty-flush')}>
       {children}
     </KitEmpty>
   );
 }
 
-export function Loading({ label = t("loading") }: { label?: string }) {
+export function Loading({ label = t('loading') }: { label?: string }) {
   return <KitLoading label={label} className="loading" />;
 }
 
@@ -312,16 +275,16 @@ export function Switch({
   label,
   disabled,
   id,
-  "aria-describedby": describedBy,
+  'aria-describedby': describedBy,
 }: {
   checked: boolean;
   onChange: (value: boolean) => void;
   label: string;
   disabled?: boolean;
   id?: string;
-  "aria-describedby"?: string;
+  'aria-describedby'?: string;
 }) {
-  const state = checked ? "checked" : "unchecked";
+  const state = checked ? 'checked' : 'unchecked';
   return (
     <SwitchPrimitive.Root
       id={id}
@@ -344,19 +307,15 @@ export function Checkbox({
   children,
   disabled,
 }: {
-  checked: boolean | "indeterminate";
+  checked: boolean | 'indeterminate';
   onChange: (value: boolean) => void;
   children: ReactNode;
   disabled?: boolean;
 }) {
   const id = useId();
   const labelId = useId();
-  const indeterminate = checked === "indeterminate";
-  const state = indeterminate
-    ? "indeterminate"
-    : checked
-      ? "checked"
-      : "unchecked";
+  const indeterminate = checked === 'indeterminate';
+  const state = indeterminate ? 'indeterminate' : checked ? 'checked' : 'unchecked';
   return (
     <div className="checkbox-label">
       <CheckboxPrimitive.Root
@@ -369,15 +328,9 @@ export function Checkbox({
         data-state={state}
         className="checkbox"
       >
-        <CheckboxPrimitive.Indicator>
-          {indeterminate ? "−" : <Icon icon={Check} />}
-        </CheckboxPrimitive.Indicator>
+        <CheckboxPrimitive.Indicator>{indeterminate ? '−' : <Icon icon={Check} />}</CheckboxPrimitive.Indicator>
       </CheckboxPrimitive.Root>
-      <label
-        id={labelId}
-        htmlFor={id}
-        className="min-w-0 cursor-pointer wrap-anywhere"
-      >
+      <label id={labelId} htmlFor={id} className="min-w-0 cursor-pointer wrap-anywhere">
         {children}
       </label>
     </div>
@@ -409,8 +362,8 @@ export function SingleChoice({
   optionCards = false,
   dropdown = false,
   menuLabel,
-  position = "popper",
-  side = "bottom",
+  position = 'popper',
+  side = 'bottom',
   navigation = false,
   tabs = false,
   tiles = false,
@@ -430,16 +383,16 @@ export function SingleChoice({
   optionCards?: boolean;
   dropdown?: boolean;
   menuLabel?: string;
-  position?: "popper" | "item-aligned";
-  side?: "bottom" | "right";
+  position?: 'popper' | 'item-aligned';
+  side?: 'bottom' | 'right';
   navigation?: boolean;
   tabs?: boolean;
   tiles?: boolean;
-  form?: "setup-row" | "setup-product" | "equal-pills" | "content-pills";
+  form?: 'setup-row' | 'setup-product' | 'equal-pills' | 'content-pills';
   secondaryFrom?: number;
 }) {
-  cards ||= form === "setup-row";
-  tiles ||= form === "setup-product";
+  cards ||= form === 'setup-row';
+  tiles ||= form === 'setup-product';
   const container = useRef<HTMLDivElement>(null);
   const measure = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -450,11 +403,7 @@ export function SingleChoice({
   useLayoutEffect(() => {
     const check = () => {
       setContentWidth(measure.current?.scrollWidth);
-      setFits(
-        !!container.current &&
-          !!measure.current &&
-          measure.current.scrollWidth <= container.current.clientWidth,
-      );
+      setFits(!!container.current && !!measure.current && measure.current.scrollWidth <= container.current.clientWidth);
     };
     check();
     const observer = new ResizeObserver(check);
@@ -468,24 +417,17 @@ export function SingleChoice({
       ref={container}
       data-form={form}
       data-secondary-from={secondaryFrom}
-      style={
-        compact
-          ? { width: dropdown ? "max-content" : contentWidth }
-          : undefined
-      }
-      className={`choice ${fill ? "choice-fill" : ""} ${swatches ? "choice-swatches" : ""} ${cards ? "choice-cards" : ""} ${optionCards ? "choice-option-cards" : ""} ${dropdown ? "choice-dropdown" : ""} ${navigation ? "choice-navigation" : ""} ${tabs ? "choice-tabs" : ""} ${tiles ? "choice-tiles" : ""}`}
+      style={compact ? { width: dropdown ? 'max-content' : contentWidth } : undefined}
+      className={`choice ${fill ? 'choice-fill' : ''} ${swatches ? 'choice-swatches' : ''} ${cards ? 'choice-cards' : ''} ${optionCards ? 'choice-option-cards' : ''} ${dropdown ? 'choice-dropdown' : ''} ${navigation ? 'choice-navigation' : ''} ${tabs ? 'choice-tabs' : ''} ${tiles ? 'choice-tiles' : ''}`}
     >
       {(swatches || tabs || options.length <= 5) && (
         <div
-          className={`choice-measure ${iconOnly ? "choice-icon-only" : ""} ${swatches ? "choice-measure-swatches" : ""}`}
+          className={`choice-measure ${iconOnly ? 'choice-icon-only' : ''} ${swatches ? 'choice-measure-swatches' : ''}`}
           aria-hidden="true"
         >
           <div ref={measure}>
             {options.map((option) => (
-              <span
-                key={option.value}
-                data-selected={option.value === value || undefined}
-              >
+              <span key={option.value} data-selected={option.value === value || undefined}>
                 {!swatches && (
                   <>
                     {option.graphic}
@@ -499,26 +441,20 @@ export function SingleChoice({
         </div>
       )}
       {!dropdown &&
-      (tiles ||
-        navigation ||
-        cards ||
-        optionCards ||
-        ((swatches || tabs || options.length <= 5) && fits)) ? (
+      (tiles || navigation || cards || optionCards || ((swatches || tabs || options.length <= 5) && fits)) ? (
         <RadioGroupPrimitive
           value={value}
           onValueChange={(next) => {
-            if (typeof next === "string") onChange(next);
+            if (typeof next === 'string') onChange(next);
           }}
           disabled={disabled}
           aria-label={label}
-          aria-orientation={
-            cards || optionCards || navigation ? "vertical" : "horizontal"
-          }
-          className={`choice-radio ${tiles || navigation || cards || optionCards || swatches || tabs ? "" : "choice-pills"} ${iconOnly ? "choice-icon-only" : ""}`}
+          aria-orientation={cards || optionCards || navigation ? 'vertical' : 'horizontal'}
+          className={`choice-radio ${tiles || navigation || cards || optionCards || swatches || tabs ? '' : 'choice-pills'} ${iconOnly ? 'choice-icon-only' : ''}`}
           style={
             tiles || navigation || cards || optionCards || swatches
               ? undefined
-              : { width: fill ? "100%" : contentWidth }
+              : { width: fill ? '100%' : contentWidth }
           }
         >
           {options.map((option, index) => (
@@ -529,26 +465,13 @@ export function SingleChoice({
               nativeButton
               render={<button type="button" value={option.value} />}
               className="choice-option"
-              data-state={option.value === value ? "checked" : "unchecked"}
-              data-secondary={
-                (secondaryFrom !== undefined && index >= secondaryFrom) ||
-                undefined
-              }
+              data-state={option.value === value ? 'checked' : 'unchecked'}
+              data-secondary={(secondaryFrom !== undefined && index >= secondaryFrom) || undefined}
               data-description={!!option.description || undefined}
               data-hover-target={navigation ? option.value : undefined}
               aria-label={option.label}
-              title={
-                iconOnly
-                  ? option.label
-                  : option.disabled
-                    ? option.description
-                    : undefined
-              }
-              style={
-                option.color
-                  ? ({ "--swatch": option.color } as CSSProperties)
-                  : undefined
-              }
+              title={iconOnly ? option.label : option.disabled ? option.description : undefined}
+              style={option.color ? ({ '--swatch': option.color } as CSSProperties) : undefined}
             >
               {swatches ? (
                 <span className="choice-swatch" aria-hidden="true" />
@@ -559,19 +482,10 @@ export function SingleChoice({
                   {!iconOnly && (
                     <span data-label={tabs ? option.label : undefined}>
                       {option.label}
-                      {(cards ||
-                        optionCards ||
-                        navigation ||
-                        form === "setup-product") && (
+                      {(cards || optionCards || navigation || form === 'setup-product') && (
                         <>
-                          {option.description && (
-                            <small>{option.description}</small>
-                          )}
-                          {option.warning && (
-                            <small className="choice-warning">
-                              {option.warning}
-                            </small>
-                          )}
+                          {option.description && <small>{option.description}</small>}
+                          {option.warning && <small className="choice-warning">{option.warning}</small>}
                         </>
                       )}
                     </span>
@@ -585,7 +499,7 @@ export function SingleChoice({
         <MenuPrimitive.Root
           open={open}
           onOpenChange={(next, details) => {
-            if (!next && details.reason === "outside-press") {
+            if (!next && details.reason === 'outside-press') {
               consumeOutsidePointerGesture(details.event);
             }
             setOpen(next);
@@ -593,17 +507,13 @@ export function SingleChoice({
         >
           <MenuPrimitive.Trigger
             onKeyDown={(event) => {
-              if (!open && !disabled && event.key === "Enter") {
+              if (!open && !disabled && event.key === 'Enter') {
                 event.preventDefault();
                 setOpen(true);
               }
             }}
             render={
-              <ChoiceTrigger
-                aria-label={label}
-                disabled={disabled}
-                side={side}
-              >
+              <ChoiceTrigger aria-label={label} disabled={disabled} side={side}>
                 {selectedOption?.label}
               </ChoiceTrigger>
             }
@@ -620,18 +530,16 @@ export function SingleChoice({
                 className="select-content choice-labelled-menu"
                 aria-label={menuLabel}
                 style={{
-                  maxHeight: "var(--available-height)",
-                  overflowY: "auto",
+                  maxHeight: 'var(--available-height)',
+                  overflowY: 'auto',
                 }}
               >
                 <MenuPrimitive.Group>
-                  <MenuPrimitive.GroupLabel className="choice-menu-label">
-                    {menuLabel}
-                  </MenuPrimitive.GroupLabel>
+                  <MenuPrimitive.GroupLabel className="choice-menu-label">{menuLabel}</MenuPrimitive.GroupLabel>
                   <MenuPrimitive.RadioGroup
                     value={value}
                     onValueChange={(next) => {
-                      if (typeof next === "string") onChange(next);
+                      if (typeof next === 'string') onChange(next);
                     }}
                   >
                     <HoverScope tracking="highlighted">
@@ -642,9 +550,7 @@ export function SingleChoice({
                           disabled={option.disabled}
                           closeOnClick
                           className="select-item"
-                          data-state={
-                            option.value === value ? "checked" : "unchecked"
-                          }
+                          data-state={option.value === value ? 'checked' : 'unchecked'}
                           data-hover-target={option.value}
                         >
                           <span>{option.label}</span>
@@ -664,14 +570,14 @@ export function SingleChoice({
         <SelectPrimitive.Root
           open={open}
           onOpenChange={(next, details) => {
-            if (!next && details.reason === "outside-press") {
+            if (!next && details.reason === 'outside-press') {
               consumeOutsidePointerGesture(details.event);
             }
             setOpen(next);
           }}
           value={value}
           onValueChange={(next) => {
-            if (typeof next === "string") onChange(next);
+            if (typeof next === 'string') onChange(next);
           }}
           disabled={disabled}
         >
@@ -679,22 +585,20 @@ export function SingleChoice({
             className="select-trigger"
             aria-label={label}
             onKeyDown={(event) => {
-              if (!open && !disabled && event.key === "Enter") {
+              if (!open && !disabled && event.key === 'Enter') {
                 event.preventDefault();
                 setOpen(true);
               }
             }}
           >
-            <SelectPrimitive.Value>
-              {selectedOption?.label ?? value}
-            </SelectPrimitive.Value>
+            <SelectPrimitive.Value>{selectedOption?.label ?? value}</SelectPrimitive.Value>
             <SelectPrimitive.Icon>
-              <Icon icon={side === "right" ? ChevronRight : ChevronDown} />
+              <Icon icon={side === 'right' ? ChevronRight : ChevronDown} />
             </SelectPrimitive.Icon>
           </SelectPrimitive.Trigger>
           <SelectPrimitive.Portal>
             <SelectPrimitive.Positioner
-              alignItemWithTrigger={position === "item-aligned"}
+              alignItemWithTrigger={position === 'item-aligned'}
               side={side}
               align="start"
               sideOffset={6}
@@ -704,8 +608,8 @@ export function SingleChoice({
               <SelectPrimitive.Popup
                 className="select-content"
                 style={{
-                  minWidth: "var(--anchor-width)",
-                  maxHeight: "var(--available-height)",
+                  minWidth: 'var(--anchor-width)',
+                  maxHeight: 'var(--available-height)',
                 }}
               >
                 <SelectPrimitive.ScrollUpArrow className="select-scroll">
@@ -719,14 +623,10 @@ export function SingleChoice({
                         value={option.value}
                         disabled={option.disabled}
                         className="select-item"
-                        data-state={
-                          option.value === value ? "checked" : "unchecked"
-                        }
+                        data-state={option.value === value ? 'checked' : 'unchecked'}
                         data-hover-target={option.value}
                       >
-                        <SelectPrimitive.ItemText>
-                          {option.label}
-                        </SelectPrimitive.ItemText>
+                        <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
                         <SelectPrimitive.ItemIndicator>
                           <Icon icon={Check} />
                         </SelectPrimitive.ItemIndicator>
@@ -746,20 +646,20 @@ export function SingleChoice({
   );
 }
 
-export { DialogClose } from "./Dialog";
-export { default as Dialog, DialogActions } from "./Dialog";
+export { DialogClose } from './Dialog';
+export { default as Dialog, DialogActions } from './Dialog';
 
 const TooltipContext = createContext(false);
 
 export function Tooltip({
   text,
   children,
-  side = "top",
+  side = 'top',
   hoverOnly = false,
 }: {
   text: ReactNode;
   children: ReactNode;
-  side?: "top" | "bottom" | "left" | "right";
+  side?: 'top' | 'bottom' | 'left' | 'right';
   hoverOnly?: boolean;
 }) {
   const provided = useContext(TooltipContext);
@@ -782,10 +682,10 @@ export function Tooltip({
     <TooltipPrimitive.Root
       open={open}
       onOpenChange={(next, details) => {
-        if (details.reason === "escape-key") {
+        if (details.reason === 'escape-key') {
           details.allowPropagation();
         }
-        if (hoverOnly && next && (!pointerHover.current || details.reason !== "trigger-hover")) {
+        if (hoverOnly && next && (!pointerHover.current || details.reason !== 'trigger-hover')) {
           return;
         }
         setOpen(next);
@@ -798,7 +698,7 @@ export function Tooltip({
           hoverOnly
             ? (event) => {
                 if (
-                  event.pointerType === "mouse" &&
+                  event.pointerType === 'mouse' &&
                   event.buttons === 0 &&
                   (event.movementX !== 0 || event.movementY !== 0)
                 )
@@ -818,12 +718,8 @@ export function Tooltip({
           collisionPadding={10}
           className="z-70 pointer-events-auto"
         >
-          <TooltipPrimitive.Popup
-            role="tooltip"
-            className="tooltip"
-            data-state={open ? "open" : "closed"}
-          >
-            {typeof text === "string" ? protect(text) : text}
+          <TooltipPrimitive.Popup role="tooltip" className="tooltip" data-state={open ? 'open' : 'closed'}>
+            {typeof text === 'string' ? protect(text) : text}
           </TooltipPrimitive.Popup>
         </TooltipPrimitive.Positioner>
       </TooltipPrimitive.Portal>
@@ -868,7 +764,7 @@ export function Menu({
     <MenuPrimitive.Root
       open={open}
       onOpenChange={(next, details) => {
-        if (!next && details.reason === "outside-press") {
+        if (!next && details.reason === 'outside-press') {
           consumeOutsidePointerGesture(details.event);
         }
         setOpen(next);
@@ -876,18 +772,14 @@ export function Menu({
     >
       <MenuPrimitive.Trigger render={triggerNode} />
       <MenuPrimitive.Portal>
-        <MenuPrimitive.Positioner
-          sideOffset={6}
-          collisionPadding={12}
-          className="z-[65] pointer-events-auto"
-        >
+        <MenuPrimitive.Positioner sideOffset={6} collisionPadding={12} className="z-[65] pointer-events-auto">
           <MenuPrimitive.Popup className="menu" aria-label={label}>
             <HoverScope tracking="highlighted">
               {items.map((item, index) => (
                 <MenuPrimitive.Item
                   key={index}
                   data-hover-target={item.danger ? undefined : String(index)}
-                  className={`menu-item ${item.danger ? "danger" : ""}`}
+                  className={`menu-item ${item.danger ? 'danger' : ''}`}
                   disabled={item.disabled}
                   onClick={item.action}
                 >
@@ -907,7 +799,7 @@ export function CopyField({
   label,
   password = false,
   loading = false,
-  placeholder = "",
+  placeholder = '',
 }: {
   value: string;
   label: string;
@@ -929,16 +821,10 @@ export function CopyField({
           tabIndex={0}
           onCopy={(event) => {
             event.preventDefault();
-            event.clipboardData.setData("text/plain", value);
+            event.clipboardData.setData('text/plain', value);
           }}
         >
-          {value ? (
-            <Sensitive>
-              {password && !visible ? maskSensitive(value, true) : value}
-            </Sensitive>
-          ) : (
-            placeholder
-          )}
+          {value ? <Sensitive>{password && !visible ? maskSensitive(value, true) : value}</Sensitive> : placeholder}
         </div>
         {loading ? (
           <Icon icon={LoaderCircle} className="spin" />
@@ -947,13 +833,13 @@ export function CopyField({
             {password && (
               <IconButton
                 icon={visible ? EyeOff : Eye}
-                label={t(visible ? "hideSecret" : "showSecret")}
+                label={t(visible ? 'hideSecret' : 'showSecret')}
                 onClick={() => setVisible(!visible)}
               />
             )}
             <IconButton
               icon={copied ? Check : Copy}
-              label={t(copied ? "copied" : "copy")}
+              label={t(copied ? 'copied' : 'copy')}
               disabled={!value}
               onClick={() => {
                 void copy(value);
@@ -969,17 +855,17 @@ export function CopyField({
       )}
       {copied && (
         <span className="sr-only" role="status">
-          {t("copied")}
+          {t('copied')}
         </span>
       )}
     </div>
   );
 }
 
-import "./TaskControls.css";
-import "./SetupChoice.css";
-import "./CopyField.css";
+import './TaskControls.css';
+import './SetupChoice.css';
+import './CopyField.css';
 
-export { default as Panel } from "./Panel";
+export { default as Panel } from './Panel';
 
-export { default as ConfirmDialog } from "./ConfirmDialog";
+export { default as ConfirmDialog } from './ConfirmDialog';

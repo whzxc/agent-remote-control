@@ -10,8 +10,14 @@ export function compactDuration(ms: number) {
 }
 
 export function durationText(value: number) {
-  if (value < 1000) return t("activity.milliseconds", { count: Math.floor(value) });
-  const seconds = Math.floor(value / 1000), minutes = Math.floor(seconds / 60), hours = Math.floor(minutes / 60);
-  return t(hours ? "timeline.durationHours" : minutes ? "timeline.durationMinutes" : "activity.seconds",
-    { hours, minutes: minutes % 60, seconds: seconds % 60, count: seconds });
+  if (value < 1000) return t('activity.milliseconds', { count: Math.floor(value) });
+  const seconds = Math.floor(value / 1000),
+    minutes = Math.floor(seconds / 60),
+    hours = Math.floor(minutes / 60);
+  return t(hours ? 'timeline.durationHours' : minutes ? 'timeline.durationMinutes' : 'activity.seconds', {
+    hours,
+    minutes: minutes % 60,
+    seconds: seconds % 60,
+    count: seconds,
+  });
 }

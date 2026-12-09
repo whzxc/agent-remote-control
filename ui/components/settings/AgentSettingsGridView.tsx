@@ -1,21 +1,12 @@
-import { Gauge, Settings } from "lucide-react";
-import type { ReactElement, ReactNode } from "react";
-import { useI18n } from "../../i18n/react";
-import { Notice } from "../kit/alert";
-import { IconButton } from "../kit/button";
-import { Loading } from "../kit/spinner";
-import {
-  AgentBrandGlyph,
-  AgentInventoryCardView,
-  type AgentCardItem,
-} from "./AgentInventoryCardView";
+import { Gauge, Settings } from 'lucide-react';
+import type { ReactElement, ReactNode } from 'react';
+import { useI18n } from '../../i18n/react';
+import { Notice } from '../kit/alert';
+import { IconButton } from '../kit/button';
+import { Loading } from '../kit/spinner';
+import { AgentBrandGlyph, AgentInventoryCardView, type AgentCardItem } from './AgentInventoryCardView';
 
-export {
-  AgentBrandGlyph,
-  AgentInventoryCardView,
-  type AgentCardItem,
-  type QuotaTone,
-} from "./AgentInventoryCardView";
+export { AgentBrandGlyph, AgentInventoryCardView, type AgentCardItem, type QuotaTone } from './AgentInventoryCardView';
 
 export interface UninstalledAgentItem {
   id: string;
@@ -60,43 +51,28 @@ export function AgentSettingsGridView({
     <div className="flex min-w-0 flex-col gap-4">
       <div className="flex min-w-0 flex-col gap-2.5">
         <div className="flex min-h-8 items-center gap-1.5">
-          <h3 className="m-0 mr-2 text-meta font-semibold leading-4 text-text-secondary">
-            {t("installedAgents")}
-          </h3>
-          <IconButton
-            compact
-            icon={Gauge}
-            label={t("trayUsage")}
-            onClick={onOpenOverview}
-          />
-          <IconButton
-            compact
-            icon={Settings}
-            label={t("agentDisplaySettings")}
-            onClick={onOpenDisplaySettings}
-          />
+          <h3 className="m-0 mr-2 text-meta font-semibold leading-4 text-text-secondary">{t('installedAgents')}</h3>
+          <IconButton compact icon={Gauge} label={t('trayUsage')} onClick={onOpenOverview} />
+          <IconButton compact icon={Settings} label={t('agentDisplaySettings')} onClick={onOpenDisplaySettings} />
         </div>
         {!loaded && loading && <Loading />}
         {!loaded && !loading && !loadError && (
           <Notice compact tone="info">
-            {t("agentsNotLoaded")}
+            {t('agentsNotLoaded')}
           </Notice>
         )}
         {!!loadError && (
           <Notice compact tone="danger">
-            {t("agentsRequestFailed")}
+            {t('agentsRequestFailed')}
             <br />
             <small>{loadError}</small>
           </Notice>
         )}
-        {loaded &&
-          !loadError &&
-          installed.length === 0 &&
-          uninstalled.length === 0 && (
-            <Notice compact tone="info">
-              {t("agentsEmpty")}
-            </Notice>
-          )}
+        {loaded && !loadError && installed.length === 0 && uninstalled.length === 0 && (
+          <Notice compact tone="info">
+            {t('agentsEmpty')}
+          </Notice>
+        )}
         {installed.length > 0 && (
           <div className="agent-grid grid grid-cols-[repeat(auto-fill,minmax(min(100%,272px),1fr))] gap-3">
             {installed.map((agent) =>
@@ -118,9 +94,7 @@ export function AgentSettingsGridView({
 
       {uninstalled.length > 0 && (
         <div className="flex min-w-0 flex-col gap-2">
-          <h3 className="m-0 text-meta font-semibold leading-4 text-text-secondary">
-            {t("notInstalledAgents")}
-          </h3>
+          <h3 className="m-0 text-meta font-semibold leading-4 text-text-secondary">{t('notInstalledAgents')}</h3>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,208px),1fr))] gap-2">
             {uninstalled.map((agent) => (
               <a
@@ -133,11 +107,7 @@ export function AgentSettingsGridView({
                 }}
                 className="flex min-w-0 items-center gap-2 rounded-kit-field border border-border bg-surface-subtle px-3 py-2 text-small text-text-secondary no-underline hover:border-border-strong hover:text-foreground"
               >
-                <AgentBrandGlyph
-                  markup={agent.iconMarkup}
-                  icon={agent.icon}
-                  size={20}
-                />
+                <AgentBrandGlyph markup={agent.iconMarkup} icon={agent.icon} size={20} />
                 <span className="truncate">{agent.title}</span>
               </a>
             ))}

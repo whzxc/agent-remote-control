@@ -6,20 +6,26 @@ import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv
 import { vetGo } from './go-vet.mjs';
 
 const cwd = fileURLToPath(new URL('../', import.meta.url));
-const runNode = args => execFileSync(process.execPath, args, { cwd, stdio: 'inherit' });
-const read = file => readFileSync(new URL(file, import.meta.url), 'utf8');
-const json = file => JSON.parse(read(file));
+const runNode = (args) => execFileSync(process.execPath, args, { cwd, stdio: 'inherit' });
+const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8');
+const json = (file) => JSON.parse(read(file));
 
 function checkMcpSurface() {
   const catalog = json('../shared/core/catalog.json');
   const notifications = json('../shared/core/notification-events.json');
   const frozen = json('./frozen-mcp-surface.json');
-  const tools = catalog.tools.map(({ name, inputSchema, annotations, outputSchema }) => {
-    assert.equal(outputSchema, undefined, `${name} must not advertise an output schema.`);
-    return { name, inputSchema, annotations };
-  }).sort((a, b) => a.name.localeCompare(b.name));
-  const events = notifications.events.map(({ name, delivery, inputSchema, payloadSchema }) =>
-    ({ name, delivery, inputSchema, payloadSchema }));
+  const tools = catalog.tools
+    .map(({ name, inputSchema, annotations, outputSchema }) => {
+      assert.equal(outputSchema, undefined, `${name} must not advertise an output schema.`);
+      return { name, inputSchema, annotations };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const events = notifications.events.map(({ name, delivery, inputSchema, payloadSchema }) => ({
+    name,
+    delivery,
+    inputSchema,
+    payloadSchema,
+  }));
   assert.deepEqual({ tools, events }, frozen, 'The frozen MCP tool or event surface changed.');
 
   const validator = new AjvJsonSchemaValidator();

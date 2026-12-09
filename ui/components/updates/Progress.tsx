@@ -1,15 +1,7 @@
-import "./Progress.css";
-import { ProgressPrimitive } from "../kit/progress";
+import './Progress.css';
+import { ProgressPrimitive } from '../kit/progress';
 
-export function Progress({
-  value,
-  label,
-  color,
-}: {
-  value: number;
-  label: string;
-  color?: string;
-}) {
+export function Progress({ value, label, color }: { value: number; label: string; color?: string }) {
   const clamped = Math.max(0, Math.min(100, value));
   return (
     <ProgressPrimitive.Root value={clamped} aria-label={label}>

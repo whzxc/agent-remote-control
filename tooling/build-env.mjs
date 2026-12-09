@@ -20,8 +20,10 @@ export function goTarget(value = `${process.platform}/${process.arch}`) {
   let [os, arch] = (aliases[value] || value).split('/');
   if (os === 'win32') os = 'windows';
   if (arch === 'x64') arch = 'amd64';
-  if (!/^(darwin|windows|linux)\/(amd64|arm64)$/.test(`${os}/${arch}`) ||
-      !(aliases[value] || value).match(/^[^/]+\/[^/]+$/)) {
+  if (
+    !/^(darwin|windows|linux)\/(amd64|arm64)$/.test(`${os}/${arch}`) ||
+    !(aliases[value] || value).match(/^[^/]+\/[^/]+$/)
+  ) {
     throw new Error(`Expected a Go desktop or Core target, got ${value}.`);
   }
   return { os, arch, name: `${os}/${arch}`, suffix: os === 'windows' ? '.exe' : '' };

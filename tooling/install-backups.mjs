@@ -6,9 +6,9 @@ export const backupRoot = fileURLToPath(new URL('../.local/install-backups/macos
 
 export function pruneInstallBackups(root = backupRoot) {
   const entries = readdirSync(root, { withFileTypes: true })
-    .filter(entry => entry.isDirectory() && /^installed-\d+$/.test(entry.name))
-    .map(entry => path.join(root, entry.name))
-    .filter(directory => statSync(path.join(directory, 'previous-app.zip')).isFile())
+    .filter((entry) => entry.isDirectory() && /^installed-\d+$/.test(entry.name))
+    .map((entry) => path.join(root, entry.name))
+    .filter((directory) => statSync(path.join(directory, 'previous-app.zip')).isFile())
     .sort((a, b) => Number(path.basename(b).slice(10)) - Number(path.basename(a).slice(10)));
   const removed = entries.slice(2);
   for (const directory of removed) rmSync(directory, { recursive: true });

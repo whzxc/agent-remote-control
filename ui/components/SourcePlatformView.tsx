@@ -5,8 +5,13 @@ import SourcePanelHeader from './composites/SourcePanelHeader';
 import { PlatformConnectors } from './PlatformsPage';
 import SourceIcon from './SourceIcon';
 
-export default function SourcePlatformView({ platform, widthControl }: {
-  platform: string; widthControl?: ReactNode; onBusy?: (busy: boolean) => void;
+export default function SourcePlatformView({
+  platform,
+  widthControl,
+}: {
+  platform: string;
+  widthControl?: ReactNode;
+  onBusy?: (busy: boolean) => void;
 }) {
   const { t } = useI18n();
   const { id, displayName } = controlSourcePlatform(platform);

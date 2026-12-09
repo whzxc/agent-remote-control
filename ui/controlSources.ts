@@ -1,9 +1,9 @@
 import registry from '../shared/control-sources.json';
 
 export const controlSources = registry;
-export const curatedSources = controlSources.filter(source => source.curated);
+export const curatedSources = controlSources.filter((source) => source.curated);
 export function controlSource(id: string) {
-  return controlSources.find(source => source.id === id);
+  return controlSources.find((source) => source.id === id);
 }
 export const sourcePlatforms = [
   { id: 'openai', displayName: 'OpenAI', icon: 'openai' },
@@ -21,11 +21,12 @@ export const sourcePlatforms = [
 ];
 export function controlSourcePlatform(product: string) {
   const id = controlSource(product)?.platform ?? product;
-  return sourcePlatforms.find(platform => platform.id === id) ?? sourcePlatforms[sourcePlatforms.length - 1];
+  return sourcePlatforms.find((platform) => platform.id === id) ?? sourcePlatforms[sourcePlatforms.length - 1];
 }
 export function nextSourceName(id: string, names: string[]) {
   const base = controlSource(id)?.displayName || id;
-  let name = base, suffix = 2;
+  let name = base,
+    suffix = 2;
   while (names.includes(name)) name = `${base} ${suffix++}`;
   return name;
 }

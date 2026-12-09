@@ -1,6 +1,17 @@
 import {
-  ArrowLeft, Check, CircleDot, Copy, FileText, GitCommitHorizontal,
-  Lightbulb, ListChecks, MessageSquare, Minus, ReceiptText, X, type LucideIcon,
+  ArrowLeft,
+  Check,
+  CircleDot,
+  Copy,
+  FileText,
+  GitCommitHorizontal,
+  Lightbulb,
+  ListChecks,
+  MessageSquare,
+  Minus,
+  ReceiptText,
+  X,
+  type LucideIcon,
 } from 'lucide-react';
 import type { ComponentType, HTMLAttributes, ReactNode, Ref } from 'react';
 import { Badge } from '../components/kit/badge';
@@ -9,8 +20,16 @@ import { Card } from '../components/kit/card';
 import { HintTooltip } from '../components/kit/tooltip';
 
 const statusIcons: Record<string, LucideIcon> = {
-  open: CircleDot, triaged: ListChecks, candidate: Lightbulb, fix: Check,
-  fixed: Check, document: Check, wontfix: Minus, merged: Minus, rejected: X, closed: Check,
+  open: CircleDot,
+  triaged: ListChecks,
+  candidate: Lightbulb,
+  fix: Check,
+  fixed: Check,
+  document: Check,
+  wontfix: Minus,
+  merged: Minus,
+  rejected: X,
+  closed: Check,
 };
 
 function statusTone(status: string): 'warning' | 'command' | 'success' | 'neutral' {
@@ -60,19 +79,53 @@ export interface AXResolutionData {
 }
 
 export function AXEntryDetailView({
-  DetailContainer, ariaLabel, id, status, statusLabel, severityLabel, symptom, metaLine,
-  backLabel, onBack, copyIdLabel, copyIdAction, headingRef, symptomHeading, expectedHeading,
-  expected, reproductionHeading, reproductionHints, resolution, evidenceHeading, evidence,
-  historyHeading, history,
+  DetailContainer,
+  ariaLabel,
+  id,
+  status,
+  statusLabel,
+  severityLabel,
+  symptom,
+  metaLine,
+  backLabel,
+  onBack,
+  copyIdLabel,
+  copyIdAction,
+  headingRef,
+  symptomHeading,
+  expectedHeading,
+  expected,
+  reproductionHeading,
+  reproductionHints,
+  resolution,
+  evidenceHeading,
+  evidence,
+  historyHeading,
+  history,
 }: {
   DetailContainer?: ComponentType<HTMLAttributes<HTMLElement> & { variant?: 'record' | 'issue' }>;
-  ariaLabel: string; id: string; status: string; statusLabel: string; severityLabel?: string;
-  symptom: string; metaLine: string; backLabel: string; onBack?: () => void;
-  copyIdLabel?: string; copyIdAction?: ReactNode; headingRef?: Ref<HTMLHeadingElement>;
-  symptomHeading: string; expectedHeading: string; expected: string;
-  reproductionHeading?: string; reproductionHints?: string;
-  resolution?: AXResolutionData; evidenceHeading?: string; evidence?: readonly AXEvidenceItem[];
-  historyHeading: string; history: readonly AXHistoryItem[];
+  ariaLabel: string;
+  id: string;
+  status: string;
+  statusLabel: string;
+  severityLabel?: string;
+  symptom: string;
+  metaLine: string;
+  backLabel: string;
+  onBack?: () => void;
+  copyIdLabel?: string;
+  copyIdAction?: ReactNode;
+  headingRef?: Ref<HTMLHeadingElement>;
+  symptomHeading: string;
+  expectedHeading: string;
+  expected: string;
+  reproductionHeading?: string;
+  reproductionHints?: string;
+  resolution?: AXResolutionData;
+  evidenceHeading?: string;
+  evidence?: readonly AXEvidenceItem[];
+  historyHeading: string;
+  history: readonly AXHistoryItem[];
 }) {
   const Container = DetailContainer;
   const content = (
@@ -91,7 +144,11 @@ export function AXEntryDetailView({
           <AXStatusBadgeView status={status} label={statusLabel} />
           {severityLabel && <span>{severityLabel}</span>}
         </div>
-        <h3 ref={headingRef} tabIndex={-1} className="m-0 wrap-anywhere text-title leading-6 font-semibold text-foreground outline-none focus-visible:rounded-progress focus-visible:ring-2 focus-visible:ring-ring">
+        <h3
+          ref={headingRef}
+          tabIndex={-1}
+          className="m-0 wrap-anywhere text-title leading-6 font-semibold text-foreground outline-none focus-visible:rounded-progress focus-visible:ring-2 focus-visible:ring-ring"
+        >
           {symptom}
         </h3>
         <div className="text-meta leading-4 text-text-secondary">{metaLine}</div>
@@ -111,20 +168,27 @@ export function AXEntryDetailView({
       {reproductionHints && reproductionHeading && (
         <section className="flex flex-col gap-1.5">
           <h4 className="m-0 text-meta leading-4 font-semibold text-text-secondary">{reproductionHeading}</h4>
-          <p className="m-0 whitespace-pre-wrap wrap-anywhere text-small leading-5 text-foreground">{reproductionHints}</p>
+          <p className="m-0 whitespace-pre-wrap wrap-anywhere text-small leading-5 text-foreground">
+            {reproductionHints}
+          </p>
         </section>
       )}
 
       {resolution && (
         <Card padded render={<section />} className="gap-3 bg-surface-subtle/60">
           <h4 className="m-0 text-small! leading-4 font-semibold text-foreground!">{resolution.heading}</h4>
-          <p className="m-0 whitespace-pre-wrap wrap-anywhere text-small leading-5 text-foreground">{resolution.body}</p>
+          <p className="m-0 whitespace-pre-wrap wrap-anywhere text-small leading-5 text-foreground">
+            {resolution.body}
+          </p>
           {resolution.commit && (
             <div className="flex flex-wrap items-center gap-2 text-meta leading-4 text-text-secondary">
               <GitCommitHorizontal size={14} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
               {resolution.commitLabel && <span>{resolution.commitLabel}</span>}
               <code className="font-mono text-meta text-foreground wrap-anywhere">{resolution.commit}</code>
-              {resolution.copyCommitAction ?? (resolution.copyCommitLabel ? <IconButton icon={Copy} label={resolution.copyCommitLabel} compact /> : null)}
+              {resolution.copyCommitAction ??
+                (resolution.copyCommitLabel ? (
+                  <IconButton icon={Copy} label={resolution.copyCommitLabel} compact />
+                ) : null)}
             </div>
           )}
           {resolution.document && (
@@ -147,10 +211,20 @@ export function AXEntryDetailView({
           <h4 className="m-0 text-meta leading-4 font-semibold text-text-secondary">{evidenceHeading}</h4>
           <div className="flex flex-col gap-2.5 pt-1">
             {evidence.map((item) => {
-              const EvidenceIcon = item.kind === 'receipt' ? ReceiptText : item.kind === 'thread' ? MessageSquare : FileText;
+              const EvidenceIcon =
+                item.kind === 'receipt' ? ReceiptText : item.kind === 'thread' ? MessageSquare : FileText;
               return (
-                <div key={item.key} className="flex flex-wrap items-center gap-2.5 text-small leading-5 @[480px]:flex-nowrap">
-                  <EvidenceIcon size={14} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" className="shrink-0 text-text-secondary" />
+                <div
+                  key={item.key}
+                  className="flex flex-wrap items-center gap-2.5 text-small leading-5 @[480px]:flex-nowrap"
+                >
+                  <EvidenceIcon
+                    size={14}
+                    strokeWidth={1.75}
+                    absoluteStrokeWidth
+                    aria-hidden="true"
+                    className="shrink-0 text-text-secondary"
+                  />
                   <span className="text-foreground">{item.kindLabel}</span>
                   <HintTooltip text={item.value}>
                     <code className="min-w-0 font-mono text-meta wrap-anywhere text-text-secondary">{item.value}</code>
@@ -170,12 +244,22 @@ export function AXEntryDetailView({
           return (
             <div key={item.key} className="flex flex-col gap-1">
               <div className="flex flex-wrap items-center gap-2.5 text-meta leading-4 @[480px]:flex-nowrap">
-                <HistoryIcon size={14} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" className="shrink-0 text-text-secondary" />
-                <time dateTime={item.dateTime} className="shrink-0 tabular-nums text-text-secondary">{item.timeLabel}</time>
+                <HistoryIcon
+                  size={14}
+                  strokeWidth={1.75}
+                  absoluteStrokeWidth
+                  aria-hidden="true"
+                  className="shrink-0 text-text-secondary"
+                />
+                <time dateTime={item.dateTime} className="shrink-0 tabular-nums text-text-secondary">
+                  {item.timeLabel}
+                </time>
                 <span className="text-foreground">{item.summary}</span>
               </div>
               {item.reason && (
-                <p className="m-0 pl-[26px] whitespace-pre-wrap wrap-anywhere text-small leading-5 text-text-secondary">{item.reason}</p>
+                <p className="m-0 pl-[26px] whitespace-pre-wrap wrap-anywhere text-small leading-5 text-text-secondary">
+                  {item.reason}
+                </p>
               )}
             </div>
           );
@@ -186,7 +270,15 @@ export function AXEntryDetailView({
 
   const detailClass = 'ax-detail @container flex min-h-0 flex-col gap-5 overflow-auto overscroll-contain';
   if (Container) {
-    return <Container variant="issue" className={detailClass} aria-label={ariaLabel}>{content}</Container>;
+    return (
+      <Container variant="issue" className={detailClass} aria-label={ariaLabel}>
+        {content}
+      </Container>
+    );
   }
-  return <section className={detailClass} aria-label={ariaLabel}>{content}</section>;
+  return (
+    <section className={detailClass} aria-label={ariaLabel}>
+      {content}
+    </section>
+  );
 }

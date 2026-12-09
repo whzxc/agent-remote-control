@@ -4,7 +4,7 @@ let pointerDown = false;
 let trackedWindow: Window | null = null;
 
 function ensurePointerTracking(): void {
-  if (typeof window === "undefined" || trackedWindow === window) return;
+  if (typeof window === 'undefined' || trackedWindow === window) return;
   trackedWindow = window;
   const markDown = (event: MouseEvent) => {
     if (event.button === 0) pointerDown = true;
@@ -12,13 +12,13 @@ function ensurePointerTracking(): void {
   const clearDown = () => {
     pointerDown = false;
   };
-  window.addEventListener("pointerdown", markDown, { capture: true, passive: true });
-  window.addEventListener("mousedown", markDown, { capture: true, passive: true });
-  window.addEventListener("pointerup", clearDown, { capture: true, passive: true });
-  window.addEventListener("mouseup", clearDown, { capture: true, passive: true });
-  window.addEventListener("pointercancel", clearDown, { capture: true, passive: true });
-  window.addEventListener("keydown", clearDown, { capture: true, passive: true });
-  window.addEventListener("blur", clearDown);
+  window.addEventListener('pointerdown', markDown, { capture: true, passive: true });
+  window.addEventListener('mousedown', markDown, { capture: true, passive: true });
+  window.addEventListener('pointerup', clearDown, { capture: true, passive: true });
+  window.addEventListener('mouseup', clearDown, { capture: true, passive: true });
+  window.addEventListener('pointercancel', clearDown, { capture: true, passive: true });
+  window.addEventListener('keydown', clearDown, { capture: true, passive: true });
+  window.addEventListener('blur', clearDown);
 }
 
 ensurePointerTracking();
@@ -29,12 +29,9 @@ export function isOutsidePointerConsumed(): boolean {
 }
 
 export function consumeOutsidePointerGesture(originEvent?: Event): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === 'undefined') return;
   ensurePointerTracking();
-  if (
-    (originEvent?.type === "focusout" || originEvent?.type === "blur") &&
-    !pointerDown
-  ) {
+  if ((originEvent?.type === 'focusout' || originEvent?.type === 'blur') && !pointerDown) {
     return;
   }
   activeCleanup?.();
@@ -45,7 +42,7 @@ export function consumeOutsidePointerGesture(originEvent?: Event): void {
     event.stopPropagation();
   };
 
-  if (originEvent?.type === "click") {
+  if (originEvent?.type === 'click') {
     pointerDown = false;
     stop(originEvent);
     return;
@@ -62,13 +59,13 @@ export function consumeOutsidePointerGesture(originEvent?: Event): void {
     }
     consumedActive = false;
     pointerDown = false;
-    window.removeEventListener("pointerdown", onPointerDown, true);
-    window.removeEventListener("mousedown", onMouseDown, true);
-    window.removeEventListener("pointerup", onRelease, true);
-    window.removeEventListener("mouseup", onRelease, true);
-    window.removeEventListener("click", onClick, true);
-    window.removeEventListener("pointercancel", cleanup, true);
-    window.removeEventListener("blur", cleanup);
+    window.removeEventListener('pointerdown', onPointerDown, true);
+    window.removeEventListener('mousedown', onMouseDown, true);
+    window.removeEventListener('pointerup', onRelease, true);
+    window.removeEventListener('mouseup', onRelease, true);
+    window.removeEventListener('click', onClick, true);
+    window.removeEventListener('pointercancel', cleanup, true);
+    window.removeEventListener('blur', cleanup);
     if (activeCleanup === cleanup) activeCleanup = null;
   };
 
@@ -100,11 +97,11 @@ export function consumeOutsidePointerGesture(originEvent?: Event): void {
   };
 
   activeCleanup = cleanup;
-  window.addEventListener("pointerdown", onPointerDown, true);
-  window.addEventListener("mousedown", onMouseDown, true);
-  window.addEventListener("pointerup", onRelease, true);
-  window.addEventListener("mouseup", onRelease, true);
-  window.addEventListener("click", onClick, true);
-  window.addEventListener("pointercancel", cleanup, true);
-  window.addEventListener("blur", cleanup);
+  window.addEventListener('pointerdown', onPointerDown, true);
+  window.addEventListener('mousedown', onMouseDown, true);
+  window.addEventListener('pointerup', onRelease, true);
+  window.addEventListener('mouseup', onRelease, true);
+  window.addEventListener('click', onClick, true);
+  window.addEventListener('pointercancel', cleanup, true);
+  window.addEventListener('blur', cleanup);
 }

@@ -16,9 +16,15 @@ const { values, positionals } = parseArgs({
 });
 const [app] = positionals;
 const { background, 'test-destination': testDestination } = values;
-if (process.platform !== 'darwin' || process.arch !== 'arm64' || positionals.length > 1 ||
-    [background, testDestination].some(value => value !== undefined && !path.isAbsolute(value))) {
-  throw new Error('Usage on Apple Silicon macOS: npm run desktop:refresh -- [candidate.app] [--background /absolute/new-directory] [--test-destination /absolute/arc-godev-home/Name.app]');
+if (
+  process.platform !== 'darwin' ||
+  process.arch !== 'arm64' ||
+  positionals.length > 1 ||
+  [background, testDestination].some((value) => value !== undefined && !path.isAbsolute(value))
+) {
+  throw new Error(
+    'Usage on Apple Silicon macOS: npm run desktop:refresh -- [candidate.app] [--background /absolute/new-directory] [--test-destination /absolute/arc-godev-home/Name.app]',
+  );
 }
 requireMainCheckout();
 const testEnvironment = testDestination ? developmentEnvironment(path.dirname(testDestination)) : undefined;
@@ -35,7 +41,11 @@ if (background) {
   const receipt = path.join(background, 'result.json');
   const fd = openSync(log, 'wx', 0o600);
   try {
-    const args = [script, ...(testDestination ? ['--test-destination', testDestination] : []), ...(app ? ['--', app] : [])];
+    const args = [
+      script,
+      ...(testDestination ? ['--test-destination', testDestination] : []),
+      ...(app ? ['--', app] : []),
+    ];
     const child = spawn(process.execPath, args, {
       detached: true,
       env: { ...process.env, ARC_REFRESH_RECEIPT: receipt },
@@ -57,9 +67,16 @@ if (background) {
       }
     } else {
       const name = testEnvironment ? developmentConfig(testEnvironment).productName : desktopName;
-      const candidate = app ?? path.join(await buildDesktop({
-        debug: true, noImage: true, development: Boolean(testDestination),
-      }), name + '.app');
+      const candidate =
+        app ??
+        path.join(
+          await buildDesktop({
+            debug: true,
+            noImage: true,
+            development: Boolean(testDestination),
+          }),
+          name + '.app',
+        );
       const result = await installLocal(candidate, testDestination);
       if (receipt) writeReceipt(receipt, result);
       console.log(JSON.stringify(result));

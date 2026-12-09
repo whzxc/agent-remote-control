@@ -10,8 +10,15 @@ export async function finishMacosApp(directory, { productName, identifier }, sig
   await rm(path.join(app, 'Contents/Resources/icon.icns'), { force: true });
   await copyFile(icon, path.join(app, 'Contents/Resources/Icon.icns'));
   const helpers = path.join(app, 'Contents/Resources/bin');
-  for (const [file, suffix] of [['arc', 'core'], ['arc-screen', 'screen']]) {
-    execFileSync('codesign', [...macosSigningArgs(signingIdentity, `${identifier}.${suffix}`), path.join(helpers, file)], { env, stdio: 'inherit' });
+  for (const [file, suffix] of [
+    ['arc', 'core'],
+    ['arc-screen', 'screen'],
+  ]) {
+    execFileSync(
+      'codesign',
+      [...macosSigningArgs(signingIdentity, `${identifier}.${suffix}`), path.join(helpers, file)],
+      { env, stdio: 'inherit' },
+    );
   }
   execFileSync('codesign', [...macosSigningArgs(signingIdentity, identifier), app], { env, stdio: 'inherit' });
   return app;

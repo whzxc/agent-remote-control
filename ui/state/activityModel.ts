@@ -1,5 +1,11 @@
-import { presentTaskState, recordedTimestamp, taskException, type TaskException, type TaskStepKind } from './taskProjection.ts';
-import type { AgentActivitySession, AgentActivitySnapshot, AgentInteraction } from "../types.ts";
+import {
+  presentTaskState,
+  recordedTimestamp,
+  taskException,
+  type TaskException,
+  type TaskStepKind,
+} from './taskProjection.ts';
+import type { AgentActivitySession, AgentActivitySnapshot, AgentInteraction } from '../types.ts';
 import { taskHierarchy } from './taskHierarchy.ts';
 import { filePathParts } from '../lib/projectPath.ts';
 
@@ -7,23 +13,50 @@ export function mergeActivity(current: AgentActivitySnapshot | undefined, next: 
   return current && Date.parse(next.observedAt) < Date.parse(current.observedAt) ? current : next;
 }
 export const activityLayout = { hold: 2000, fade: 300 };
-export type BubbleDensity = "compact" | "standard" | "detailed";
-export type BubbleWidth = "narrow" | "medium" | "wide";
-export type TrackedActivity = AgentActivitySession & { orderAt: number; observed?: boolean; selectedTurnId?: string; endedAt?: number; readAt?: number; conversation?: boolean; status?: string | null };
+export type BubbleDensity = 'compact' | 'standard' | 'detailed';
+export type BubbleWidth = 'narrow' | 'medium' | 'wide';
+export type TrackedActivity = AgentActivitySession & {
+  orderAt: number;
+  observed?: boolean;
+  selectedTurnId?: string;
+  endedAt?: number;
+  readAt?: number;
+  conversation?: boolean;
+  status?: string | null;
+};
 export interface ActivityRead {
-  agent: string; id: string; readAt: number; turnId?: string; turnStartedAt?: string;
+  agent: string;
+  id: string;
+  readAt: number;
+  turnId?: string;
+  turnStartedAt?: string;
 }
 const activityReadRetention = { maxAge: 30 * 24 * 60 * 60 * 1000, maxEntries: 1000 };
 export function pruneActivityReads(value: unknown, now: number): ActivityRead[] {
-  const entries = Array.isArray(value) ? value.filter((row): row is ActivityRead => row && typeof row.agent === "string" && row.agent.length > 0
-    && typeof row.id === "string" && row.id.length > 0 && Number.isFinite(row.readAt)
-    && row.readAt > now - activityReadRetention.maxAge && row.readAt <= now) : [];
+  const entries = Array.isArray(value)
+    ? value.filter(
+        (row): row is ActivityRead =>
+          row &&
+          typeof row.agent === 'string' &&
+          row.agent.length > 0 &&
+          typeof row.id === 'string' &&
+          row.id.length > 0 &&
+          Number.isFinite(row.readAt) &&
+          row.readAt > now - activityReadRetention.maxAge &&
+          row.readAt <= now,
+      )
+    : [];
   const unique = new Map<string, ActivityRead>();
   for (const row of entries.sort((a, b) => b.readAt - a.readAt)) {
     const key = JSON.stringify([row.agent, row.id]);
-    if (!unique.has(key)) unique.set(key, { agent: row.agent, id: row.id, readAt: row.readAt,
-      ...(typeof row.turnId === "string" && row.turnId ? { turnId: row.turnId } : {}),
-      ...(typeof row.turnStartedAt === "string" && row.turnStartedAt ? { turnStartedAt: row.turnStartedAt } : {}) });
+    if (!unique.has(key))
+      unique.set(key, {
+        agent: row.agent,
+        id: row.id,
+        readAt: row.readAt,
+        ...(typeof row.turnId === 'string' && row.turnId ? { turnId: row.turnId } : {}),
+        ...(typeof row.turnStartedAt === 'string' && row.turnStartedAt ? { turnStartedAt: row.turnStartedAt } : {}),
+      });
     if (unique.size === activityReadRetention.maxEntries) break;
   }
   return [...unique.values()];
@@ -33,75 +66,172 @@ export function activityReadMatches(read: ActivityRead, session: AgentActivitySe
   if (read.turnStartedAt && session.turnStartedAt) return read.turnStartedAt === session.turnStartedAt;
   return true;
 }
-export type AgentPanelSelection = { agent: string; platform?: true; session?: TrackedActivity; closing?: boolean } | undefined;
-export type AgentPanelAction = { type: "agent" | "toggle"; agent: string } | { type: "platform"; agent: string; toggle?: boolean } | { type: "task"; agent: string; session: TrackedActivity; toggle?: boolean } | { type: "back" } | { type: "dismiss" } | { type: "closed" };
+export type AgentPanelSelection =
+  | { agent: string; platform?: true; session?: TrackedActivity; closing?: boolean }
+  | undefined;
+export type AgentPanelAction =
+  | { type: 'agent' | 'toggle'; agent: string }
+  | { type: 'platform'; agent: string; toggle?: boolean }
+  | { type: 'task'; agent: string; session: TrackedActivity; toggle?: boolean }
+  | { type: 'back' }
+  | { type: 'dismiss' }
+  | { type: 'closed' };
 export function agentPanelSelection(current: AgentPanelSelection, action: AgentPanelAction): AgentPanelSelection {
-  if (action.type === "closed") return undefined;
-  if (action.type === "dismiss") return current && { ...current, closing: true };
-  if (action.type === "task" && action.toggle && current?.agent === action.agent && current.session?.id === action.session.id) return { ...current, closing: true };
-  if (action.type === "platform") return action.toggle && current?.agent === action.agent && current.platform
-    ? { ...current, closing: true } : { agent: action.agent, platform: true };
-  if (action.type === "back") return current && { agent: current.agent };
-  if (action.type === "toggle" && !current?.platform && current?.agent === action.agent) return { ...current, closing: true };
-  return { agent: action.agent, ...(action.type === "task" ? { session: action.session } : {}) };
+  if (action.type === 'closed') return undefined;
+  if (action.type === 'dismiss') return current && { ...current, closing: true };
+  if (
+    action.type === 'task' &&
+    action.toggle &&
+    current?.agent === action.agent &&
+    current.session?.id === action.session.id
+  )
+    return { ...current, closing: true };
+  if (action.type === 'platform')
+    return action.toggle && current?.agent === action.agent && current.platform
+      ? { ...current, closing: true }
+      : { agent: action.agent, platform: true };
+  if (action.type === 'back') return current && { agent: current.agent };
+  if (action.type === 'toggle' && !current?.platform && current?.agent === action.agent)
+    return { ...current, closing: true };
+  return { agent: action.agent, ...(action.type === 'task' ? { session: action.session } : {}) };
 }
-export function trackActivity(previous: readonly TrackedActivity[], sessions: readonly AgentActivitySession[], now: number, pinnedId?: string): TrackedActivity[] {
-  const old = new Map(previous.map(s => [s.id, s]));
-  const live = new Set(sessions.map(s => s.id));
+export function trackActivity(
+  previous: readonly TrackedActivity[],
+  sessions: readonly AgentActivitySession[],
+  now: number,
+  pinnedId?: string,
+): TrackedActivity[] {
+  const old = new Map(previous.map((s) => [s.id, s]));
+  const live = new Set(sessions.map((s) => s.id));
   return [
-    ...sessions.map(s => ({ ...s, parentSessionId: s.parentSessionId ?? old.get(s.id)?.parentSessionId, relationKind: s.relationKind ?? old.get(s.id)?.relationKind, observed: true, orderAt: old.get(s.id)?.orderAt ?? (Number.isFinite(Date.parse(s.startedAt ?? "")) ? Date.parse(s.startedAt!) : now) })),
-    ...previous.filter(s => !live.has(s.id)).map(s => ({ ...s, observed: false, phase: "idle" as const, interaction: undefined,
-      readAt: s.readAt ?? (s.endedAt !== undefined && s.id === pinnedId ? now : undefined) }))
-      .filter(s => s.readAt === undefined || s.id === pinnedId || now < s.readAt + activityLayout.hold + activityLayout.fade),
-  ].sort((a, b) => Number(!!b.interaction) - Number(!!a.interaction) || a.orderAt - b.orderAt || a.id.localeCompare(b.id));
+    ...sessions.map((s) => ({
+      ...s,
+      parentSessionId: s.parentSessionId ?? old.get(s.id)?.parentSessionId,
+      relationKind: s.relationKind ?? old.get(s.id)?.relationKind,
+      observed: true,
+      orderAt:
+        old.get(s.id)?.orderAt ?? (Number.isFinite(Date.parse(s.startedAt ?? '')) ? Date.parse(s.startedAt!) : now),
+    })),
+    ...previous
+      .filter((s) => !live.has(s.id))
+      .map((s) => ({
+        ...s,
+        observed: false,
+        phase: 'idle' as const,
+        interaction: undefined,
+        readAt: s.readAt ?? (s.endedAt !== undefined && s.id === pinnedId ? now : undefined),
+      }))
+      .filter(
+        (s) =>
+          s.readAt === undefined || s.id === pinnedId || now < s.readAt + activityLayout.hold + activityLayout.fade,
+      ),
+  ].sort(
+    (a, b) => Number(!!b.interaction) - Number(!!a.interaction) || a.orderAt - b.orderAt || a.id.localeCompare(b.id),
+  );
 }
 export function interactionKey(agent: string, session: AgentActivitySession) {
   return JSON.stringify([agent, session.id, session.phaseSince, session.interaction?.respond]);
 }
-export type ApprovalDecision = "allow" | "deny" | "answer" | "cancel";
-export type ApprovalPayload = { op: "agent_respond" | "codex_respond"; args: Record<string, unknown> };
-export function permissionResponse(interaction: AgentInteraction, decision: "allow" | "deny"): ApprovalPayload | undefined {
+export type ApprovalDecision = 'allow' | 'deny' | 'answer' | 'cancel';
+export type ApprovalPayload = { op: 'agent_respond' | 'codex_respond'; args: Record<string, unknown> };
+export function permissionResponse(
+  interaction: AgentInteraction,
+  decision: 'allow' | 'deny',
+): ApprovalPayload | undefined {
   const { op, args } = interaction.respond;
-  if (interaction.kind !== "permission" || interaction.canRespond === false || !op || !args) return;
-  if (op === "codex_respond" && interaction.method && !["item/commandExecution/requestApproval", "item/fileChange/requestApproval"].includes(interaction.method)) return;
-  if (op === "codex_respond") return { op, args: { ...args, result: { decision: decision === "allow" ? "accept" : "decline" } } };
-  if (args.agent === "pi") return { op, args: { ...args, confirmed: decision === "allow" } };
-  const options = Array.isArray(interaction.options) ? interaction.options as { kind?: string; optionId?: string }[] : [];
-  const option = options.find(o => o.kind === (decision === "allow" ? "allow_once" : "reject_once"));
+  if (interaction.kind !== 'permission' || interaction.canRespond === false || !op || !args) return;
+  if (
+    op === 'codex_respond' &&
+    interaction.method &&
+    !['item/commandExecution/requestApproval', 'item/fileChange/requestApproval'].includes(interaction.method)
+  )
+    return;
+  if (op === 'codex_respond')
+    return { op, args: { ...args, result: { decision: decision === 'allow' ? 'accept' : 'decline' } } };
+  if (args.agent === 'pi') return { op, args: { ...args, confirmed: decision === 'allow' } };
+  const options = Array.isArray(interaction.options)
+    ? (interaction.options as { kind?: string; optionId?: string }[])
+    : [];
+  const option = options.find((o) => o.kind === (decision === 'allow' ? 'allow_once' : 'reject_once'));
   if (option?.optionId) return { op, args: { ...args, optionId: option.optionId } };
-  if (decision === "deny") return { op, args: { ...args, cancelled: true } };
+  if (decision === 'deny') return { op, args: { ...args, cancelled: true } };
 }
 export interface ApprovalSubmission {
   decision: ApprovalDecision;
   payload: ApprovalPayload;
-  status: "submitting" | "submitted" | "pending" | "failed" | "unconfirmed";
+  status: 'submitting' | 'submitted' | 'pending' | 'failed' | 'unconfirmed';
   error?: string;
 }
-export function beginApproval(previous: ApprovalSubmission | undefined, decision: ApprovalDecision,
-  payload: ApprovalPayload, requestId: () => string): ApprovalSubmission | undefined {
-  if (previous && (previous.decision !== decision || ["submitting", "submitted", "unconfirmed"].includes(previous.status))) return;
-  return { decision, payload: previous?.payload ?? { ...payload, args: { ...payload.args, requestId: requestId() } }, status: "submitting" };
+export function beginApproval(
+  previous: ApprovalSubmission | undefined,
+  decision: ApprovalDecision,
+  payload: ApprovalPayload,
+  requestId: () => string,
+): ApprovalSubmission | undefined {
+  if (
+    previous &&
+    (previous.decision !== decision || ['submitting', 'submitted', 'unconfirmed'].includes(previous.status))
+  )
+    return;
+  return {
+    decision,
+    payload: previous?.payload ?? { ...payload, args: { ...payload.args, requestId: requestId() } },
+    status: 'submitting',
+  };
 }
-export function finishApproval(submission: ApprovalSubmission, receipt: { state?: string; error?: unknown; result?: { responded?: boolean; error?: unknown } }): ApprovalSubmission {
-  if (receipt.state === "completed" && receipt.result?.responded !== false) return { ...submission, status: "submitted" };
-  if (["reserved", "executing"].includes(receipt.state ?? "")) return { ...submission, status: "pending" };
-  return { ...submission, status: receipt.state === "unconfirmed" ? "unconfirmed" : "failed",
-    error: typeof receipt.error === "string" ? receipt.error : JSON.stringify(receipt.error ?? receipt.result?.error ?? receipt.state ?? "Unknown response") };
+export function finishApproval(
+  submission: ApprovalSubmission,
+  receipt: { state?: string; error?: unknown; result?: { responded?: boolean; error?: unknown } },
+): ApprovalSubmission {
+  if (receipt.state === 'completed' && receipt.result?.responded !== false)
+    return { ...submission, status: 'submitted' };
+  if (['reserved', 'executing'].includes(receipt.state ?? '')) return { ...submission, status: 'pending' };
+  return {
+    ...submission,
+    status: receipt.state === 'unconfirmed' ? 'unconfirmed' : 'failed',
+    error:
+      typeof receipt.error === 'string'
+        ? receipt.error
+        : JSON.stringify(receipt.error ?? receipt.result?.error ?? receipt.state ?? 'Unknown response'),
+  };
 }
 
-export function activityHeadline(session: Pick<AgentActivitySession, "headline" | "phase" | "interaction" | "project" | "fallbackHeadline" | "title">, empty = "") {
-  const path = session.interaction ? session.interaction.path?.trim() || undefined : session.phase === "file" ? session.headline.trim() || undefined : undefined;
+export function activityHeadline(
+  session: Pick<AgentActivitySession, 'headline' | 'phase' | 'interaction' | 'project' | 'fallbackHeadline' | 'title'>,
+  empty = '',
+) {
+  const path = session.interaction
+    ? session.interaction.path?.trim() || undefined
+    : session.phase === 'file'
+      ? session.headline.trim() || undefined
+      : undefined;
   const current = path || session.headline.trim();
   const text = current || session.fallbackHeadline?.trim() || session.title?.trim() || empty;
-  return { text, path, fallback: !current, fullText: path ? filePathParts(path, session.project, session.interaction?.cwd).fullPath : text };
+  return {
+    text,
+    path,
+    fallback: !current,
+    fullText: path ? filePathParts(path, session.project, session.interaction?.cwd).fullPath : text,
+  };
 }
 
 export type HomepageTaskGroup = 'needs-me' | 'running' | 'unread' | 'recent';
 export type HomepageTask = {
-  key: string; agent: string; session: TrackedActivity; group: HomepageTaskGroup;
-  deviceId?: string; controllerDeviceId?: string; upstreamSourceId?: string; sourceIds: string[];
+  key: string;
+  agent: string;
+  session: TrackedActivity;
+  group: HomepageTaskGroup;
+  deviceId?: string;
+  controllerDeviceId?: string;
+  upstreamSourceId?: string;
+  sourceIds: string[];
   activity: ReturnType<typeof import('./taskProjection.ts').taskCardActivity>;
-  observedAt?: string; freshness?: string; stale?: boolean; startedAt?: string | null; endedAt?: string | null; updatedAt?: string | null;
+  observedAt?: string;
+  freshness?: string;
+  stale?: boolean;
+  startedAt?: string | null;
+  endedAt?: string | null;
+  updatedAt?: string | null;
 };
 export function activeHomepageTask(task: Pick<HomepageTask, 'group'>) {
   return task.group === 'running' || task.group === 'needs-me';
@@ -110,23 +240,35 @@ export function localTaskDay(time: number) {
   return new Date(time).setHours(0, 0, 0, 0);
 }
 export function homepageTaskTime(task: Pick<HomepageTask, 'session' | 'startedAt' | 'endedAt' | 'updatedAt'>) {
-  return Math.max(
-    recordedTimestamp(task.updatedAt) ?? 0,
-    recordedTimestamp(task.endedAt) ?? 0,
-    recordedTimestamp(task.startedAt) ?? 0,
-    task.session.endedAt ?? 0,
-  ) || task.session.orderAt || recordedTimestamp(task.session.startedAt);
+  return (
+    Math.max(
+      recordedTimestamp(task.updatedAt) ?? 0,
+      recordedTimestamp(task.endedAt) ?? 0,
+      recordedTimestamp(task.startedAt) ?? 0,
+      task.session.endedAt ?? 0,
+    ) ||
+    task.session.orderAt ||
+    recordedTimestamp(task.session.startedAt)
+  );
 }
 export function homepageTaskDay(task: Parameters<typeof homepageTaskTime>[0]) {
   const timestamp = homepageTaskTime(task);
   return timestamp === undefined ? undefined : localTaskDay(timestamp);
 }
-export function previewHomepageTask(task: Pick<HomepageTask, 'group' | 'session' | 'startedAt' | 'endedAt' | 'updatedAt'>, today?: number) {
-  return activeHomepageTask(task) || task.group === 'unread' || today !== undefined && homepageTaskDay(task) === today;
+export function previewHomepageTask(
+  task: Pick<HomepageTask, 'group' | 'session' | 'startedAt' | 'endedAt' | 'updatedAt'>,
+  today?: number,
+) {
+  return (
+    activeHomepageTask(task) || task.group === 'unread' || (today !== undefined && homepageTaskDay(task) === today)
+  );
 }
 export function recentHomepageTasks(a: HomepageTask, b: HomepageTask) {
-  return Number(activeHomepageTask(b)) - Number(activeHomepageTask(a))
-    || (homepageTaskTime(b) ?? 0) - (homepageTaskTime(a) ?? 0) || a.key.localeCompare(b.key);
+  return (
+    Number(activeHomepageTask(b)) - Number(activeHomepageTask(a)) ||
+    (homepageTaskTime(b) ?? 0) - (homepageTaskTime(a) ?? 0) ||
+    a.key.localeCompare(b.key)
+  );
 }
 export type TaskFamily = { parent: HomepageTask; children: HomepageTask[]; latest: number };
 export function homepageTaskFamilies(tasks: readonly HomepageTask[]): TaskFamily[] {
@@ -136,25 +278,49 @@ export function homepageTaskFamilies(tasks: readonly HomepageTask[]): TaskFamily
     aliases.set(scopeKey(task, task.session.id), task.key);
     if (task.session.nativeSessionId) aliases.set(scopeKey(task, task.session.nativeSessionId), task.key);
   }
-  const tree = taskHierarchy(tasks.map(task => ({
-    task, id: task.key, parentTaskId: task.session.relationKind === 'subagent' && task.session.parentSessionId
-      ? aliases.get(scopeKey(task, task.session.parentSessionId)) : undefined,
-  })));
-  const families: TaskFamily[] = [], byMember = new Map<string, TaskFamily>();
-  for (const { task: { task }, parentTaskId } of tree) {
+  const tree = taskHierarchy(
+    tasks.map((task) => ({
+      task,
+      id: task.key,
+      parentTaskId:
+        task.session.relationKind === 'subagent' && task.session.parentSessionId
+          ? aliases.get(scopeKey(task, task.session.parentSessionId))
+          : undefined,
+    })),
+  );
+  const families: TaskFamily[] = [],
+    byMember = new Map<string, TaskFamily>();
+  for (const {
+    task: { task },
+    parentTaskId,
+  } of tree) {
     const parent = parentTaskId && byMember.get(parentTaskId);
     const time = homepageTaskTime(task) ?? 0;
     const family = parent || { parent: task, children: [], latest: time };
-    if (parent) { parent.children.push(task); parent.latest = Math.max(parent.latest, time); }
-    else families.push(family);
+    if (parent) {
+      parent.children.push(task);
+      parent.latest = Math.max(parent.latest, time);
+    } else families.push(family);
     byMember.set(task.key, family);
   }
-  for (const family of families) family.children.sort((a, b) =>
-    Number(b.group === 'needs-me') - Number(a.group === 'needs-me') || recentHomepageTasks(a, b));
-  return families.sort((a, b) => Number([b.parent, ...b.children].some(activeHomepageTask)) - Number([a.parent, ...a.children].some(activeHomepageTask))
-    || b.latest - a.latest || a.parent.key.localeCompare(b.parent.key));
+  for (const family of families)
+    family.children.sort(
+      (a, b) => Number(b.group === 'needs-me') - Number(a.group === 'needs-me') || recentHomepageTasks(a, b),
+    );
+  return families.sort(
+    (a, b) =>
+      Number([b.parent, ...b.children].some(activeHomepageTask)) -
+        Number([a.parent, ...a.children].some(activeHomepageTask)) ||
+      b.latest - a.latest ||
+      a.parent.key.localeCompare(b.parent.key),
+  );
 }
-export function homepageTaskGroup(session: TrackedActivity, pending: boolean, status?: string, observedCompletion = true): HomepageTaskGroup {
+export function homepageTaskGroup(
+  session: TrackedActivity,
+  pending: boolean,
+  status?: string,
+  observedCompletion = true,
+): HomepageTaskGroup {
   const state = presentTaskState(status, session.observed !== false && session.endedAt === undefined, pending);
   if (state === 'needsYou') return 'needs-me';
   if (state === 'running') return 'running';
@@ -162,23 +328,44 @@ export function homepageTaskGroup(session: TrackedActivity, pending: boolean, st
   return recordedEnd && observedCompletion && session.readAt === undefined ? 'unread' : 'recent';
 }
 
-const phaseFor = (task: HomepageTask) => task.activity.steps.at(-1)?.kind ?? ({ command: 'command', thinking: 'thinking' } as const)[task.session.phase as 'command' | 'thinking'];
+const phaseFor = (task: HomepageTask) =>
+  task.activity.steps.at(-1)?.kind ??
+  ({ command: 'command', thinking: 'thinking' } as const)[task.session.phase as 'command' | 'thinking'];
 export function nodeTaskState(tasks: HomepageTask[], deviceState?: 'online' | 'offline'): NodeTaskState {
   const offline = deviceState === 'offline';
-  const running = offline ? [] : tasks.filter(task => task.group === 'running');
+  const running = offline ? [] : tasks.filter((task) => task.group === 'running');
   let latestEnded: HomepageTask | undefined;
   for (const task of tasks) {
-    if (!activeHomepageTask(task) && (!latestEnded || (homepageTaskTime(task) ?? 0) > (homepageTaskTime(latestEnded) ?? 0))) latestEnded = task;
+    if (
+      !activeHomepageTask(task) &&
+      (!latestEnded || (homepageTaskTime(task) ?? 0) > (homepageTaskTime(latestEnded) ?? 0))
+    )
+      latestEnded = task;
   }
   const exception = taskException(latestEnded?.session.status);
-  return { attention: offline ? 0 : tasks.filter(task => task.group === 'needs-me').length, running: running.length,
-    unread: offline ? 0 : tasks.filter(task => task.group === 'unread').length,
-    ...(exception ? { exception } : {}), steps: running.map(phaseFor) };
+  return {
+    attention: offline ? 0 : tasks.filter((task) => task.group === 'needs-me').length,
+    running: running.length,
+    unread: offline ? 0 : tasks.filter((task) => task.group === 'unread').length,
+    ...(exception ? { exception } : {}),
+    steps: running.map(phaseFor),
+  };
 }
 
-export type NodeTaskState = { attention: number; running: number; unread: number; exception?: TaskException; steps: (TaskStepKind | undefined)[] };
+export type NodeTaskState = {
+  attention: number;
+  running: number;
+  unread: number;
+  exception?: TaskException;
+  steps: (TaskStepKind | undefined)[];
+};
 
-type Item = { kind: 'attention' } | { kind: 'step'; step?: TaskStepKind } | { kind: 'overflow' } | { kind: 'failed' } | { kind: 'interrupted' };
+type Item =
+  | { kind: 'attention' }
+  | { kind: 'step'; step?: TaskStepKind }
+  | { kind: 'overflow' }
+  | { kind: 'failed' }
+  | { kind: 'interrupted' };
 export function capsuleItems(state: NodeTaskState, compact: boolean): Item[] {
   const items: Item[] = state.attention ? [{ kind: 'attention' }] : [];
   if (state.exception) items.push({ kind: state.exception });
@@ -191,39 +378,83 @@ export function capsuleItems(state: NodeTaskState, compact: boolean): Item[] {
 }
 
 export function remoteTaskReadKey(task: Pick<HomepageTask, 'key' | 'session'>) {
-  return JSON.stringify([task.key, task.session.turnId ?? task.session.turnStartedAt ?? task.session.startedAt ?? task.session.id]);
+  return JSON.stringify([
+    task.key,
+    task.session.turnId ?? task.session.turnStartedAt ?? task.session.startedAt ?? task.session.id,
+  ]);
 }
-export function projectDeviceTasks(device: import('../devices/state').Device, observation: import('../devices/tasks').DeviceTaskObservation,
-  reads: readonly string[]): HomepageTask[] {
+export function projectDeviceTasks(
+  device: import('../devices/state').Device,
+  observation: import('../devices/tasks').DeviceTaskObservation,
+  reads: readonly string[],
+): HomepageTask[] {
   const snapshot = observation.snapshot;
   if (!snapshot) return [];
   const sessions = new Map<string, { agent: string; session: TrackedActivity }>();
   for (const [agent, activity] of Object.entries(snapshot.agents)) {
-    for (const session of activity.sessions) sessions.set(JSON.stringify([agent, session.id]), { agent,
-      session: { ...session, observed: true, orderAt: Date.parse(session.startedAt ?? snapshot.observedAt) } });
+    for (const session of activity.sessions)
+      sessions.set(JSON.stringify([agent, session.id]), {
+        agent,
+        session: { ...session, observed: true, orderAt: Date.parse(session.startedAt ?? snapshot.observedAt) },
+      });
   }
   for (const record of snapshot.records.slice(0, 200)) {
-    const agent = record.agent ?? 'codex', id = record.taskId ?? record.threadId ?? record.task.threadId;
+    const agent = record.agent ?? 'codex',
+      id = record.taskId ?? record.threadId ?? record.task.threadId;
     if (!id || sessions.has(JSON.stringify([agent, id]))) continue;
-    sessions.set(JSON.stringify([agent, id]), { agent, session: {
-      id, source: 'arc-task', title: record.runtime?.title ?? record.task.title ?? record.task.prompt,
-      project: record.task.project ?? record.task.directory,
-      headline: '', phase: 'idle', phaseSince: null, timeline: false, observed: false,
-      orderAt: Date.parse(record.createdAt), startedAt: record.createdAt, turnId: record.turnId,
-      dispatchSummary: { model: record.task.model ?? record.requested?.model, effort: record.task.effort ?? record.requested?.effort,
-        serviceTier: record.requested?.serviceTier },
-      status: record.runtime?.status ?? record.runtime?.runtimeStatus, origin: record.origin ?? record.task.origin,
-    } });
+    sessions.set(JSON.stringify([agent, id]), {
+      agent,
+      session: {
+        id,
+        source: 'arc-task',
+        title: record.runtime?.title ?? record.task.title ?? record.task.prompt,
+        project: record.task.project ?? record.task.directory,
+        headline: '',
+        phase: 'idle',
+        phaseSince: null,
+        timeline: false,
+        observed: false,
+        orderAt: Date.parse(record.createdAt),
+        startedAt: record.createdAt,
+        turnId: record.turnId,
+        dispatchSummary: {
+          model: record.task.model ?? record.requested?.model,
+          effort: record.task.effort ?? record.requested?.effort,
+          serviceTier: record.requested?.serviceTier,
+        },
+        status: record.runtime?.status ?? record.runtime?.runtimeStatus,
+        origin: record.origin ?? record.task.origin,
+      },
+    });
   }
   const stale = device.state === 'offline' || !!observation.error;
   return [...sessions.values()].map(({ agent, session }) => {
     const key = JSON.stringify([device.id, agent, session.id]);
     const read = reads.includes(remoteTaskReadKey({ key, session }));
-    const current = { ...session, ...(read ? { readAt: 1 } : {}), ...(stale ? { observed: false, interaction: undefined } : {}) };
-    return { key, agent, deviceId: device.id, controllerDeviceId: session.origin?.deviceId ?? session.dispatchSummary?.controlSource?.deviceId,
-      session: current, group: homepageTaskGroup(current, !!current.interaction, current.status ?? undefined, !stale && session.observed === true),
+    const current = {
+      ...session,
+      ...(read ? { readAt: 1 } : {}),
+      ...(stale ? { observed: false, interaction: undefined } : {}),
+    };
+    return {
+      key,
+      agent,
+      deviceId: device.id,
+      controllerDeviceId: session.origin?.deviceId ?? session.dispatchSummary?.controlSource?.deviceId,
+      session: current,
+      group: homepageTaskGroup(
+        current,
+        !!current.interaction,
+        current.status ?? undefined,
+        !stale && session.observed === true,
+      ),
       sourceIds: session.origin?.peerOrigin?.sourceId ? [session.origin.peerOrigin.sourceId] : [],
-      activity: { steps: [], snapshot: [] }, startedAt: session.turnStartedAt, endedAt: session.turnEndedAt,
-      observedAt: snapshot.observedAt, stale, freshness: device.lastSeen ?? snapshot.observedAt };
+      activity: { steps: [], snapshot: [] },
+      startedAt: session.turnStartedAt,
+      endedAt: session.turnEndedAt,
+      observedAt: snapshot.observedAt,
+      stale,
+      freshness: device.lastSeen ?? snapshot.observedAt,
+    };
   });
 }

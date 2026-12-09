@@ -4,13 +4,7 @@ import { Notice } from '../components/kit/alert';
 import { Badge } from '../components/kit/badge';
 import { Button } from '../components/kit/button';
 import { cn } from '../components/kit/utils';
-import {
-  RecordCardView,
-  RecordDisclosureView,
-  RecordHeadingView,
-  RecordMetaView,
-  RecordRowView,
-} from './RecordView';
+import { RecordCardView, RecordDisclosureView, RecordHeadingView, RecordMetaView, RecordRowView } from './RecordView';
 
 export type BoardTone = 'neutral' | 'success' | 'warning' | 'danger' | 'accent';
 
@@ -22,38 +16,20 @@ const glyphTones: Record<BoardTone, string> = {
   danger: 'bg-danger/12 text-danger border-danger/20',
 };
 
-export function BoardRowGlyph({
-  icon: IconComponent,
-  tone,
-}: {
-  icon: LucideIcon;
-  tone: BoardTone;
-}) {
+export function BoardRowGlyph({ icon: IconComponent, tone }: { icon: LucideIcon; tone: BoardTone }) {
   return (
     <span
       aria-hidden="true"
-      className={cn(
-        'grid size-8 shrink-0 place-items-center rounded-tile border',
-        glyphTones[tone],
-      )}
+      className={cn('grid size-8 shrink-0 place-items-center rounded-tile border', glyphTones[tone])}
     >
       <IconComponent size={16} strokeWidth={1.75} absoluteStrokeWidth />
     </span>
   );
 }
 
-export function BoardStatusPill({
-  tone,
-  children,
-}: {
-  tone: BoardTone;
-  children: ReactNode;
-}) {
+export function BoardStatusPill({ tone, children }: { tone: BoardTone; children: ReactNode }) {
   return (
-    <Badge
-      size="sm"
-      tone={tone === 'neutral' || tone === 'accent' ? 'neutral' : tone}
-    >
+    <Badge size="sm" tone={tone === 'neutral' || tone === 'accent' ? 'neutral' : tone}>
       {children}
     </Badge>
   );
@@ -165,11 +141,7 @@ export function BoardSectionView({
   children: ReactNode;
 }) {
   return (
-    <section
-      className="center-section flex flex-col gap-2"
-      data-attention={attention || undefined}
-      aria-label={label}
-    >
+    <section className="center-section flex flex-col gap-2" data-attention={attention || undefined} aria-label={label}>
       <RecordHeadingView count={count} attention={attention} note={note}>
         {label}
       </RecordHeadingView>
@@ -299,26 +271,16 @@ export function BoardRecordDetailView({
 
       {linkedTasks && (
         <div className="grid gap-1.5">
-          {linkedHeading && (
-            <h3 className="m-0 text-meta font-semibold text-text-secondary">{linkedHeading}</h3>
-          )}
+          {linkedHeading && <h3 className="m-0 text-meta font-semibold text-text-secondary">{linkedHeading}</h3>}
           {linkedTasks}
         </div>
       )}
 
-      {conflictsUnknownNote && (
-        <p className="m-0 text-meta text-text-secondary">{conflictsUnknownNote}</p>
-      )}
+      {conflictsUnknownNote && <p className="m-0 text-meta text-text-secondary">{conflictsUnknownNote}</p>}
 
       <RecordDisclosureView className="mt-1">
         <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-disclosure text-text-tertiary hover:text-text-secondary [&::-webkit-details-marker]:hidden">
-          <ChevronDown
-            size={14}
-            strokeWidth={1.75}
-            absoluteStrokeWidth
-            aria-hidden="true"
-            className="icon"
-          />
+          <ChevronDown size={14} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" className="icon" />
           {metadataLabel}
         </summary>
         <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap wrap-anywhere rounded-tile border border-border bg-surface-subtle p-2.5 font-mono text-meta text-foreground">

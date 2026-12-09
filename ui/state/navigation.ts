@@ -1,5 +1,5 @@
-import { createStore } from "./store";
-export type Page = "overview" | "accounts" | "permissions" | "settings" | "relay-hosting" | "mcp-hub";
+import { createStore } from './store';
+export type Page = 'overview' | 'accounts' | 'permissions' | 'settings' | 'relay-hosting' | 'mcp-hub';
 export const navigation = createStore<{
   connectionsOpen?: boolean;
   platformId?: string;
@@ -12,5 +12,5 @@ export const navigation = createStore<{
 }>({});
 
 export function openConnections() {
-  navigation.set(old => ({ ...old, page: 'overview', connectionsOpen: true, remoteConnectionId: undefined }));
+  navigation.set((old) => ({ ...old, page: 'overview', connectionsOpen: true, remoteConnectionId: undefined }));
 }

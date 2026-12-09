@@ -1,25 +1,19 @@
-import { useState } from "react";
-import { readOnlyBrowser } from "../browserMode";
-import { t } from "../i18n";
-import { saveSubscriptions, subscriptions } from "../state/subscriptions";
+import { useState } from 'react';
+import { readOnlyBrowser } from '../browserMode';
+import { t } from '../i18n';
+import { saveSubscriptions, subscriptions } from '../state/subscriptions';
 import {
   maxVisibleAgents,
   quotaDisplay,
   resetDisplay,
   topologyLayout,
   type LayoutPreference,
-} from "../subscriptions/displayPreferences";
-import AgentDispatchDefaults from "./AgentDispatchDefaults";
-import { DisplaySettingsView } from "./settings/DisplaySettingsView";
-import { SettingsDialog as Dialog } from "./ui/Settings";
+} from '../subscriptions/displayPreferences';
+import AgentDispatchDefaults from './AgentDispatchDefaults';
+import { DisplaySettingsView } from './settings/DisplaySettingsView';
+import { SettingsDialog as Dialog } from './ui/Settings';
 
-export default function AgentDisplaySettings({
-  onClose,
-  agent,
-}: {
-  onClose: () => void;
-  agent?: string;
-}) {
+export default function AgentDisplaySettings({ onClose, agent }: { onClose: () => void; agent?: string }) {
   const { snapshot } = subscriptions.use();
   const layout = topologyLayout.use();
   const quota = quotaDisplay.use();
@@ -27,11 +21,11 @@ export default function AgentDisplaySettings({
   const max = maxVisibleAgents.use();
   const [defaultsBusy, setDefaultsBusy] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   async function save(action: () => Promise<unknown>) {
     setSaving(true);
-    setError("");
+    setError('');
     try {
       await action();
     } catch (failure) {
@@ -42,36 +36,24 @@ export default function AgentDisplaySettings({
   }
 
   return (
-    <Dialog
-      title={t("agentDisplaySettings")}
-      onClose={onClose}
-      busy={saving || defaultsBusy}
-    >
+    <Dialog title={t('agentDisplaySettings')} onClose={onClose} busy={saving || defaultsBusy}>
       <DisplaySettingsView
         error={error || undefined}
-        dispatchDefaultsSlot={
-          agent ? (
-            <AgentDispatchDefaults agent={agent} onBusy={setDefaultsBusy} />
-          ) : undefined
-        }
+        dispatchDefaultsSlot={agent ? <AgentDispatchDefaults agent={agent} onBusy={setDefaultsBusy} /> : undefined}
         layout={layout}
         onLayoutChange={(value) => topologyLayout.set(value as LayoutPreference)}
         maxVisibleAgents={max}
         onMaxVisibleAgentsChange={(value) => maxVisibleAgents.set(value)}
         quotaEnabled={!!snapshot?.settings.enabled}
         quotaDisabled={readOnlyBrowser || saving || !snapshot}
-        onQuotaEnabledChange={(enabled) =>
-          void save(() => saveSubscriptions({ enabled }))
-        }
+        onQuotaEnabledChange={(enabled) => void save(() => saveSubscriptions({ enabled }))}
         quotaDisplay={quota}
         onQuotaDisplayChange={(value) => quotaDisplay.set(value)}
         resetDisplay={reset}
         onResetDisplayChange={(value) => resetDisplay.set(value)}
         refreshMinutes={snapshot?.settings.refreshMinutes ?? 3}
         refreshDisabled={readOnlyBrowser || saving || !snapshot}
-        onRefreshMinutesChange={(refreshMinutes) =>
-          void save(() => saveSubscriptions({ refreshMinutes }))
-        }
+        onRefreshMinutesChange={(refreshMinutes) => void save(() => saveSubscriptions({ refreshMinutes }))}
       />
     </Dialog>
   );

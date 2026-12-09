@@ -1,14 +1,14 @@
-import { motionTransition } from "./tokens";
-import { environmentMedia } from "../state/appEnvironment";
-import { useEffect, useMemo, useSyncExternalStore } from "react";
-import { animate, motionValue, frame, cancelFrame } from "motion";
-import { createStore } from "../state/store";
+import { motionTransition } from './tokens';
+import { environmentMedia } from '../state/appEnvironment';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { animate, motionValue, frame, cancelFrame } from 'motion';
+import { createStore } from '../state/store';
 
 export function useGeometryTransition(initial: number[]) {
   const spring = useMemo(() => {
     const values = initial.map((value) => motionValue(value));
     const state = createStore([...initial]);
-    const reduced = environmentMedia("(prefers-reduced-motion: reduce)");
+    const reduced = environmentMedia('(prefers-reduced-motion: reduce)');
     let goal = [...initial];
     const publish = () => state.set(values.map((value) => value.get()));
     const changed = () => frame.preRender(publish);
@@ -19,24 +19,33 @@ export function useGeometryTransition(initial: number[]) {
     };
     const to = (next: number[]) => {
       if (next.every((value, i) => value === goal[i])) return;
-      if (reduced.matches) { jump(next); return; }
+      if (reduced.matches) {
+        jump(next);
+        return;
+      }
       goal = [...next];
       values.forEach((value, i) => {
-        if (value.get() !== next[i] || value.isAnimating())
-          animate(value, next[i]!, motionTransition());
+        if (value.get() !== next[i] || value.isAnimating()) animate(value, next[i]!, motionTransition());
       });
     };
-    const reduce = () => { if (reduced.matches) jump(goal); };
-    return { state, to, jump, start: () => {
-      const stops = values.map((value) => value.on("change", changed));
-      reduced.addEventListener("change", reduce);
-      return () => {
-        stops.forEach((stop) => stop());
-        values.forEach((value) => value.stop());
-        cancelFrame(publish);
-        reduced.removeEventListener("change", reduce);
-      };
-    } };
+    const reduce = () => {
+      if (reduced.matches) jump(goal);
+    };
+    return {
+      state,
+      to,
+      jump,
+      start: () => {
+        const stops = values.map((value) => value.on('change', changed));
+        reduced.addEventListener('change', reduce);
+        return () => {
+          stops.forEach((stop) => stop());
+          values.forEach((value) => value.stop());
+          cancelFrame(publish);
+          reduced.removeEventListener('change', reduce);
+        };
+      },
+    };
   }, []);
   useEffect(spring.start, [spring]);
   return { value: useSyncExternalStore(spring.state.subscribe, spring.state.get), to: spring.to, jump: spring.jump };

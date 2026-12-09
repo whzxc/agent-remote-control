@@ -1,8 +1,8 @@
-import { Check, ChevronDown, ChevronUp, CircleAlert, Copy } from "lucide-react";
-import { useId, type ReactNode } from "react";
-import { Button } from "../components/kit/button";
-import { cn } from "../components/kit/utils";
-import { useI18n } from "../i18n/react";
+import { Check, ChevronDown, ChevronUp, CircleAlert, Copy } from 'lucide-react';
+import { useId, type ReactNode } from 'react';
+import { Button } from '../components/kit/button';
+import { cn } from '../components/kit/utils';
+import { useI18n } from '../i18n/react';
 
 export function McpDisclosureView({
   expanded,
@@ -45,7 +45,7 @@ export function McpPromptView({
   error,
   onCopy,
   actionBelow = false,
-  layout = "inline",
+  layout = 'inline',
   className,
 }: {
   text: ReactNode;
@@ -55,62 +55,48 @@ export function McpPromptView({
   error?: string;
   onCopy?: () => void;
   actionBelow?: boolean;
-  layout?: "inline" | "stacked";
+  layout?: 'inline' | 'stacked';
   className?: string;
 }) {
   const { t } = useI18n();
   const id = useId();
-  const stacked = layout === "stacked" || actionBelow;
+  const stacked = layout === 'stacked' || actionBelow;
 
   return (
     <div
       className={cn(
-        "flex w-full min-w-0 rounded-kit-card border border-border bg-surface-subtle p-3.5 text-left",
-        stacked ? "flex-col items-start gap-3" : "flex-wrap items-center gap-3",
+        'flex w-full min-w-0 rounded-kit-card border border-border bg-surface-subtle p-3.5 text-left',
+        stacked ? 'flex-col items-start gap-3' : 'flex-wrap items-center gap-3',
         className,
       )}
     >
       <p
         id={id}
         className={cn(
-          "m-0 min-w-0 text-small leading-5 text-foreground wrap-anywhere select-text",
-          !stacked && "flex-1 basis-[220px]",
+          'm-0 min-w-0 text-small leading-5 text-foreground wrap-anywhere select-text',
+          !stacked && 'flex-1 basis-[220px]',
         )}
       >
         {text}
       </p>
-      <Button
-        variant="outline"
-        size="sm"
-        aria-describedby={id}
-        onClick={onCopy}
-      >
+      <Button variant="outline" size="sm" aria-describedby={id} onClick={onCopy}>
         {copied ? (
           <Check size={14} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
         ) : (
           <Copy size={14} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" />
         )}
-        <span>{copied ? t("copied") : label}</span>
+        <span>{copied ? t('copied') : label}</span>
         {context && <span className="sr-only">{context}</span>}
       </Button>
       {error && (
-        <p
-          className="m-0 flex basis-full items-center gap-1.5 text-meta leading-4 text-destructive"
-          role="alert"
-        >
-          <CircleAlert
-            size={14}
-            strokeWidth={1.75}
-            absoluteStrokeWidth
-            aria-hidden="true"
-            className="shrink-0"
-          />
+        <p className="m-0 flex basis-full items-center gap-1.5 text-meta leading-4 text-destructive" role="alert">
+          <CircleAlert size={14} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" className="shrink-0" />
           <span>{error}</span>
         </p>
       )}
       {copied && (
         <span className="sr-only" role="status">
-          {t("copied")}
+          {t('copied')}
         </span>
       )}
     </div>

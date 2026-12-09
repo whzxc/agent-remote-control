@@ -1,17 +1,12 @@
-import { Maximize2, Minimize2, X } from "lucide-react";
-import {
-  type ComponentProps,
-  type ReactElement,
-  type ReactNode,
-} from "react";
-import { useI18n } from "../../i18n/react";
-import { IconButton } from "./button";
-import { cn } from "./utils";
+import { Maximize2, Minimize2, X } from 'lucide-react';
+import { type ComponentProps, type ReactElement, type ReactNode } from 'react';
+import { useI18n } from '../../i18n/react';
+import { IconButton } from './button';
+import { cn } from './utils';
 
-export type WorkspaceSize = "m" | "xl";
+export type WorkspaceSize = 'm' | 'xl';
 
-export interface WorkspaceShellSurfaceProps
-  extends Omit<ComponentProps<"section">, "title"> {
+export interface WorkspaceShellSurfaceProps extends Omit<ComponentProps<'section'>, 'title'> {
   title?: ReactNode;
   description?: ReactNode;
   leading?: ReactNode;
@@ -37,7 +32,7 @@ export function WorkspaceShellSurface({
   headerDetail,
   actions,
   footer,
-  size = "xl",
+  size = 'xl',
   expanded = false,
   onToggleExpand,
   onClose,
@@ -50,20 +45,20 @@ export function WorkspaceShellSurface({
 }: WorkspaceShellSurfaceProps): ReactElement {
   const { t } = useI18n();
   const widthClass = expanded
-    ? "w-[1200px] max-w-full"
-    : size === "m"
-      ? "w-(--layer-m) max-w-full"
-      : "w-(--layer-xl) max-w-full";
+    ? 'w-[1200px] max-w-full'
+    : size === 'm'
+      ? 'w-(--layer-m) max-w-full'
+      : 'w-(--layer-xl) max-w-full';
 
   return (
     <section
       role="region"
-      aria-label={typeof title === "string" ? title : undefined}
+      aria-label={typeof title === 'string' ? title : undefined}
       data-slot="workspace-shell"
       data-size={size}
       data-expanded={expanded || undefined}
       className={cn(
-        "flex min-h-0 flex-col overflow-hidden rounded-shell border border-border bg-surface-raised text-foreground shadow-lg dark:border-border-strong dark:shadow-[inset_0_1px_0_rgb(255_255_255/6%),var(--shadow-lg)]",
+        'flex min-h-0 flex-col overflow-hidden rounded-shell border border-border bg-surface-raised text-foreground shadow-lg dark:border-border-strong dark:shadow-[inset_0_1px_0_rgb(255_255_255/6%),var(--shadow-lg)]',
         widthClass,
         className,
       )}
@@ -87,19 +82,12 @@ export function WorkspaceShellSurface({
               <IconButton
                 compact
                 icon={expanded ? Minimize2 : Maximize2}
-                label={expandLabel ?? t(expanded ? "restorePanelWidth" : "expandPanelWidth")}
+                label={expandLabel ?? t(expanded ? 'restorePanelWidth' : 'expandPanelWidth')}
                 aria-pressed={expanded}
                 onClick={onToggleExpand}
               />
             )}
-            {onClose && (
-              <IconButton
-                compact
-                icon={X}
-                label={closeLabel ?? t("close")}
-                onClick={onClose}
-              />
-            )}
+            {onClose && <IconButton compact icon={X} label={closeLabel ?? t('close')} onClick={onClose} />}
           </div>
         </header>
       )}
@@ -115,10 +103,7 @@ export function WorkspaceShellSurface({
       {headerless ? (
         children
       ) : (
-        <div
-          data-slot="workspace-body"
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4"
-        >
+        <div data-slot="workspace-body" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
           {children}
         </div>
       )}
@@ -134,8 +119,7 @@ export function WorkspaceShellSurface({
   );
 }
 
-export interface InspectorSheetSurfaceProps
-  extends Omit<ComponentProps<"aside">, "title"> {
+export interface InspectorSheetSurfaceProps extends Omit<ComponentProps<'aside'>, 'title'> {
   title?: ReactNode;
   meta?: ReactNode;
   leading?: ReactNode;
@@ -164,12 +148,12 @@ export function InspectorSheetSurface({
   return (
     <aside
       role="region"
-      aria-label={typeof title === "string" ? title : undefined}
+      aria-label={typeof title === 'string' ? title : undefined}
       data-slot="inspector-sheet"
       data-wide={wide || undefined}
       className={cn(
-        "flex min-h-0 flex-col overflow-hidden rounded-shell border border-border bg-surface-raised text-foreground shadow-lg dark:border-border-strong dark:shadow-[inset_0_1px_0_rgb(255_255_255/6%),var(--shadow-lg)]",
-        wide ? "w-[600px] max-w-full" : "w-(--layer-m) max-w-full",
+        'flex min-h-0 flex-col overflow-hidden rounded-shell border border-border bg-surface-raised text-foreground shadow-lg dark:border-border-strong dark:shadow-[inset_0_1px_0_rgb(255_255_255/6%),var(--shadow-lg)]',
+        wide ? 'w-[600px] max-w-full' : 'w-(--layer-m) max-w-full',
         className,
       )}
       {...props}
@@ -181,34 +165,16 @@ export function InspectorSheetSurface({
         >
           {leading}
           <div className="min-w-0 flex-1">
-            {title && (
-              <h2 className="truncate text-[15px] font-semibold leading-5 text-foreground">
-                {title}
-              </h2>
-            )}
-            {meta && (
-              <p className="mt-0.5 truncate text-meta leading-4 text-text-secondary">
-                {meta}
-              </p>
-            )}
+            {title && <h2 className="truncate text-[15px] font-semibold leading-5 text-foreground">{title}</h2>}
+            {meta && <p className="mt-0.5 truncate text-meta leading-4 text-text-secondary">{meta}</p>}
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             {actions}
-            {onClose && (
-              <IconButton
-                compact
-                icon={X}
-                label={closeLabel ?? t("close")}
-                onClick={onClose}
-              />
-            )}
+            {onClose && <IconButton compact icon={X} label={closeLabel ?? t('close')} onClick={onClose} />}
           </div>
         </header>
       )}
-      <div
-        data-slot="inspector-body"
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3.5"
-      >
+      <div data-slot="inspector-body" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3.5">
         {children}
       </div>
       {footer && (

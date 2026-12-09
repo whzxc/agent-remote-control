@@ -165,13 +165,7 @@ export function BoardFooterView({
       {coverageSummaryLabel && coverageJson && (
         <RecordDisclosureView className="m-0 open:basis-full">
           <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-disclosure text-text-tertiary hover:text-text-secondary [&::-webkit-details-marker]:hidden">
-            <ChevronDown
-              size={14}
-              strokeWidth={1.75}
-              absoluteStrokeWidth
-              aria-hidden="true"
-              className="icon"
-            />
+            <ChevronDown size={14} strokeWidth={1.75} absoluteStrokeWidth aria-hidden="true" className="icon" />
             {coverageSummaryLabel}
           </summary>
           <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap wrap-anywhere rounded-tile border border-border bg-surface-subtle p-2.5 font-mono text-meta text-foreground">
@@ -264,14 +258,8 @@ export function CoordinationBoardView({
           )}
         >
           {children}
-          {empty && emptyMessage && (
-            <BoardEmptyView EmptyContainer={EmptyContainer} message={emptyMessage} />
-          )}
-          {moreActions && (
-            <div className="my-2 flex flex-wrap justify-center gap-2 empty:hidden">
-              {moreActions}
-            </div>
-          )}
+          {empty && emptyMessage && <BoardEmptyView EmptyContainer={EmptyContainer} message={emptyMessage} />}
+          {moreActions && <div className="my-2 flex flex-wrap justify-center gap-2 empty:hidden">{moreActions}</div>}
         </div>
       </div>
     </SurfaceTag>

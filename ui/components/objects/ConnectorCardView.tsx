@@ -1,10 +1,10 @@
-import { Pencil, Trash2 } from "lucide-react";
-import type { ReactElement, ReactNode, Ref } from "react";
-import { Badge } from "../kit/badge";
-import { IconButton } from "../kit/button";
-import { SensitiveText } from "../kit/privacy";
-import { cn } from "../kit/utils";
-import { Card, CardContent, CardHeader } from "../ui/card";
+import { Pencil, Trash2 } from 'lucide-react';
+import type { ReactElement, ReactNode, Ref } from 'react';
+import { Badge } from '../kit/badge';
+import { IconButton } from '../kit/button';
+import { SensitiveText } from '../kit/privacy';
+import { cn } from '../kit/utils';
+import { Card, CardContent, CardHeader } from '../ui/card';
 
 export interface ConnectorFactItem {
   label: string;
@@ -50,10 +50,7 @@ export function ConnectorCardView({
   return (
     <Card
       asChild
-      className={cn(
-        "gap-3 rounded-kit-card! border border-border bg-surface py-4 text-foreground",
-        className,
-      )}
+      className={cn('gap-3 rounded-kit-card! border border-border bg-surface py-4 text-foreground', className)}
     >
       <section aria-label={title}>
         <CardHeader className="flex flex-row items-center gap-3 px-4 pt-0">
@@ -63,26 +60,14 @@ export function ConnectorCardView({
           {editing && editForm ? (
             <div className="flex min-w-0 flex-1 items-center gap-2">
               {editForm}
-              <Badge
-                tone={connected ? "success" : "neutral"}
-                size="sm"
-                dot
-                className="shrink-0"
-              >
+              <Badge tone={connected ? 'success' : 'neutral'} size="sm" dot className="shrink-0">
                 {statusLabel}
               </Badge>
             </div>
           ) : (
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-              <h3 className="m-0 min-w-0 wrap-anywhere text-body leading-5 font-semibold text-foreground">
-                {title}
-              </h3>
-              <Badge
-                tone={connected ? "success" : "neutral"}
-                size="sm"
-                dot
-                className="shrink-0"
-              >
+              <h3 className="m-0 min-w-0 wrap-anywhere text-body leading-5 font-semibold text-foreground">{title}</h3>
+              <Badge tone={connected ? 'success' : 'neutral'} size="sm" dot className="shrink-0">
                 {statusLabel}
               </Badge>
             </div>
@@ -125,20 +110,13 @@ export function ConnectorCardView({
                       className="inline-flex min-w-0 max-w-full items-baseline gap-1.5"
                     >
                       {factIndex > 0 && (
-                        <span
-                          aria-hidden="true"
-                          className="mr-0.5 text-text-tertiary"
-                        >
+                        <span aria-hidden="true" className="mr-0.5 text-text-tertiary">
                           ·
                         </span>
                       )}
-                      <dt className="shrink-0 text-text-secondary">
-                        {fact.label}
-                      </dt>
+                      <dt className="shrink-0 text-text-secondary">{fact.label}</dt>
                       <dd className="m-0 min-w-0 wrap-anywhere font-medium text-foreground tabular-nums">
-                        {fact.renderedValue ?? (
-                          <SensitiveText>{fact.value}</SensitiveText>
-                        )}
+                        {fact.renderedValue ?? <SensitiveText>{fact.value}</SensitiveText>}
                       </dd>
                     </div>
                   ))}

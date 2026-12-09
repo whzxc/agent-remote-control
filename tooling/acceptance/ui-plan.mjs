@@ -3,8 +3,16 @@ import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 
 export const smokeScenarios = [
-  'idle', 'agent-panel-short', 'task-states', 'approval', 'studio-connections',
-  'portrait-topology-accounts', 'task-timeline-scroll', 'p3-welcome', 'updates-settings', 'relay-hosting-light',
+  'idle',
+  'agent-panel-short',
+  'task-states',
+  'approval',
+  'studio-connections',
+  'portrait-topology-accounts',
+  'task-timeline-scroll',
+  'p3-welcome',
+  'updates-settings',
+  'relay-hosting-light',
 ];
 
 export function selectScenarios(files, { all = false, filter } = {}) {
@@ -12,8 +20,9 @@ export function selectScenarios(files, { all = false, filter } = {}) {
   const patterns = filter ? filter.split(',') : all ? ['*'] : smokeScenarios;
   const selected = new Set();
   for (const pattern of patterns) {
-    const matches = files.filter(file => pattern.endsWith('*')
-      ? file.startsWith(pattern.slice(0, -1)) : file === `${pattern}.json`);
+    const matches = files.filter((file) =>
+      pattern.endsWith('*') ? file.startsWith(pattern.slice(0, -1)) : file === `${pattern}.json`,
+    );
     if (!pattern || !matches.length) throw new Error(`No acceptance scenario matches ${JSON.stringify(pattern)}.`);
     for (const file of matches) selected.add(file);
   }
@@ -29,15 +38,38 @@ export function reusableCases(cache, fingerprint, fresh = false) {
 }
 
 export async function uiFingerprint(root, runtime) {
-  const names = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--',
-    'ui', 'tooling/acceptance', 'tooling/version.mjs', 'tooling/dev-state.mjs',
-    'tooling/dev-identity.mjs', 'design/tokens.css', 'shared/core/ingress-config.json',
-    'shared/core/builtins.json', 'vite.config.ts', 'package.json', 'package-lock.json'], { cwd: root, encoding: 'utf8' });
+  const names = execFileSync(
+    'git',
+    [
+      'ls-files',
+      '--cached',
+      '--others',
+      '--exclude-standard',
+      '-z',
+      '--',
+      'ui',
+      'tooling/acceptance',
+      'tooling/version.mjs',
+      'tooling/dev-state.mjs',
+      'tooling/dev-identity.mjs',
+      'design/tokens.css',
+      'shared/core/ingress-config.json',
+      'shared/core/builtins.json',
+      'vite.config.ts',
+      'package.json',
+      'package-lock.json',
+    ],
+    { cwd: root, encoding: 'utf8' },
+  );
   const hash = createHash('sha256').update(JSON.stringify(runtime));
   for (const name of [...new Set(names.split('\0').filter(Boolean))].sort()) {
     hash.update(name).update('\0');
-    try { hash.update(await readFile(`${root}/${name}`)); }
-    catch (error) { if (error.code !== 'ENOENT') throw error; hash.update('deleted'); }
+    try {
+      hash.update(await readFile(`${root}/${name}`));
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      hash.update('deleted');
+    }
     hash.update('\0');
   }
   return hash.digest('hex');

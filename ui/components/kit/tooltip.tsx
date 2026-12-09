@@ -1,4 +1,4 @@
-import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
+import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 import {
   createContext,
   useContext,
@@ -7,16 +7,13 @@ import {
   type PointerEvent,
   type ReactElement,
   type ReactNode,
-} from "react";
-import { usePrivacyRedactor } from "./privacy";
-import { stateClass } from "./utils";
+} from 'react';
+import { usePrivacyRedactor } from './privacy';
+import { stateClass } from './utils';
 
 const TooltipProviderContext = createContext(false);
 
-export function TooltipProvider({
-  delay = 150,
-  ...props
-}: TooltipPrimitive.Provider.Props): ReactElement {
+export function TooltipProvider({ delay = 150, ...props }: TooltipPrimitive.Provider.Props): ReactElement {
   return (
     <TooltipProviderContext.Provider value={true}>
       <TooltipPrimitive.Provider delay={delay} {...props} />
@@ -27,17 +24,17 @@ export function TooltipProvider({
 export const Tooltip: typeof TooltipPrimitive.Root = TooltipPrimitive.Root;
 export function TooltipPopup({
   className,
-  align = "center",
+  align = 'center',
   sideOffset = 6,
-  side = "top",
+  side = 'top',
   collisionPadding = 12,
   children,
   ...props
 }: TooltipPrimitive.Popup.Props & {
-  align?: TooltipPrimitive.Positioner.Props["align"];
-  side?: TooltipPrimitive.Positioner.Props["side"];
-  sideOffset?: TooltipPrimitive.Positioner.Props["sideOffset"];
-  collisionPadding?: TooltipPrimitive.Positioner.Props["collisionPadding"];
+  align?: TooltipPrimitive.Positioner.Props['align'];
+  side?: TooltipPrimitive.Positioner.Props['side'];
+  sideOffset?: TooltipPrimitive.Positioner.Props['sideOffset'];
+  collisionPadding?: TooltipPrimitive.Positioner.Props['collisionPadding'];
 }): ReactElement {
   return (
     <TooltipPrimitive.Portal>
@@ -53,7 +50,7 @@ export function TooltipPopup({
           role="tooltip"
           data-slot="tooltip-popup"
           className={stateClass(
-            "max-w-[min(300px,calc(100vw-24px))] origin-(--transform-origin) wrap-anywhere rounded-kit-field bg-action px-2 py-1 text-[11.5px] font-medium leading-4 text-on-action shadow-md transition-[opacity,scale] duration-(--motion-fast) ease-(--ease-enter) data-starting-style:opacity-0 data-starting-style:scale-95 data-ending-style:opacity-0 data-ending-style:scale-95 motion-reduce:transition-none",
+            'max-w-[min(300px,calc(100vw-24px))] origin-(--transform-origin) wrap-anywhere rounded-kit-field bg-action px-2 py-1 text-[11.5px] font-medium leading-4 text-on-action shadow-md transition-[opacity,scale] duration-(--motion-fast) ease-(--ease-enter) data-starting-style:opacity-0 data-starting-style:scale-95 data-ending-style:opacity-0 data-ending-style:scale-95 motion-reduce:transition-none',
             className,
           )}
           {...props}
@@ -68,12 +65,12 @@ export function TooltipPopup({
 export function HintTooltip({
   text,
   children,
-  side = "top",
+  side = 'top',
   hoverOnly = false,
 }: {
   text: ReactNode;
   children: ReactElement;
-  side?: "top" | "bottom" | "left" | "right";
+  side?: 'top' | 'bottom' | 'left' | 'right';
   hoverOnly?: boolean;
 }): ReactElement {
   const provided = useContext(TooltipProviderContext);
@@ -92,10 +89,10 @@ export function HintTooltip({
     <TooltipPrimitive.Root
       open={open}
       onOpenChange={(next, details) => {
-        if (details.reason === "escape-key") {
+        if (details.reason === 'escape-key') {
           details.allowPropagation();
         }
-        if (hoverOnly && next && details.reason !== "trigger-hover") {
+        if (hoverOnly && next && details.reason !== 'trigger-hover') {
           setOpen(false);
           return;
         }
@@ -109,7 +106,7 @@ export function HintTooltip({
           hoverOnly
             ? (event: PointerEvent<HTMLElement>) => {
                 if (
-                  event.pointerType === "mouse" &&
+                  event.pointerType === 'mouse' &&
                   event.buttons === 0 &&
                   (event.movementX !== 0 || event.movementY !== 0)
                 ) {
@@ -123,9 +120,7 @@ export function HintTooltip({
         onClickCapture={hoverOnly ? dismiss : undefined}
         onBlur={hoverOnly ? dismiss : undefined}
       />
-      <TooltipPopup side={side}>
-        {typeof text === "string" ? redact(text) : text}
-      </TooltipPopup>
+      <TooltipPopup side={side}>{typeof text === 'string' ? redact(text) : text}</TooltipPopup>
     </TooltipPrimitive.Root>
   );
 

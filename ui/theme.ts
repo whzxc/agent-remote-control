@@ -1,60 +1,56 @@
-import { appEnvironment, envOverrides } from "./state/appEnvironment";
-import { createStore, preference } from "./state/store";
-import { isDesktop } from "./platform";
-import "./tokens.css";
-export type Theme = "system" | "light" | "dark";
+import { appEnvironment, envOverrides } from './state/appEnvironment';
+import { createStore, preference } from './state/store';
+import { isDesktop } from './platform';
+import './tokens.css';
+export type Theme = 'system' | 'light' | 'dark';
 export const theme = preference<Theme>(
-  "theme",
-  "system",
-  (value) => (value === "light" || value === "dark" ? value : "system"),
+  'theme',
+  'system',
+  (value) => (value === 'light' || value === 'dark' ? value : 'system'),
   (value) => value,
 );
 export const themeColors = {
-  arc: { label: "themeArc", light: "#5B5FF5", dark: "#7A7DFF" },
-  blue: { label: "themeBlue", sourceLight: "#00a6c7", sourceDark: "#64d2ff", light: "#007aff", dark: "#0a84ff" },
-  purple: { label: "themePurple", sourceLight: "#f8509e", sourceDark: "#ff75b5", light: "#943d96", dark: "#bf5af2" },
-  orange: { label: "themeOrange", sourceLight: "#e1393e", sourceDark: "#ff453a", light: "#f78218", dark: "#ff9f0a" },
-  green: { label: "themeGreen", sourceLight: "#e0b219", sourceDark: "#ffd60a", light: "#22b85c", dark: "#43e773" },
+  arc: { label: 'themeArc', light: '#5B5FF5', dark: '#7A7DFF' },
+  blue: { label: 'themeBlue', sourceLight: '#00a6c7', sourceDark: '#64d2ff', light: '#007aff', dark: '#0a84ff' },
+  purple: { label: 'themePurple', sourceLight: '#f8509e', sourceDark: '#ff75b5', light: '#943d96', dark: '#bf5af2' },
+  orange: { label: 'themeOrange', sourceLight: '#e1393e', sourceDark: '#ff453a', light: '#f78218', dark: '#ff9f0a' },
+  green: { label: 'themeGreen', sourceLight: '#e0b219', sourceDark: '#ffd60a', light: '#22b85c', dark: '#43e773' },
 } as const;
 export const themeColor = preference<keyof typeof themeColors>(
-  "theme-color",
-  "arc",
-  (value) =>
-    Object.hasOwn(themeColors, value)
-      ? (value as keyof typeof themeColors)
-      : "arc",
+  'theme-color',
+  'arc',
+  (value) => (Object.hasOwn(themeColors, value) ? (value as keyof typeof themeColors) : 'arc'),
   (value) => value,
 );
-const system = matchMedia("(prefers-color-scheme: dark)");
+const system = matchMedia('(prefers-color-scheme: dark)');
 export const dark = createStore(system.matches);
 let hostDark: boolean | undefined;
 function applyTheme() {
   const value = theme.get();
-  const resolved = envOverrides().colorScheme ? envOverrides().colorScheme === "dark" : value === "system" ? (hostDark ?? system.matches) : value === "dark";
+  const resolved = envOverrides().colorScheme
+    ? envOverrides().colorScheme === 'dark'
+    : value === 'system'
+      ? (hostDark ?? system.matches)
+      : value === 'dark';
   dark.set(resolved);
   document.documentElement.dataset.themePreference = value;
-  document.documentElement.dataset.theme = resolved ? "dark" : "light";
-  document.documentElement.style.colorScheme = resolved ? "dark" : "light";
+  document.documentElement.dataset.theme = resolved ? 'dark' : 'light';
+  document.documentElement.style.colorScheme = resolved ? 'dark' : 'light';
   document.documentElement.dataset.themeColor = themeColor.get();
   const color = themeColors[themeColor.get()];
-  document.documentElement.style.setProperty(
-    "--theme-agent",
-    resolved ? color.dark : color.light,
-  );
-  if ("sourceLight" in color)
-    document.documentElement.style.setProperty("--theme-source", resolved ? color.sourceDark : color.sourceLight);
-  else document.documentElement.style.removeProperty("--theme-source");
-  if (isDesktop && navigator.platform.toLowerCase().includes("win"))
-    void import("./nativeBridge")
-      .then(({ invoke }) =>
-        invoke("set_windows_appearance", { dark: resolved }),
-      )
+  document.documentElement.style.setProperty('--theme-agent', resolved ? color.dark : color.light);
+  if ('sourceLight' in color)
+    document.documentElement.style.setProperty('--theme-source', resolved ? color.sourceDark : color.sourceLight);
+  else document.documentElement.style.removeProperty('--theme-source');
+  if (isDesktop && navigator.platform.toLowerCase().includes('win'))
+    void import('./nativeBridge')
+      .then(({ invoke }) => invoke('set_windows_appearance', { dark: resolved }))
       .catch(console.error);
 }
 appEnvironment.subscribe(applyTheme);
 theme.subscribe(applyTheme);
 themeColor.subscribe(applyTheme);
-system.addEventListener("change", () => {
+system.addEventListener('change', () => {
   hostDark = undefined;
   applyTheme();
 });
@@ -63,15 +59,15 @@ export function observeNativeTheme() {
   let stopped = false;
   let off: (() => void) | undefined;
   if (isDesktop)
-    void import("./nativeBridge")
+    void import('./nativeBridge')
       .then(async ({ getCurrentWindow }) => {
         const win = getCurrentWindow();
         const current = await win.theme();
         if (stopped) return;
-        hostDark = current === null ? undefined : current === "dark";
+        hostDark = current === null ? undefined : current === 'dark';
         applyTheme();
         const dispose = await win.onThemeChanged((event) => {
-          hostDark = event.payload === "dark";
+          hostDark = event.payload === 'dark';
           applyTheme();
         });
         if (stopped) dispose();
