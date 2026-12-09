@@ -20,6 +20,12 @@ Bearer 连接把入口令牌填到客户端的 `Authorization: Bearer <token>` �
 
 列表外客户端使用 Custom。同一种客户端可添加多条连接，使用容易区分的显示名；固定监听端口不要重复。`cli ingress presets` 返回当前注册表、官方客户端文档链接和支持的认证方式。
 
+## 本机 Antigravity
+
+在 ARC 中选择添加控制源 → Antigravity，安装插件并启动本地连接。重启 Antigravity 后打开新会话。也可以用 `arc cli plugin install antigravity` 安装内置插件。
+
+ARC 会自动把任务回执送回当前 Antigravity 会话。正常派发使用 `purpose: "task"`，省略 `notify`。暂时无法推送时，按回执中的 `next` 操作继续等待。在接收消息的会话中注册 `coordination_session`，即可接收协作消息。详见 [Antigravity 通知目标](../../reference/tools.md#antigravity-notification-targets)。
+
 ## 限制
 
 supported 表示 ARC 有对应传输与认证路径；conditional 还需要客户端注册、租户或请求头配置。客户端套餐和管理员策略仍适用。ARC 不实现 Slack 身份签名、任意 API-key 头或 query token。不同连接共享任务空间。

@@ -420,6 +420,9 @@ func (store *coordinationMessageStore) send(args object, actor string, outcome c
 		return nil, errors.New("COORDINATION_CAPACITY: message envelope exceeds 4 KiB")
 	}
 	row := &coordinationMessageRow{Envelope: envelope, Digest: digest, Route: outcome.route, Due: now + 30}
+	if row.Route != nil && row.Route.LocalTarget != "" {
+		row.Due = now
+	}
 	store.add(row)
 	store.event(mid+"-created", "message.created", resources)
 	if n != nil {
@@ -442,6 +445,13 @@ func (store *coordinationMessageStore) send(args object, actor string, outcome c
 		}
 	}
 	return store.result(row), store.save(cost)
+}
+
+func (store *coordinationMessageStore) deliveryDeadline(row *coordinationMessageRow) int64 {
+	if row.Route.LocalTarget != "" {
+		return row.Due
+	}
+	return max(row.Due, store.data.LastPush[row.Route.RouteID]+60)
 }
 
 func (store *coordinationMessageStore) nextBackgroundAt(now int64, cost *runtimeCost) int64 {
@@ -478,7 +488,7 @@ func (store *coordinationMessageStore) nextBackgroundAt(now int64, cost *runtime
 		case "pending":
 			due(messageSecond(row.Envelope, "expiresAt", now))
 			if row.Route != nil {
-				due(max(row.Due, store.data.LastPush[row.Route.RouteID]+60))
+				due(store.deliveryDeadline(row))
 			}
 		}
 		n := store.negotiation(text(row.Envelope, "negotiationId"))
@@ -676,7 +686,7 @@ func (store *coordinationMessageStore) batches(now int64, cost *runtimeCost) ([]
 		if cost != nil {
 			cost.rows.Add(1)
 		}
-		if row.Route != nil && row.Envelope["deliveryState"] == "pending" && row.Due <= now && now-store.data.LastPush[row.Route.RouteID] >= 60 {
+		if row.Route != nil && row.Envelope["deliveryState"] == "pending" && store.deliveryDeadline(row) <= now {
 			groups[row.Route.RouteID] = nil
 		}
 	}
@@ -685,7 +695,7 @@ func (store *coordinationMessageStore) batches(now int64, cost *runtimeCost) ([]
 			continue
 		}
 		id := row.Route.RouteID
-		if rows, ok := groups[id]; ok && len(rows) < 16 {
+		if rows, ok := groups[id]; ok && len(rows) < 16 && (row.Route.LocalTarget == "" || row.Due <= now) {
 			groups[id] = append(rows, copyCoordinationMessageRow(row))
 		}
 	}
@@ -697,18 +707,36 @@ func (store *coordinationMessageStore) batches(now int64, cost *runtimeCost) ([]
 	return result, nil
 }
 
-func (store *coordinationMessageStore) mark(rows []coordinationMessageRow, state string, now int64, cost *runtimeCost) error {
+func (store *coordinationMessageStore) mark(rows []coordinationMessageRow, state, reason string, now int64, cost *runtimeCost) error {
 	changed := false
+	var settled *coordinationMessageRow
 	for _, previous := range rows {
 		row := store.message(text(previous.Envelope, "messageId"))
 		if row == nil || row.Sequence != previous.Sequence {
 			continue
 		}
-		row.Envelope["deliveryState"] = state
+		status := state
+		if state == "retry" {
+			status = "unconfirmed"
+			if row.Attempts < 6 {
+				status, row.Due = "pending", now+localNotificationBackoff(uint64(row.Attempts))
+			}
+		}
+		row.Envelope["deliveryState"] = status
+		if reason != "" {
+			row.Envelope["deliveryError"] = reason
+		} else if state != "sending" {
+			delete(row.Envelope, "deliveryError")
+		}
+		if settled == nil && status != "sending" && status != "pending" {
+			settled = row
+		}
 		switch state {
 		case "sending":
 			row.Attempts++
-			store.data.LastPush[row.Route.RouteID] = now
+			if row.Route.LocalTarget == "" {
+				store.data.LastPush[row.Route.RouteID] = now
+			}
 		case "pending":
 			row.Due = now + 60
 			if row.Attempts > 0 {
@@ -717,9 +745,9 @@ func (store *coordinationMessageStore) mark(rows []coordinationMessageRow, state
 		}
 		changed = true
 	}
-	if state != "sending" && state != "pending" && len(rows) > 0 {
-		row := rows[0]
-		store.event(text(row.Envelope, "messageId")+"-delivery-"+state, "message.delivery", coordinationResourceStrings(row.Envelope["resources"]))
+	if settled != nil {
+		env := settled.Envelope
+		store.event(text(env, "messageId")+"-delivery-"+text(env, "deliveryState"), "message.delivery", coordinationResourceStrings(env["resources"]))
 		changed = true
 	}
 	if changed {

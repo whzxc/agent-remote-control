@@ -113,7 +113,7 @@ func syncNotificationSubscriptions(state object, bindings []object) {
 	for _, b := range bindings {
 		thread, turn := text(b, "threadId"), text(b, "turnId")
 		touched[[2]string{thread, turn}] = true
-		if b["peerController"] != nil || text(b, "sourceId") == "" || b["target"] == nil {
+		if b["peerController"] != nil || text(b, "sourceId") == "" || b["target"] == nil || localAutoReceipt(b) {
 			continue
 		}
 		id := "sub_" + hash([]byte(wire([]any{b["channel"], b["sourceId"], b["agent"], thread, turn})))
@@ -158,6 +158,9 @@ func notificationWakes(d object) bool {
 }
 
 func routeNotificationSubscriptions(state, b object, now int64) {
+	if localAutoReceipt(b) {
+		return
+	}
 	deliveries := arr(b["deliveries"])
 	maxSource := len(deliveries)
 	active := make(map[string]bool)

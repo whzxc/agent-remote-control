@@ -122,6 +122,9 @@ func notificationRoutable(bind, state, settings object, now int64) bool {
 	if settings["notificationsEnabled"] == false {
 		return false
 	}
+	if localAutoReceipt(bind) {
+		return text(bind, "target") != ""
+	}
 	syncNotificationSubscriptions(state, []object{bind})
 	for _, item := range arr(state["subscriptions"]) {
 		sub := obj(item)

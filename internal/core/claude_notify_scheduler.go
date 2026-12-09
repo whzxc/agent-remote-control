@@ -22,19 +22,39 @@ func wakeNotificationScheduler() {
 	}
 }
 
-func notificationSourceActive(ctx context.Context, source string) bool {
-	if source == "" {
-		return false
-	}
-	authority, err := readSourceAuthority(source)
-	return err == nil && authority != nil && authority["state"] != "revoked" && authority["connectionRemoved"] != true
+type notificationSourceAccess struct {
+	active, local bool
 }
 
-func notificationNextDelivery(state object, bindings []object, settings object, now, routingAt int64, active func(string) bool) int64 {
+func readNotificationSourceAccess(source string) notificationSourceAccess {
+	if source == "" {
+		return notificationSourceAccess{}
+	}
+	authority, err := readSourceAuthority(source)
+	return notificationSourceAccess{
+		active: err == nil && authority != nil && authority["state"] != "revoked" && authority["connectionRemoved"] != true,
+		local:  localSourceCredential(authority),
+	}
+}
+
+func cachedNotificationSourceAccess() func(string) notificationSourceAccess {
+	seen := make(map[string]notificationSourceAccess)
+	return func(source string) notificationSourceAccess {
+		if result, ok := seen[source]; ok {
+			return result
+		}
+		result := readNotificationSourceAccess(source)
+		seen[source] = result
+		return result
+	}
+}
+
+func notificationNextDelivery(state object, bindings []object, settings object, now, routingAt int64, sourceAccess func(string) notificationSourceAccess) int64 {
 	next := int64(0)
 	for _, b := range bindings {
 		source := text(b, "sourceId")
-		if !active(source) {
+		access, local := sourceAccess(source), localAutoReceipt(b)
+		if !access.active || local && !access.local {
 			continue
 		}
 		for _, item := range arr(b["deliveries"]) {
@@ -51,7 +71,10 @@ func notificationNextDelivery(state object, bindings []object, settings object, 
 			switch {
 			case routing == "deferred":
 				at = routingAt
-			case routing == "paused" || routing == "not-routable" || settings["notificationsEnabled"] == false || target["breaker"] == true:
+			case routing == "paused" || routing == "not-routable" || settings["notificationsEnabled"] == false:
+			case local:
+				at = max(now+1, int64(uintOr(d["nextAttemptAt"], 0)))
+			case target["breaker"] == true:
 			case reason == "muted" && notificationThreadMode(rule, now) == "mute":
 				at = int64(uintOr(rule["until"], 0))
 			case reason == "digest-wait" && notificationThreadMode(rule, now) == "digest":
@@ -86,9 +109,15 @@ func notifyQueue(d object, reason string) {
 
 type notificationDeliveryItem struct{ binding, delivery object }
 
+type notificationDestination struct {
+	source, channel, target string
+	local                   bool
+}
+
 type notificationDeliveryBatch struct {
-	id, source, channel, target string
-	items                       []notificationDeliveryItem
+	notificationDestination
+	id    string
+	items []notificationDeliveryItem
 }
 
 type notificationDeliveryAlert struct {
@@ -113,13 +142,7 @@ func prepareNotificationDeliveries(ctx context.Context, settings object, now int
 	if err != nil {
 		return nil, nil, err
 	}
-	recheck := make(map[string]bool)
-	for _, b := range rows {
-		source := text(b, "sourceId")
-		if _, exists := recheck[source]; !exists {
-			recheck[source] = notificationSourceActive(ctx, source)
-		}
-	}
+	sourceAccess := cachedNotificationSourceAccess()
 	syncNotificationSubscriptions(state, rows)
 	state["subscriptions"] = slices.DeleteFunc(arr(state["subscriptions"]), func(row any) bool {
 		sub := obj(row)
@@ -128,11 +151,12 @@ func prepareNotificationDeliveries(ctx context.Context, settings object, now int
 		}
 		return !notificationSubscriptionActive(sub, now*1000)
 	})
-	current := make(map[[3]string][]notificationDeliveryItem)
-	keys := [][3]string{}
+	current := make(map[notificationDestination][]notificationDeliveryItem)
+	var keys []notificationDestination
 	for _, b := range rows {
 		source := text(b, "sourceId")
-		if !recheck[source] {
+		access, local := sourceAccess(source), localAutoReceipt(b)
+		if !access.active || local && !access.local {
 			continue
 		}
 		rule := notificationThread(state, source, text(b, "threadId"), now, false)
@@ -146,7 +170,7 @@ func prepareNotificationDeliveries(ctx context.Context, settings object, now int
 			if d["status"] != "pending" {
 				continue
 			}
-			if b["peerController"] != nil || !notificationWakes(d) {
+			if b["peerController"] != nil || !notificationWakes(d) || local && text(d, "target") == "" {
 				d["status"] = "inbox-only"
 				continue
 			}
@@ -182,15 +206,15 @@ func prepareNotificationDeliveries(ctx context.Context, settings object, now int
 				reason = "disabled"
 			case target == "":
 				reason = "unbound"
-			case sub != nil && notificationSubscriptionMuted(sub, now):
+			case !local && sub != nil && notificationSubscriptionMuted(sub, now):
 				reason = "subscription-muted"
-			case text(d, "subscription") != "" && sub == nil:
+			case !local && text(d, "subscription") != "" && sub == nil:
 				d["status"], d["error"], reason = "failed", "subscription-ended", "subscription-ended"
-			case t["breaker"] == true:
+			case !local && t["breaker"] == true:
 				reason = "breaker"
-			case mode == "mute":
+			case !local && mode == "mute":
 				reason = "muted"
-			case mode == "digest" && d["digest"] != true && uintOr(rule["digestAt"], 0)+3600 > uint64(now):
+			case !local && mode == "digest" && d["digest"] != true && uintOr(rule["digestAt"], 0)+3600 > uint64(now):
 				reason = "digest-wait"
 			case int64(uintOr(d["nextAttemptAt"], 0)) > now:
 				reason = "retry-backoff"
@@ -202,7 +226,10 @@ func prepareNotificationDeliveries(ctx context.Context, settings object, now int
 				notifyQueue(d, reason)
 				continue
 			}
-			key := [3]string{source, channel, target}
+			if local {
+				d["subscription"] = ""
+			}
+			key := notificationDestination{source, channel, target, local}
 			if len(current[key]) == 0 {
 				keys = append(keys, key)
 			}
@@ -213,11 +240,14 @@ func prepareNotificationDeliveries(ctx context.Context, settings object, now int
 	var alerts []notificationDeliveryAlert
 	waiting := map[[3]string]bool{}
 	for _, key := range keys {
-		source, channel, target := key[0], key[1], key[2]
-		t := notificationTarget(state, settings, source, channel, target, now)
+		source, channel, target := key.source, key.channel, key.target
+		var t object
+		if !key.local {
+			t = notificationTarget(state, settings, source, channel, target, now)
+		}
 		eligible := current[key]
 		last, first := int64(0), int64(1<<63-1)
-		launch := channel == "mcp-events"
+		launch := key.local || channel == "mcp-events"
 		for _, item := range eligible {
 			d := item.delivery
 			at := int64(uintOr(d["createdAt"], 0))
@@ -230,14 +260,14 @@ func prepareNotificationDeliveries(ctx context.Context, settings object, now int
 		launch = launch || now >= batchAt
 		tokens := uintOr(t["tokens"], 0)
 		starved := false
-		batch := notificationDeliveryBatch{id: id(), source: source, channel: channel, target: target}
+		batch := notificationDeliveryBatch{notificationDestination: key, id: id()}
 		for _, item := range eligible {
 			d := item.delivery
 			switch {
 			case !launch:
 				d["nextAttemptAt"] = batchAt
 				notifyQueue(d, "batch-window")
-			case tokens == 0 && d["tokenCharged"] != true:
+			case !key.local && tokens == 0 && d["tokenCharged"] != true:
 				starved = true
 				notifyQueue(d, "token-wait")
 			case channel == "mcp-events" && len(batch.items) > 0:
@@ -245,11 +275,11 @@ func prepareNotificationDeliveries(ctx context.Context, settings object, now int
 				batch.items = append(batch.items, item)
 			}
 		}
-		waiting[key] = starved
+		waiting[[3]string{source, channel, target}] = starved
 		if len(batch.items) == 0 {
 			continue
 		}
-		charged := slices.ContainsFunc(batch.items, func(i notificationDeliveryItem) bool { return i.delivery["tokenCharged"] != true })
+		charged := !key.local && slices.ContainsFunc(batch.items, func(i notificationDeliveryItem) bool { return i.delivery["tokenCharged"] != true })
 		if charged {
 			notificationCharge(t, settings, now)
 		}
@@ -264,7 +294,7 @@ func prepareNotificationDeliveries(ctx context.Context, settings object, now int
 				threads = append(threads, thread)
 			}
 			rule := notificationThread(state, source, thread, now, false)
-			d["digest"] = notificationThreadMode(rule, now) == "digest"
+			d["digest"] = !key.local && notificationThreadMode(rule, now) == "digest"
 			if prior := text(d, "batch"); prior != "" {
 				attempts := slices.DeleteFunc(arr(d["attempts"]), func(r any) bool {
 					row := arr(r)
@@ -272,21 +302,22 @@ func prepareNotificationDeliveries(ctx context.Context, settings object, now int
 				})
 				d["attempts"] = append(attempts, []any{prior, d["attemptedAt"]})
 			}
-			d["status"], d["nextAttemptAt"], d["error"], d["tokenCharged"], d["batch"], d["attemptedAt"] = "sending", 0, nil, true, batch.id, now
+			d["status"], d["nextAttemptAt"], d["tokenCharged"], d["batch"], d["attemptedAt"] = "sending", 0, !key.local, batch.id, now
+			if !key.local {
+				d["error"] = nil
+			}
 		}
 		slices.Sort(threads)
-		t["batches"] = append(arr(t["batches"]), object{"id": batch.id, "at": now, "kinds": kinds, "threads": threads, "status": "sending", "charged": charged})
+		if t != nil {
+			t["batches"] = append(arr(t["batches"]), object{"id": batch.id, "at": now, "kinds": kinds, "threads": threads, "status": "sending", "charged": charged})
+		}
 		batches = append(batches, batch)
 	}
 	for _, raw := range arr(state["targets"]) {
 		t := obj(raw)
 		source, channel, target := text(t, "sourceId"), text(t, "channel"), text(t, "target")
-		active, known := recheck[source]
-		if !known {
-			active = notificationSourceActive(ctx, source)
-			recheck[source] = active
-		}
-		if !active {
+		access := sourceAccess(source)
+		if !access.active || channel == antigravityReceiptChannel && access.local {
 			continue
 		}
 		notificationRefill(t, settings, now)
@@ -405,8 +436,10 @@ func settleNotificationBatch(ctx context.Context, batch notificationDeliveryBatc
 		return err
 	}
 	t := findNotificationTarget(state, batch.source, batch.channel, batch.target)
-	if record := find(t["batches"], "id", batch.id); record != nil {
-		record["status"] = outcome.status
+	if !batch.local {
+		if record := find(t["batches"], "id", batch.id); record != nil {
+			record["status"] = outcome.status
+		}
 	}
 	if outcome.remove && len(batch.items) > 0 {
 		removeNotificationSubscription(state, text(batch.items[0].delivery, "subscription"))
@@ -422,7 +455,10 @@ func settleNotificationBatch(ctx context.Context, batch notificationDeliveryBatc
 				continue
 			}
 			timing := dispatchSetSection(d, "timing")
-			rule := notificationThread(state, batch.source, text(b, "threadId"), now.Unix(), true)
+			var rule object
+			if !batch.local {
+				rule = notificationThread(state, batch.source, text(b, "threadId"), now.Unix(), true)
+			}
 			switch {
 			case cancelReason != "":
 				d["status"] = "pending"
@@ -430,17 +466,26 @@ func settleNotificationBatch(ctx context.Context, batch notificationDeliveryBatc
 			case outcome.status == "failed":
 				failures := uintOr(d["failures"], 0) + 1
 				d["failures"], d["status"], d["error"], d["nextAttemptAt"] = failures, "failed", outcome.reason, 0
+				if batch.local {
+					d["lastError"] = outcome.reason
+				}
 				if outcome.retry && failures < 6 {
-					d["status"], d["nextAttemptAt"] = "pending", now.Unix()+notificationDeliveryBackoff(failures)
+					backoff := notificationDeliveryBackoff(failures)
+					if batch.local {
+						backoff = localNotificationBackoff(failures)
+					}
+					d["status"], d["nextAttemptAt"] = "pending", now.Unix()+backoff
 					notifyQueue(d, "retry-backoff")
 				}
 				timing["finishedAt"], timing["sendMs"] = now.UnixMilli(), max(now.Sub(start).Milliseconds(), 0)
 			default:
-				d["status"], d["nextAttemptAt"] = outcome.status, 0
+				d["status"], d["nextAttemptAt"], d["error"] = outcome.status, 0, nil
 				if d["digest"] == true && outcome.status == "delivered" {
 					d["status"], rule["digestAt"] = "digested", now.Unix()
 				}
-				rule["lastDeliveredAt"] = now.Unix()
+				if rule != nil {
+					rule["lastDeliveredAt"] = now.Unix()
+				}
 				timing["finishedAt"], timing["sendMs"] = now.UnixMilli(), max(now.Sub(start).Milliseconds(), 0)
 			}
 			applyNotificationRebind(b, rule)
@@ -469,7 +514,7 @@ func sendNotificationBatch(ctx context.Context, s *service, batch notificationDe
 		}
 		t := findNotificationTarget(state, batch.source, batch.channel, batch.target)
 		profile = text(t, "accountId")
-		if t["breaker"] == true {
+		if !batch.local && t["breaker"] == true {
 			reason = "breaker"
 			return nil
 		}
@@ -505,8 +550,10 @@ func sendNotificationBatch(ctx context.Context, s *service, batch notificationDe
 				}
 			}
 			mode := notificationThreadMode(notificationThread(state, batch.source, text(b, "threadId"), start.Unix(), false), start.Unix())
-			if b == nil || d == nil || !notificationAdmits(b, d) || sub == nil || !notificationSubscriptionActive(sub, start.UnixMilli()) || notificationSubscriptionMuted(sub, start.Unix()) ||
-				mode == "mute" || mode == "digest" && d["digest"] != true || batch.channel != "mcp-events" && (b["target"] != batch.target || b["channel"] != batch.channel) {
+			remoteHeld := !batch.local && (sub == nil || !notificationSubscriptionActive(sub, start.UnixMilli()) ||
+				notificationSubscriptionMuted(sub, start.Unix()) || mode == "mute" || mode == "digest" && d["digest"] != true)
+			if b == nil || d == nil || !notificationAdmits(b, d) || remoteHeld || batch.local != localAutoReceipt(b) ||
+				batch.channel != "mcp-events" && (b["target"] != batch.target || b["channel"] != batch.channel) {
 				reason = "control-changed"
 				if field(b["observation"], "conflict") != nil {
 					reason = "terminal-conflict"
@@ -541,11 +588,12 @@ func sendNotificationBatch(ctx context.Context, s *service, batch notificationDe
 		return settleNotificationBatch(ctx, batch, notificationDeliveryOutcome{status: "cancelled"}, start, reason)
 	}
 	outcome := notificationDeliveryOutcome{status: "failed", reason: "access_revoked"}
-	if notificationSourceActive(ctx, batch.source) {
+	if access := readNotificationSourceAccess(batch.source); access.active && (!batch.local || access.local) {
 		if batch.channel == "mcp-events" {
 			outcome = notificationWebhookOutcome(ctx, s, sub, batch.items[0])
 		} else if err := deliverNotificationSession(ctx, batch.channel, profile, batch.target, notificationBatchMessage(batch.items)); err != nil {
-			outcome = notificationDeliveryOutcome{status: "failed", reason: "delivery-failed-or-unconfirmed", retry: true}
+			recordLog("WARN", "Notification delivery via "+batch.channel+": "+err.Error(), nil)
+			outcome = notificationDeliveryOutcome{status: "failed", reason: err.Error(), retry: !batch.local || localNotificationTransportFailure(err)}
 		} else {
 			outcome = notificationDeliveryOutcome{status: "delivered"}
 		}
@@ -654,8 +702,7 @@ func nextNotificationSchedulerWake(ctx context.Context) (int64, error) {
 		notificationEventOperation.Unlock()
 		return 0, err
 	}
-	seen := map[string]bool{}
-	valid := map[string]bool{}
+	sourceAccess := cachedNotificationSourceAccess()
 	var earliest int64
 	var toPersist []pendingSchedule
 	process := func(b object) {
@@ -669,13 +716,7 @@ func nextNotificationSchedulerWake(ctx context.Context) (int64, error) {
 				}
 			}
 		}
-		at := notificationNextDelivery(state, []object{b}, settings, now, routingAt, func(source string) bool {
-			if !seen[source] {
-				valid[source] = notificationSourceActive(ctx, source)
-				seen[source] = true
-			}
-			return valid[source]
-		})
+		at := notificationNextDelivery(state, []object{b}, settings, now, routingAt, sourceAccess)
 		if stageNotificationSchedule(b, at) {
 			toPersist = append(toPersist, pendingSchedule{b, at})
 		}
@@ -691,7 +732,7 @@ func nextNotificationSchedulerWake(ctx context.Context) (int64, error) {
 	for _, b := range fallbackRows {
 		process(b)
 	}
-	if maintenance := notificationMaintenanceDeadline(ctx, state, settings, now); maintenance != 0 && (earliest == 0 || maintenance < earliest) {
+	if maintenance := notificationMaintenanceDeadline(state, settings, now, sourceAccess); maintenance != 0 && (earliest == 0 || maintenance < earliest) {
 		earliest = maintenance
 	}
 	notificationEventOperation.Unlock()
@@ -805,7 +846,7 @@ func notificationEscalationSeconds(settings object) uint64 {
 	return min(max(uintOr(settings["notificationEscalationSeconds"], 900), 1), 86400)
 }
 
-func notificationMaintenanceDeadline(ctx context.Context, state, settings object, now int64) int64 {
+func notificationMaintenanceDeadline(state, settings object, now int64, sourceAccess func(string) notificationSourceAccess) int64 {
 	var deadline int64
 	due := func(at uint64) {
 		if at == 0 {
@@ -823,16 +864,10 @@ func notificationMaintenanceDeadline(ctx context.Context, state, settings object
 			due(uintOr(w["rotateUntil"], 0))
 		}
 	}
-	active := map[string]bool{}
-	seen := map[string]bool{}
 	for _, item := range arr(state["targets"]) {
 		t := obj(item)
-		source := text(t, "sourceId")
-		if !seen[source] {
-			active[source] = notificationSourceActive(ctx, source)
-			seen[source] = true
-		}
-		if !active[source] {
+		access := sourceAccess(text(t, "sourceId"))
+		if !access.active || t["channel"] == antigravityReceiptChannel && access.local {
 			continue
 		}
 		if empty, ok := uintValue(t["emptySince"]); ok && settings["notificationsEnabled"] != false && t["escalated"] != true {

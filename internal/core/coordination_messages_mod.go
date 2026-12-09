@@ -132,8 +132,17 @@ func authorizeCoordinationRecipient(ctx context.Context, source string) error {
 	if err != nil {
 		return err
 	}
-	if value["state"] == "revoked" || value["connectionRemoved"] == true || (value["ingressId"] == "local-cli" && field(value["credential"], "type") == "local") {
+	if value["state"] == "revoked" || value["connectionRemoved"] == true {
 		return errors.New("SOURCE_REVOKED: select an authorized control source")
+	}
+	if isBuiltinLocalSource(value) {
+		sessions, err := coordinationSessionRoutes(source)
+		if err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(sessions, func(session bulletinSession) bool { return session.Route != nil && session.Route.LocalTarget != "" }) {
+			return errors.New("SOURCE_REVOKED: select an authorized control source")
+		}
 	}
 	return nil
 }
@@ -315,14 +324,25 @@ func executeCoordinationMessage(ctx context.Context, request operationRequest) (
 		return nil, errors.New("SOURCE_REQUIRED: local authority mediates through messages management")
 	}
 	session := text(args, "sessionId")
-	if op != "message_route" || args["target"] != nil {
+	if op != "message_route" || args["target"] != nil || localAntigravityCallerTarget(ctx.Value(&localControlCallerKey)) != "" {
 		if err := coordinationCheckSession(actor, session); err != nil {
 			return nil, err
 		}
 	}
 	if op == "message_route" {
 		var route *coordinationRoute
-		if target, ok := args["target"].(string); ok {
+		raw, specified := args["target"]
+		target, _ := raw.(string)
+		if caller := localAntigravityCallerTarget(ctx.Value(&localControlCallerKey)); caller != "" && (!specified || raw != nil) {
+			target = caller
+		}
+		if !specified && target == "" {
+			if localAntigravitySource(request.source.profile) {
+				return nil, errors.New("MESSAGE_ROUTE_CALLER_UNAVAILABLE: " + localReceiptCallerHint)
+			}
+			return nil, errors.New("INVALID_ARGUMENT: message_route requires target")
+		}
+		if target != "" {
 			result, err := verifiedCoordinationTarget(ctx, actor, target)
 			if err != nil {
 				return nil, err
@@ -550,14 +570,14 @@ func flushCoordinationMessages(ctx context.Context) error {
 			continue
 		}
 		route := selected[0].Route
-		mark := func(rows []coordinationMessageRow, state string, at int64) error {
+		mark := func(rows []coordinationMessageRow, state, reason string, at int64) error {
 			_, err := withCoordinationMessages(ctx, func(store *coordinationMessageStore, cost *runtimeCost) (struct{}, error) {
-				return struct{}{}, store.mark(rows, state, at, cost)
+				return struct{}{}, store.mark(rows, state, reason, at, cost)
 			})
 			return err
 		}
 		if !coordinationBatchAuthorized(ctx, route, selected) {
-			if err := mark(selected, "cancelled", at); err != nil {
+			if err := mark(selected, "cancelled", "", at); err != nil {
 				return err
 			}
 			continue
@@ -573,7 +593,7 @@ func flushCoordinationMessages(ctx context.Context) error {
 					pending = append(pending, copyCoordinationMessageRow(row))
 				}
 			}
-			return pending, store.mark(pending, "sending", at, cost)
+			return pending, store.mark(pending, "sending", "", at, cost)
 		})
 		if err != nil {
 			return err
@@ -582,10 +602,15 @@ func flushCoordinationMessages(ctx context.Context) error {
 			continue
 		}
 		state, err := sendCoordinationBatch(ctx, *route, len(reserved), text(reserved[0].Envelope, "messageId"))
+		reason := ""
 		if err != nil {
-			state = "unconfirmed"
+			state, reason = "unconfirmed", err.Error()
+			recordLog("WARN", "Coordination delivery: "+reason, nil)
+			if route.LocalTarget != "" && localNotificationTransportFailure(err) {
+				state = "retry"
+			}
 		}
-		if err := mark(reserved, state, time.Now().Unix()); err != nil {
+		if err := mark(reserved, state, reason, time.Now().Unix()); err != nil {
 			return err
 		}
 	}

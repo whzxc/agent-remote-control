@@ -44,6 +44,12 @@ func notificationReachabilityControl(ctx context.Context, r operationRequest, so
 		return nil, err
 	}
 	channel := notificationTargetChannel(target)
+	if channel == antigravityReceiptChannel && localSourceCredential(r.source.profile) {
+		result := localReceiptProjection(target, "", settings, localAntigravityTransportReady())
+		result["channel"] = channel
+		result["next"] = object{"via": "query", "op": "notify_status", "args": object{"target": target}}
+		return result, nil
+	}
 	var result object
 	if action == "bind" {
 		result, err = registerNotificationTarget(source, target, channel, r.args, settings)
@@ -355,6 +361,7 @@ func verifyNotificationTarget(ctx context.Context, source, target, channel strin
 		"next": object{"via": "query", "op": "notify_status", "args": object{"target": target}},
 		"hint": "Confirm only with the code received in the target conversation via notification_ack. A successful send alone does not verify reachability."}
 	if delivery != nil {
+		recordLog("WARN", "Notification verification via "+channel+": "+delivery.Error(), nil)
 		result["ok"] = false
 		next := notificationRouteNext("verify", target)
 		next["hint"] = "Correct the reported delivery failure before retrying verification. Binding is retained."
@@ -366,6 +373,10 @@ func verifyNotificationTarget(ctx context.Context, source, target, channel strin
 		} else if missing {
 			next = notificationRouteNext("verify", target)
 			problem = object{"code": "CLAUDE_SESSION_NOT_FOUND", "message": "Antigravity did not return conversation metadata. Correct the conversation ID before retrying; no message was sent."}
+		}
+		problem["detail"] = delivery.Error()
+		if channel == antigravityReceiptChannel {
+			problem["message"] = delivery.Error()
 		}
 		result["next"], result["error"] = next, problem
 		if ownsAttempt {

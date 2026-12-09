@@ -583,10 +583,10 @@ Accessibility, screen recording, and notifications are optional. Claude delivery
 records expose `taskState` (raw task state, e.g. `completed`) independently of the
 localized `state` display label and delivery `status`.
 
-Manage the built-in Antigravity plugin with `cli plugin status|install|uninstall --target antigravity`.
+Manage the built-in Antigravity plugin with `cli plugin status|install|uninstall --target antigravity`. The short form `arc cli plugin install antigravity` also works.
 These commands work offline. Status reports the bundled resource availability,
 installation path, managed version, modified paths, and legacy MCP and skill presence.
-Install stamps the current build version and migrates the old ARC global MCP entry
+Install stamps the current build version, registers a native receipt hook, and migrates the old ARC global MCP entry
 when its arguments identify `local-antigravity`. A custom MCP entry returns
 `LOCAL_CONFIG_CONFLICT`. An unmanaged plugin returns `PLUGIN_CONFLICT`.
 Edited, missing, or unexpected plugin files return `PLUGIN_MODIFIED` with their
@@ -740,11 +740,16 @@ Use `cli call local-access.install --stdin` with `{"body":{"target":"code"}}` or
 `{"body":{"target":"desktop"}}`. Claude Code is added in user scope with `claude mcp add`;
 Claude Desktop receives a dedicated entry in its official configuration file and requires a restart.
 Other servers are preserved; Claude rejects a conflicting same-name entry.
-`{"body":{"target":"antigravity"}}` updates the ARC entry in
-`~/.gemini/config/mcp_config.json` and starts `local-antigravity`. Empty files are
-accepted; other configuration keys are preserved. Status exposes
-`antigravityAvailable` and `antigravityInstalled`. Home paths follow HOME on Unix
-and USERPROFILE on Windows.
+`{"body":{"target":"antigravity"}}` installs the ARC plugin and starts
+`local-antigravity`. Restart Antigravity and open a new conversation. Status
+exposes `antigravityAvailable` and `antigravityInstalled`. Home paths follow
+HOME on Unix and USERPROFILE on Windows.
+
+When you run `arc cli control` from Antigravity, ARC uses
+`ANTIGRAVITY_CONVERSATION_ID` to return task receipts automatically. Dispatch with
+`purpose: "task"` and omit `notify`. Self-tests suppress local push. Follow
+the receipt’s `next` action when the caller or daemon is unavailable.
+See [Antigravity notification targets](tools.md#antigravity-notification-targets).
 
 The installed command is `arc cli local-mcp <ingressId>`. Claude configurations
 include the instance's `ARC_STATE_DIR`; Antigravity uses the executable's default instance.

@@ -78,6 +78,9 @@ func coordinationReadAuthority(ctx context.Context, local bool) (coordinationRea
 	if principal == nil {
 		return coordinationReader{}, errors.New("SOURCE_REQUIRED: events requires authenticated source or local authority")
 	}
+	if principal.Type == "local-authority" && local && localAntigravityCallerTarget(ctx.Value(&localControlCallerKey)) != "" {
+		principal = &coordinationPrincipal{Type: "source", SourceID: text(source, "id")}
+	}
 	if principal.Type == "local-authority" && (source["ingressId"] != "local-cli" || field(source["credential"], "type") != "local") {
 		return coordinationReader{}, errors.New("SOURCE_REQUIRED: local authority evidence missing")
 	}

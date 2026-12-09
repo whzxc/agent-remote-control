@@ -755,6 +755,12 @@ func nextControl(value object, name string, args object, push bool) {
 				next["revisitAfterMinutes"] = minutes
 				next["hint"] = "No verified push; schedule a revisit using revisitAfterMinutes. Use brief waits only; do not redispatch."
 			}
+			if field(value["notification"], "mode") == "local-auto" {
+				next["hint"] = "Push is unavailable for this dispatch. Use brief waits on the same turn."
+				if hint := text(value["notification"], "hint"); hint != "" {
+					next["hint"] = hint + " Use brief waits on the same turn."
+				}
+			}
 		}
 	case obj(field(value["error"], "next")) != nil:
 		next = maps.Clone(obj(field(value["error"], "next")))

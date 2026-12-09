@@ -273,6 +273,28 @@ func legacyAntigravityConfig(file string) (object, error) {
 	return config, nil
 }
 
+func stageAntigravityHooks(stage, executable string) error {
+	path := filepath.Join(stage, "hooks.json")
+	value, err := localConfiguration(path)
+	if err != nil {
+		return err
+	}
+	matchers := arr(field(field(value, "arc-local-receipts"), "PreToolUse"))
+	if len(matchers) != 1 {
+		return errors.New("Invalid bundled Antigravity hook matcher")
+	}
+	hooks := arr(field(matchers[0], "hooks"))
+	if len(hooks) != 1 || field(hooks[0], "command") != "arc cli local-hook antigravity" {
+		return errors.New("Invalid bundled Antigravity hook command")
+	}
+	command := "'" + strings.ReplaceAll(executable, "'", "'\\''") + "'"
+	if operatingSystem == "windows" {
+		command = `"` + executable + `"`
+	}
+	obj(hooks[0])["command"] = command + " cli local-hook antigravity"
+	return save(path, value)
+}
+
 func stageAntigravityPlugin(source, stage string, client localClient) error {
 	if err := copySkill(source, stage); err != nil {
 		return err
@@ -293,6 +315,9 @@ func stageAntigravityPlugin(source, stage string, client localClient) error {
 	config := localServerConfig(client)
 	if text(config, "command") == "" {
 		return errors.New("ARC executable path unavailable")
+	}
+	if err := stageAntigravityHooks(stage, text(config, "command")); err != nil {
+		return err
 	}
 	if err := save(filepath.Join(stage, "mcp_config.json"), object{"mcpServers": object{localServerName: config}}); err != nil {
 		return err

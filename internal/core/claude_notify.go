@@ -640,6 +640,9 @@ func newNotificationBinding(thread, turn, cwd, source string, created time.Time)
 }
 
 func applyNotificationRebind(bind, rule object) {
+	if localAutoReceipt(bind) {
+		return
+	}
 	rebind := obj(rule["rebind"])
 	if rebind == nil {
 		return
@@ -688,9 +691,26 @@ func bindNotification(ctx context.Context, args object, thread, turn, cwd string
 	if created {
 		bind = newNotificationBinding(thread, turn, cwd, source, now)
 	}
-	if notify, specified := args["notify"]; specified {
-		name, requested := field(notify, "target"), field(notify, "channel")
-		if bind["target"] != name || bind["channel"] != requested {
+	local, target := localDispatchReceiptRoute(ctx, origin, args, text(cause, "op"))
+	notify, specified := args["notify"]
+	name, channel := field(notify, "target"), field(notify, "channel")
+	if local {
+		name, channel, specified = nil, antigravityReceiptChannel, true
+		if target != "" {
+			name = target
+		}
+		bind["localReceipt"], bind["localReceiptReason"] = true, nil
+		if args["purpose"] == "self-test" {
+			bind["localReceiptReason"] = "self-test"
+		}
+	} else if origin["ingressId"] == "local-cli" && args["_device"] == nil && text(cause, "op") != "" && !specified {
+		specified = true
+	}
+	if specified {
+		if channel == nil {
+			channel = bind["channel"]
+		}
+		if bind["target"] != name || bind["channel"] != channel {
 			for _, line := range arr(bind["deliveries"]) {
 				d := obj(line)
 				if d["channel"] != "mcp-events" && d["status"] == "pending" {
@@ -698,11 +718,9 @@ func bindNotification(ctx context.Context, args object, thread, turn, cwd string
 				}
 			}
 		}
-		bind["explicit"], bind["target"] = true, name
-		if notify != nil {
-			bind["channel"] = requested
-		}
+		bind["explicit"], bind["target"], bind["channel"] = true, name, channel
 	}
+
 	if origin["controlTransport"] == "peer" {
 		bind["peerController"], bind["target"] = source, nil
 	}
@@ -722,21 +740,17 @@ func bindNotification(ctx context.Context, args object, thread, turn, cwd string
 	if bind["peerController"] != nil {
 		return persistNotificationBinding(bind)
 	}
-	state, err := readNotificationState()
-	if err != nil {
-		return err
-	}
 	var predecessor object
 	if created {
-		_, explicit := args["notify"]
 		op := text(cause, "op")
 		rows, err := notificationBindingsForThread(thread)
 		if err != nil {
 			return err
 		}
-		if !explicit && (op == "codex_send" || op == "agent_send" && args["_device"] != nil) {
+		if op == "codex_send" || op == "agent_send" && (local || args["_device"] != nil) {
 			for _, b := range rows {
-				if b["threadId"] == thread && b["turnId"] != turn && b["sourceId"] == source && b["scopeEnd"] == nil && b["continuationBound"] != true &&
+				sameRoute := !specified && !localAutoReceipt(b) || local && target != "" && b["target"] == target && localAutoReceipt(b)
+				if sameRoute && b["threadId"] == thread && b["turnId"] != turn && b["sourceId"] == source && b["scopeEnd"] == nil && b["continuationBound"] != true &&
 					(predecessor == nil || uintOr(b["createdAt"], 0) >= uintOr(predecessor["createdAt"], 0)) {
 					predecessor = b
 				}
@@ -757,15 +771,21 @@ func bindNotification(ctx context.Context, args object, thread, turn, cwd string
 			}
 		}
 	}
-	applyNotificationRebind(bind, notificationThread(state, source, thread, now.Unix(), false))
-	if target := text(bind, "target"); target != "" {
-		settings, err := notificationSettings()
+	if !localAutoReceipt(bind) {
+		state, err := readNotificationState()
 		if err != nil {
 			return err
 		}
-		notificationTarget(state, settings, source, text(bind, "channel"), target, now.Unix())
-		if err := saveNotificationState(state); err != nil {
-			return err
+		applyNotificationRebind(bind, notificationThread(state, source, thread, now.Unix(), false))
+		if target := text(bind, "target"); target != "" {
+			settings, err := notificationSettings()
+			if err != nil {
+				return err
+			}
+			notificationTarget(state, settings, source, text(bind, "channel"), target, now.Unix())
+			if err := saveNotificationState(state); err != nil {
+				return err
+			}
 		}
 	}
 	if err := persistNotificationBinding(bind); err != nil {
@@ -792,26 +812,42 @@ func readNotification(ctx context.Context, thread, turn, since string) (object, 
 	if origin := currentOrigin(ctx); origin != nil && bind["sourceId"] != origin["sourceId"] {
 		return nil, nil
 	}
-	if bind["target"] == nil {
+	local := localAutoReceipt(bind)
+	if bind["target"] == nil && !local {
 		return nil, nil
 	}
 	cutoff, _ := time.Parse(time.RFC3339Nano, since)
 	deliveries := []any{}
 	for _, item := range arr(bind["deliveries"]) {
 		d := obj(item)
-		if d["channel"] != bind["channel"] || d["target"] != bind["target"] {
+		if d["channel"] != bind["channel"] || text(d, "target") != text(bind, "target") {
 			continue
 		}
 		queued := uintOr(field(d["timing"], "queuedAt"), uintOr(d["createdAt"], 0)*1000)
 		if !cutoff.IsZero() && time.UnixMilli(int64(queued)).Before(cutoff) {
 			continue
 		}
-		level := "L2"
-		if d["channel"] == "claude-session" || d["channel"] == "antigravity-session" {
-			level = "L1"
+		delivery := object{"eventId": d["eventId"], "kind": notificationKind(d), "state": d["status"], "error": d["error"], "timing": d["timing"]}
+		if local {
+			if d["lastError"] != nil {
+				delivery["lastError"] = d["lastError"]
+			}
+		} else {
+			delivery["level"] = "L2"
+			if d["channel"] == "claude-session" || d["channel"] == antigravityReceiptChannel {
+				delivery["level"] = "L1"
+			}
 		}
-		deliveries = append(deliveries, object{"eventId": d["eventId"], "kind": notificationKind(d), "level": level,
-			"state": d["status"], "error": d["error"], "timing": d["timing"]})
+		deliveries = append(deliveries, delivery)
+	}
+	if local {
+		settings, err := notificationSettings()
+		if err != nil {
+			return nil, err
+		}
+		result := localReceiptProjection(text(bind, "target"), text(bind, "localReceiptReason"), settings, localAntigravityTransportReady())
+		result["sourceId"], result["channel"], result["deliveries"] = bind["sourceId"], bind["channel"], deliveries
+		return result, nil
 	}
 	state, err := readNotificationState()
 	if err != nil {
@@ -827,6 +863,9 @@ func readNotification(ctx context.Context, thread, turn, since string) (object, 
 }
 
 func notificationPushAvailable(value any) bool {
+	if field(value, "mode") == "local-auto" {
+		return field(value, "push") == "ready"
+	}
 	channel, target := text(value, "channel"), text(value, "target")
 	if (channel != "claude-session" && channel != "antigravity-session") || target == "" || field(value, "reachability") != "verified" {
 		return false
@@ -1176,7 +1215,7 @@ func projectNotificationControlResult(ctx context.Context, r operationRequest, v
 	if err := acknowledgeNotificationReads(source, reads); err != nil {
 		recordLog("WARN", "Inbox read tracking failed: "+err.Error(), nil)
 	}
-	if r.name == "guide" && (text(value["profile"], "name") == "local-code" ||
+	if r.name == "guide" && (text(value["profile"], "name") == "local-code" || text(value["profile"], "name") == "local-antigravity" ||
 		r.args["op"] == nil && r.args["view"] != "full" && (r.args["topic"] == nil || r.args["topic"] == "loop")) {
 		return
 	}
@@ -1288,7 +1327,8 @@ func notificationCoordinationAttention() (object, error) {
 	for _, row := range rows {
 		t := obj(row)
 		r := notificationReachability(t)
-		if r["state"] != "failed" || supersedingNotificationTarget(t, rows) != nil {
+		if r["state"] != "failed" || supersedingNotificationTarget(t, rows) != nil ||
+			t["channel"] == antigravityReceiptChannel && localNotificationSourceID(text(t, "sourceId")) {
 			continue
 		}
 		failed = append(failed, t)

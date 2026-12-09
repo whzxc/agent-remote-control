@@ -205,6 +205,12 @@ func runCLI(ctx context.Context, arguments []string, stdin io.Reader, stdout, st
 		return output(object{"schemaVersion": 1, "ok": true, "result": object{"commands": commands,
 			"schema": "Use cli control guide <op> for control op arguments, or cli schema <operation> for management arguments. JSON arguments are read with --stdin."}}, 0)
 	}
+	if slices.Equal(args, []string{"local-hook", "antigravity"}) {
+		return runAntigravityLocalHook(ctx, stdin, stdout)
+	}
+	if len(args) == 3 && args[0] == "plugin" && args[2] == "antigravity" {
+		args = []string{args[0], args[1], "--target", args[2]}
+	}
 	usage, invalid := cliUsage(args)
 	if invalid != "" {
 		if message, corrected := stdinIDHint(args, stdin); corrected != "" {

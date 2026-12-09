@@ -381,6 +381,9 @@ func (p *inProcess) dispatch(ctx context.Context, request frontDoorRequest) (any
 	}
 	authority := request.Context.Authority
 	if str(request.Operation) == "Mcp" {
+		if request.Context.GeneratedReceiptID {
+			ctx = context.WithValue(ctx, generatedReceiptIDKey{}, request.ID)
+		}
 		if forwarded := obj(field(authority, "Ingress")); forwarded != nil {
 			if len(obj(authority)) != 1 {
 				return nil, errors.New(contextMismatch)

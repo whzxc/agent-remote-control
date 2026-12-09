@@ -309,16 +309,25 @@ func executeBulletin(ctx context.Context, request operationRequest) (object, err
 		}
 	}
 	var route *coordinationRouteOutcome
-	if target, exists := args["target"].(string); op == "coordination_session" && args["action"] == "register" && exists {
+	if op == "coordination_session" && args["action"] == "register" {
+		target := text(args, "target")
+		if caller := localAntigravityCallerTarget(ctx.Value(&localControlCallerKey)); caller != "" {
+			target = caller
+		}
 		source := reader.principal.SourceID
-		if source == "" {
-			return nil, errors.New("SOURCE_REQUIRED: a notification target requires a control source")
+		if target == "" && localAntigravitySource(request.source.profile) {
+			route = &coordinationRouteOutcome{state: "local-caller-unavailable"}
 		}
-		resolved, err := verifiedCoordinationTarget(ctx, source, target)
-		if err != nil {
-			return nil, err
+		if target != "" {
+			if source == "" {
+				return nil, errors.New("SOURCE_REQUIRED: a notification target requires a control source")
+			}
+			resolved, err := verifiedCoordinationTarget(ctx, source, target)
+			if err != nil {
+				return nil, err
+			}
+			route = &resolved
 		}
-		route = &resolved
 	}
 	if args["requestId"] == nil {
 		args["requestId"] = id()
@@ -519,6 +528,11 @@ func bulletinSessionResult(ctx context.Context, op string, args, result object) 
 	result["deliveryCapability"], result["routing"] = session["deliveryCapability"], session["routing"]
 	if args["action"] == "register" {
 		switch {
+		case field(session["routing"], "reason") == "local-caller-unavailable" || field(session["routing"], "reason") == "local-route-changed":
+			result["next"] = object{"via": "act", "op": "message_route", "args": object{"sessionId": session["id"]}, "hint": localReceiptCallerHint}
+		case session["deliveryCapability"] == "proactive" && (currentOrigin(ctx)["ingressId"] == "local-antigravity" || localAntigravityCallerTarget(ctx.Value(&localControlCallerKey)) != ""):
+			result["next"] = object{"via": "query", "op": "messages", "args": object{}}
+			result["hint"] = "Keep this session open while you want push."
 		case args["target"] == nil:
 			result["next"] = object{"via": "act", "op": "message_route", "args": object{"sessionId": session["id"], "target": "<your verified Claude session ID or URL>"}, "hint": "Replace target with your verified source-owned conversation target to enable push for this session."}
 			result["hint"] = "Attach your verified target with message_route and keep this session open while you want push."

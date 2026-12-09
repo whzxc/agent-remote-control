@@ -29,6 +29,7 @@ type service struct {
 	agents                           nativeAgentHost
 	taskRecords                      nativeTaskRecords
 	waits                            waitCalls
+	localHooks                       localHookCalls
 	schemas                          nativeSchemaCache
 	cleanup                          []func()
 	indexStartupDone                 chan struct{}

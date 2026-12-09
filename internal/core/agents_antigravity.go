@@ -136,9 +136,6 @@ func antigravityEnvWithOverrides(base []string, overrides map[string]string) []s
 }
 
 func antigravityLiveDaemonEnvs() []map[string]string {
-	if strings.TrimSpace(os.Getenv("ANTIGRAVITY_LS_ADDRESS")) != "" {
-		return nil
-	}
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
 		return nil
@@ -222,8 +219,11 @@ func antigravityCallOnce(ctx context.Context, binary string, extra map[string]st
 		return nil, fmt.Errorf("ANTIGRAVITY_AGENTAPI_FAILED: %w", err)
 	}
 	var response object
-	if decodeObject(output, &response) != nil {
-		return nil, errors.New("ANTIGRAVITY_AGENTAPI_INVALID_RESPONSE")
+	if err := decodeObject(output, &response); err != nil {
+		if detail := antigravityErrorDetail(output, nil); detail != "" {
+			return nil, fmt.Errorf("ANTIGRAVITY_AGENTAPI_INVALID_RESPONSE: %w: %s", err, detail)
+		}
+		return nil, fmt.Errorf("ANTIGRAVITY_AGENTAPI_INVALID_RESPONSE: %w", err)
 	}
 	if response["error"] != nil || field(response["response"], "error") != nil {
 		return nil, errors.New("ANTIGRAVITY_AGENTAPI_FAILED: " + wire(response))
@@ -231,62 +231,89 @@ func antigravityCallOnce(ctx context.Context, binary string, extra map[string]st
 	return response, nil
 }
 
-func antigravityCall(ctx context.Context, binary string, args ...string) (object, error) {
-	candidates := antigravityLiveDaemonEnvs()
-	if len(candidates) == 0 {
-		return antigravityCallOnce(ctx, binary, nil, args...)
+func cleanAntigravityLauncherEnv() {
+	if os.Getenv("ARC_ANTIGRAVITY_AGENTAPI") != "" {
+		return
 	}
-	var lastErr, notFoundErr error
-	for _, env := range candidates {
+	_ = os.Unsetenv("ANTIGRAVITY_LS_ADDRESS")
+	_ = os.Unsetenv("ANTIGRAVITY_CSRF_TOKEN")
+}
+
+func antigravityDaemonCandidates() []map[string]string {
+	candidates := antigravityLiveDaemonEnvs()
+	address := strings.TrimSpace(os.Getenv("ANTIGRAVITY_LS_ADDRESS"))
+	token := os.Getenv("ANTIGRAVITY_CSRF_TOKEN")
+	if len(candidates) == 0 {
+		return append(candidates, nil)
+	}
+	if address != "" {
+		for _, candidate := range candidates {
+			if candidate["ANTIGRAVITY_LS_ADDRESS"] == address && candidate["ANTIGRAVITY_CSRF_TOKEN"] == token {
+				return candidates
+			}
+		}
+		return append(candidates, nil)
+	}
+	return candidates
+}
+
+func antigravityCall(ctx context.Context, binary string, args ...string) (object, error) {
+	var failures error
+	for _, env := range antigravityDaemonCandidates() {
 		response, err := antigravityCallOnce(ctx, binary, env, args...)
 		if err == nil {
 			return response, nil
 		}
-		lastErr = err
-		if antigravityMetadataNotFound(err) && notFoundErr == nil {
-			notFoundErr = err
+		if ctx.Err() != nil || !localNotificationTransportFailure(err) {
+			return nil, errors.Join(failures, err)
 		}
+		failures = errors.Join(failures, err)
 	}
-	if notFoundErr != nil {
-		return nil, notFoundErr
-	}
-	return nil, lastErr
+	return nil, failures
 }
 
-func antigravityMetadata(ctx context.Context, binary, session string) (object, error) {
-	if _, err := uuid.Parse(session); err != nil {
-		return nil, errors.New("INVALID_ANTIGRAVITY_SESSION")
-	}
-	result, err := antigravityCall(ctx, binary, "get-conversation-metadata", session)
+func antigravityMetadata(ctx context.Context, binary, session string, env map[string]string) error {
+	result, err := antigravityCallOnce(ctx, binary, env, "get-conversation-metadata", session)
 	if err != nil {
-		if antigravityMetadataNotFound(err) {
-			return nil, errors.New("CLAUDE_SESSION_NOT_FOUND: Antigravity conversation metadata unavailable")
+		if antigravityMetadataNotFound(err) && !localNotificationTransportFailure(err) {
+			return fmt.Errorf("CLAUDE_SESSION_NOT_FOUND: %w", err)
 		}
-		return nil, err
+		return err
 	}
 	item := obj(field(result["response"], "conversationMetadata"))
 	if obj(item["metadata"]) == nil {
-		return nil, errors.New("CLAUDE_SESSION_NOT_FOUND: Antigravity conversation metadata missing")
+		return errors.New("CLAUDE_SESSION_NOT_FOUND: Antigravity conversation metadata missing")
 	}
-	return item, nil
+	return nil
 }
 
 func antigravitySend(ctx context.Context, binary, session, body string, notification bool) (object, error) {
-	if _, err := antigravityMetadata(ctx, binary, session); err != nil {
-		return nil, err
+	if _, err := uuid.Parse(session); err != nil {
+		return nil, errors.New("INVALID_ANTIGRAVITY_SESSION")
 	}
 	args := []string{"send-message"}
 	if notification {
 		args = append(args, "--title=ARC Notification")
 	}
-	result, err := antigravityCall(ctx, binary, append(args, session, body)...)
-	if err != nil {
-		return nil, err
+	var failures error
+	for _, env := range antigravityDaemonCandidates() {
+		if err := antigravityMetadata(ctx, binary, session, env); err != nil {
+			failures = errors.Join(failures, err)
+			if ctx.Err() != nil {
+				return nil, failures
+			}
+			continue
+		}
+		result, err := antigravityCallOnce(ctx, binary, env, append(args, session, body)...)
+		if err != nil {
+			return nil, err
+		}
+		if field(field(result["response"], "sendMessage"), "recipientId") != session {
+			return nil, errors.New("ANTIGRAVITY_RECIPIENT_MISMATCH")
+		}
+		return result, nil
 	}
-	if field(field(result["response"], "sendMessage"), "recipientId") != session {
-		return nil, errors.New("ANTIGRAVITY_RECIPIENT_MISMATCH")
-	}
-	return result, nil
+	return nil, failures
 }
 
 func submitAntigravityDesktop(ctx context.Context, r operationRequest, row, task object, binary string) (object, error) {

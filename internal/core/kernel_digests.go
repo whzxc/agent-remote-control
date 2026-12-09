@@ -173,6 +173,9 @@ func projectDigest(op string, args object, value any) []digestRow {
 				switch kind {
 				case "targets":
 					state = digestText(field(v, "reachability"))
+					if field(v, "mode") == "local-auto" {
+						state = digestText(field(v, "push"))
+					}
 					ident = []any{field(v, "channel"), field(v, "target")}
 				case "threads":
 					state = "pending"

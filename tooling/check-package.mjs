@@ -42,8 +42,13 @@ async function verifyResourceTree(source, destination) {
   }
 }
 const plugin = 'plugins/antigravity/agent-remote-control';
-await verifyResourceTree(fileURLToPath(new URL(`../${plugin}`, import.meta.url)),
-  path.join(root, ...(root.endsWith('.app') ? ['Contents', 'Resources'] : []), plugin));
+const packagedPlugin = path.join(root, ...(root.endsWith('.app') ? ['Contents', 'Resources'] : []), plugin);
+await verifyResourceTree(fileURLToPath(new URL(`../${plugin}`, import.meta.url)), packagedPlugin);
+const hooks = JSON.parse(await readFile(path.join(packagedPlugin, 'hooks.json'), 'utf8'));
+if (!hooks['arc-local-receipts']?.PreToolUse?.some(entry =>
+  entry.hooks?.some(hook => hook.type === 'command' && hook.command === 'arc cli local-hook antigravity'))) {
+  throw new Error('Packaged Antigravity plugin lacks the native receipt hook.');
+}
 if (process.platform === 'darwin' && root.endsWith('.app')) {
   requireXcode(process.env);
   const plist = path.join(root, 'Contents/Info.plist');

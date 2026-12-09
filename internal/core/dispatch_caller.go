@@ -40,8 +40,7 @@ func attachDispatchCaller(ctx context.Context, row object) {
 
 func cliDispatchRequest(op string, args object) object {
 	body := object{"op": op, "args": args}
-	switch op {
-	case "codex_create", "codex_send", "agent_create", "agent_send":
+	if localCallerOperation(op) || op == "messages" || op == "message_send" {
 		if caller := dispatchCallerFromEnvironment(os.Getenv); caller != nil {
 			body["caller"] = caller
 		}

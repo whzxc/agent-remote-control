@@ -1,0 +1,17 @@
+{
+  "arc-local-receipts": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "^(call_mcp_tool|mcp_agent[-_]remote[-_]control_act)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "arc cli local-hook antigravity",
+            "timeout": 3
+          }
+        ]
+      }
+    ]
+  }
+}

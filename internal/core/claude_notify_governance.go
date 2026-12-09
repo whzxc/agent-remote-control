@@ -163,7 +163,9 @@ func notificationStatus(_ context.Context, r operationRequest) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	cacheKey := wire([]any{source, r.args, settings})
+	localSource := localSourceCredential(r.source.profile)
+	transportReady := localSource && localAntigravityTransportReady()
+	cacheKey := wire([]any{source, r.args, settings, transportReady})
 	controls, err := readStamp(notificationStatePath())
 	if err != nil {
 		return nil, err
@@ -224,11 +226,17 @@ func notificationStatus(_ context.Context, r operationRequest) (any, error) {
 	}
 	subscriptions, deliveries, targets, threads, unbound := []any{}, []any{}, []any{}, []any{}, []any{}
 	targetKeys := make(map[[2]string]bool)
+	localTargets := make(map[[2]string]bool)
 	totalDeliveries, hiddenRecovered, totalSubscriptions, shownBindings := 0, 0, 0, 0
-	ensure := func(channel, target string) {
+	ensure := func(channel, target string, local bool) {
 		if target != "" && (targetFilter == "" || targetFilter == target) {
-			notificationTarget(state, settings, source, channel, target, now)
-			targetKeys[[2]string{channel, target}] = true
+			key := [2]string{channel, target}
+			if local {
+				localTargets[key] = true
+			} else {
+				notificationTarget(state, settings, source, channel, target, now)
+				targetKeys[key] = true
+			}
 		}
 	}
 	for _, subAny := range arr(state["subscriptions"]) {
@@ -240,7 +248,7 @@ func notificationStatus(_ context.Context, r operationRequest) (any, error) {
 			continue
 		}
 		totalSubscriptions++
-		ensure(text(sub, "channel"), text(sub, "target"))
+		ensure(text(sub, "channel"), text(sub, "target"), false)
 		subscriptions = append(subscriptions, sub)
 	}
 	pending := make(map[[2]string][]any)
@@ -254,14 +262,22 @@ func notificationStatus(_ context.Context, r operationRequest) (any, error) {
 		}
 		rule := notificationThread(state, source, thread, now, false)
 		mode := notificationThreadMode(rule, now)
+		if localAutoReceipt(latest) {
+			mode = "normal"
+		}
 		lastDelivered := uintOr(rule["lastDeliveredAt"], 0)
 		showThread := !compact || targetFilter != "" || threadFilter != "" || mode != "normal"
 		turns := []any{}
 		for _, b := range rows {
+			local := localAutoReceipt(b)
 			channel := text(b, "channel")
-			ensure(channel, text(b, "target"))
+			ensure(channel, text(b, "target"), local)
 			if !compact || b["turnId"] == latest["turnId"] {
-				turns = append(turns, object{"turnId": b["turnId"], "channel": b["channel"], "target": b["target"], "causedBy": b["causedBy"], "diagnosis": notificationTurnDiagnosis(b)})
+				turn := object{"turnId": b["turnId"], "channel": b["channel"], "target": b["target"], "causedBy": b["causedBy"], "diagnosis": notificationTurnDiagnosis(b)}
+				if local {
+					turn["notification"] = localReceiptProjection(text(b, "target"), text(b, "localReceiptReason"), settings, transportReady)
+				}
+				turns = append(turns, turn)
 			}
 			for _, item := range arr(b["deliveries"]) {
 				d := obj(item)
@@ -273,7 +289,7 @@ func notificationStatus(_ context.Context, r operationRequest) (any, error) {
 					lastDelivered = max(lastDelivered, uintOr(field(d["timing"], "finishedAt"), 0)/1000)
 				}
 				channel, target := text(d, "channel"), text(d, "target")
-				ensure(channel, target)
+				ensure(channel, target, local)
 				if compact && d["taskState"] == "recovered" {
 					hiddenRecovered++
 					continue
@@ -298,9 +314,17 @@ func notificationStatus(_ context.Context, r operationRequest) (any, error) {
 				if slices.Contains([]string{"sending", "delivered", "digested", "callback-accepted"}, text(d, "status")) {
 					attempts++
 				}
-				deliveries = append(deliveries, object{"subscriptionId": d["subscription"], "channel": channel, "target": target,
+				delivery := object{"subscriptionId": d["subscription"], "channel": channel, "target": target,
 					"op": "task_status", "eventId": d["eventId"], "kind": kind, "device": b["device"], "threadId": threadID, "taskId": taskID,
-					"turnId": b["turnId"], "state": d["status"], "attempts": attempts, "nextAttemptAt": d["nextAttemptAt"], "error": d["error"], "timing": d["timing"]})
+					"turnId": b["turnId"], "state": d["status"], "attempts": attempts, "nextAttemptAt": d["nextAttemptAt"], "error": d["error"], "timing": d["timing"]}
+				if local {
+					delete(delivery, "subscriptionId")
+					delivery["mode"] = "local-auto"
+					if d["lastError"] != nil {
+						delivery["lastError"] = d["lastError"]
+					}
+				}
+				deliveries = append(deliveries, delivery)
 				if isPending {
 					line := object{"threadId": thread, "turnId": b["turnId"], "eventId": d["eventId"], "kind": kind, "status": d["status"],
 						"createdAt": d["createdAt"], "nextAttemptAt": d["nextAttemptAt"], "timing": d["timing"]}
@@ -333,6 +357,9 @@ func notificationStatus(_ context.Context, r operationRequest) (any, error) {
 			continue
 		}
 		key := [2]string{text(t, "channel"), text(t, "target")}
+		if localSource && key[0] == antigravityReceiptChannel && !targetKeys[key] {
+			continue
+		}
 		if !targetKeys[key] && (t["registered"] != true || threadFilter != "") {
 			continue
 		}
@@ -382,6 +409,23 @@ func notificationStatus(_ context.Context, r operationRequest) (any, error) {
 			"capacity": notificationCapacity(settings), "refillSeconds": notificationRefillSeconds(settings), "nextTokenAt": nextToken,
 			"breaker": t["breaker"], "pending": rows, "recentBatches": batches, "emptySince": t["emptySince"], "escalated": t["escalated"],
 			"escalationError": t["escalationError"], "supersededBy": superseded})
+	}
+	for _, key := range slices.SortedFunc(maps.Keys(localTargets), func(a, b [2]string) int {
+		return strings.Compare(a[1], b[1])
+	}) {
+		totalTargets++
+		if compact && targetFilter == "" && threadFilter == "" && len(pending[key]) == 0 && !slices.ContainsFunc(deliveries, func(d any) bool {
+			return field(d, "target") == key[1] && field(d, "mode") == "local-auto"
+		}) {
+			continue
+		}
+		target := localReceiptProjection(key[1], "", settings, transportReady)
+		rows := pending[key]
+		if rows == nil {
+			rows = []any{}
+		}
+		target["channel"], target["pending"] = key[0], rows
+		targets = append(targets, target)
 	}
 	shownSubscriptions := []any{}
 	for _, raw := range subscriptions {

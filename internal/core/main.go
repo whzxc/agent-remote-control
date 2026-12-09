@@ -69,6 +69,7 @@ func runCommand(ctx context.Context, args []string, stdin io.Reader, stdout, std
 			}
 			return outputLine(stdout, wire(status))
 		case "serve", "daemon":
+			cleanAntigravityLauncherEnv()
 			tuneServerGC(75, 128<<20)
 			return serveRuntime(ctx, args[0] == "daemon")
 		case "front-door":

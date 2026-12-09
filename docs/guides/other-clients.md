@@ -20,6 +20,12 @@ For a Bearer connection, copy the ingress token into the client's `Authorization
 
 Use Custom when your client is not listed. Multiple connections of the same kind are allowed. Use clear display names and separate ports for fixed listeners. `cli ingress presets` returns the current registry, official client documentation links, and supported authentication choices.
 
+## Local Antigravity
+
+In ARC, choose Add control source → Antigravity to install the plugin and start the local connection. Restart Antigravity and open a new conversation. You can also install the bundled plugin with `arc cli plugin install antigravity`.
+
+ARC returns task receipts to the current Antigravity conversation automatically. Dispatch with `purpose: "task"` and omit `notify`. Follow the receipt’s `next` action when push is unavailable. Register a `coordination_session` from the conversation to receive peer messages. See [Antigravity notification targets](../reference/tools.md#antigravity-notification-targets).
+
 ## Limits
 
 Supported means ARC has the corresponding transport/auth path; conditional entries need the client's registration, tenant, or header setup. Client plans and administrator policy still apply. Slack identity signatures and arbitrary API-key headers/query tokens are not implemented. Separate connections share the same task namespace.

@@ -165,7 +165,7 @@ func projectNotificationObservation(b, observed object, nativeTerminal bool) err
 			"createdAt": at.Unix(), "batch": "", "attemptedAt": 0, "attempts": []any{}, "error": nil,
 			"state": e.label, "taskState": e.taskState, "status": "pending", "timing": newNotificationTiming(at.UnixMilli()),
 			"tokenCharged": false, "failures": 0, "nextAttemptAt": 0, "digest": false}
-		if b["peerController"] != nil {
+		if b["peerController"] != nil || localAutoReceipt(b) && b["target"] == nil {
 			d["status"] = "inbox-only"
 		}
 		for _, k := range []string{"externalUserInputs", "changes", "dispatches", "continuation", "reconciliation"} {

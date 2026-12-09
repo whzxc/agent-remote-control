@@ -234,8 +234,10 @@ func recoverNotificationDeliveries() error {
 			if notificationDeliveryNeedsRecovery(d) {
 				failures := uintOr(d["failures"], 0) + 1
 				d["failures"], d["status"], d["nextAttemptAt"] = failures, "pending", notificationClock().Unix()+notificationDeliveryBackoff(failures)
-				d["tokenCharged"] = uintOr(d["attemptedAt"], 0) > 0
-				d["error"] = "restart-delivery-unconfirmed"
+				d["tokenCharged"] = !localAutoReceipt(b) && uintOr(d["attemptedAt"], 0) > 0
+				if !localAutoReceipt(b) || d["error"] == nil {
+					d["error"] = "restart-delivery-unconfirmed"
+				}
 				notifyQueue(d, "retry-backoff")
 				if failures >= 6 {
 					d["status"] = "failed"

@@ -70,7 +70,8 @@ func (d frontDoorDeadline) remaining() (time.Duration, error) {
 }
 
 type frontDoorContext struct {
-	Authority any `json:"authority"`
+	Authority          any  `json:"authority"`
+	GeneratedReceiptID bool `json:"generated_receipt_id,omitempty"`
 }
 
 type privatePeerAuthority struct {

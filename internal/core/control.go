@@ -134,6 +134,7 @@ func runControlMutation(ctx context.Context, request operationRequest, name stri
 }
 
 func launchControlMutation(ctx context.Context, service *service, store receiptStore, row object, lifetime context.Context, wait uint64, execute func(context.Context, object) (any, error)) (object, error) {
+	ctx = context.WithValue(ctx, &localControlCallerKey, validatedDispatchCaller(row["caller"]))
 	timeout := uintOr(field(row["arguments"], "timeoutMs"), 86400000)
 	key, session := text(row, "requestId"), text(row, "backendSession")
 	result := make(chan receiptExecutionResult, 1)

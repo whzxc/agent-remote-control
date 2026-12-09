@@ -422,14 +422,17 @@ func newPrivateRequest(ctx context.Context, operationName any, authority any, bo
 	}
 	receiptRead := op == "receipt" && receiptReadAction(obj(args)) ||
 		op == "device" && field(args, "op") == "receipt" && receiptReadAction(obj(field(args, "args")))
-	if requestID == "" || receiptRead {
+	generatedID := requestID == ""
+	if generatedID || receiptRead {
 		requestID = id()
 	}
+	var generatedReceiptID bool
 	if _, supplied := envelope["requestId"]; !supplied && stampReceipt {
 		switch str(operationName) {
 		case "Mcp":
 			if envelope != nil && body["method"] == "tools/call" && field(body["params"], "name") == "act" {
 				envelope["requestId"] = requestID
+				generatedReceiptID = generatedID
 			}
 		case "LocalControl":
 			envelope["requestId"] = requestID
@@ -448,7 +451,7 @@ func newPrivateRequest(ctx context.Context, operationName any, authority any, bo
 		deadline = limit
 	}
 	return frontDoorRequest{Version: frontDoorVersion, ID: requestID, Deadline: frontDoorDeadline{UnixMS: uint64(deadline.UnixMilli())},
-		Context: frontDoorContext{Authority: authority}, Operation: operationName, Body: body}
+		Context: frontDoorContext{Authority: authority, GeneratedReceiptID: generatedReceiptID}, Operation: operationName, Body: body}
 }
 
 func isPrivateWrite(request frontDoorRequest) bool {

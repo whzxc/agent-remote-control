@@ -457,7 +457,7 @@ func updateControlSource(id string, body object) (object, error) {
 			return nil, err
 		}
 		if profile, ok := body["capabilityProfile"]; ok {
-			if err := validateProfile(profile, isBuiltinLocalSource(row)); err != nil {
+			if err := validateProfile(profile, row); err != nil {
 				return nil, err
 			}
 			row["capabilityProfile"] = profile

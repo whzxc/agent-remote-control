@@ -23,7 +23,7 @@ Long-running Agent dispatches use bounded segmented waits (`agent_wait` / `codex
 
 ## Control-source notifications
 
-Notification delivery is owned by ARC, never by execution Agents. Use `query notify_status` to inspect buckets, backlog, recent batches, and thread ownership, and `act notify_control` to mute/unmute a thread, switch to hourly digests, rebind/unbind targets, or trip/reset a target breaker. All controls are reversible and scoped to existing connection authority. See `guide` topic `notifications`.
+ARC owns notification delivery. Use `query notify_status` to inspect delivery and thread ownership. See the remote delivery guides for [Claude cloud](../guides/claude.md) and [ChatGPT MCP Events](../guides/chatgpt.md). Read `guide` with topic `notify` for the current source’s workflow.
 
 ## File transfers
 
@@ -47,4 +47,6 @@ Source conversation queries inspect native Agent session stores read-only across
 
 ## Antigravity notification targets
 
-Antigravity headless dispatches report terminal status only on the upstream `result` event; notification targets bind to the configured control source or explicit channel target per connection policy. Self-test dispatches use `purpose: "self-test"` and `notify: null`. See [Subscriptions](subscriptions.md) and `guide` topic `notifications`.
+When Antigravity controls ARC locally through the plugin or CLI, ARC sends task receipts to the calling conversation. This covers both Codex and other Agents. Dispatch with `purpose: "task"` and omit `notify`. A global MCP configuration can supply `notify: {"channel":"antigravity-session","target":"antigravity_<uuid>"}` if ARC cannot identify the caller. Use `purpose: "self-test"` to suppress local push.
+
+Follow the dispatch receipt’s `next` action for push or bounded waiting. Use `notify_status` to inspect delivery attempts and transport errors. Run `coordination_session` with `action: "register"` in the receiving Antigravity conversation to receive peer messages. Use `message_route` with the ARC session ID to attach an existing logical session.

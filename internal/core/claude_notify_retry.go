@@ -117,6 +117,9 @@ func handleNotificationRetry(ctx context.Context, s *service, b, observed object
 	args := object{"threadId": b["threadId"], "prompt": notificationRetryPrompt, "model": retry["model"], "turn": clone(obj(retry["turn"])),
 		"requestId": retry["requestId"], "waitMs": 0, "approval": "approved", "_newTurn": true, "_expectedPreviousTurn": b["turnId"],
 		"_retryAttempt": retry["nextAttempt"], "notify": nil}
+	if b["localReceiptReason"] == "self-test" {
+		args["purpose"] = "self-test"
+	}
 	if b["target"] != nil {
 		args["notify"] = object{"channel": b["channel"], "target": b["target"]}
 	}

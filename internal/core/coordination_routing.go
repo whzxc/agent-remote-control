@@ -3,10 +3,11 @@ package core
 import "context"
 
 type coordinationRoute struct {
-	SourceID   string  `json:"sourceId"`
-	RouteID    string  `json:"routeId"`
-	Generation string  `json:"generation"`
-	BindingID  *string `json:"bindingId"`
+	SourceID    string  `json:"sourceId"`
+	RouteID     string  `json:"routeId"`
+	Generation  string  `json:"generation"`
+	BindingID   *string `json:"bindingId"`
+	LocalTarget string  `json:"localTarget,omitempty"`
 }
 
 func (r coordinationRoute) sameDestination(other coordinationRoute) bool {
@@ -93,7 +94,14 @@ func coordinationRoutingDescription(outcome coordinationRouteOutcome, source, se
 	}
 	next := object{"via": "act", "op": "coordination_session", "args": object{"action": "register", "target": "<your verified Claude session ID or URL>"}, "actor": "recipient",
 		"hint": "The recipient must bind and verify its own conversation target with notify_control and notification_ack, then register coordination_session with action:register and target, or use message_route with its existing sessionId and target. Keep the session open for push.", "sourceId": source}
-	if outcome.state == "notice-no-resource-overlap" || outcome.state == "notice-board-unavailable" {
+	if outcome.route != nil && outcome.route.LocalTarget != "" {
+		next = object{"via": "query", "op": "messages", "args": object{}, "actor": "recipient", "sourceId": source}
+	} else if outcome.state == "local-caller-unavailable" || outcome.state == "local-route-changed" {
+		next = object{"via": "act", "op": "coordination_session", "args": object{"action": "register"}, "actor": "recipient", "sourceId": source, "hint": localReceiptCallerHint}
+		if session != "" {
+			next["op"], next["args"] = "message_route", object{"sessionId": session}
+		}
+	} else if outcome.state == "notice-no-resource-overlap" || outcome.state == "notice-board-unavailable" {
 		next = object{"via": "query", "op": "messages", "args": object{}, "actor": "recipient", "sourceId": source,
 			"hint": "This notice remains pullable. Proactive notice delivery requires an overlapping resource in the recipient's active notice or uncleared blocker on the board."}
 	} else if session != "" && outcome.state != "session-closed" {

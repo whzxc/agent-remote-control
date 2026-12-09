@@ -86,7 +86,7 @@ func decorateSourceRecords(rows []any) error {
 	for _, value := range rows {
 		row := obj(value)
 		if row["capabilityProfileOffer"] == true {
-			row["capabilityProfileOffer"] = profileOffer(text(row, "product"), isBuiltinLocalSource(row))
+			row["capabilityProfileOffer"] = profileOffer(row)
 		}
 		if !sourceSwitchLive(row) {
 			delete(row, "pendingSwitch")

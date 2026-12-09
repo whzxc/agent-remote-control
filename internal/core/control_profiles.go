@@ -5,20 +5,23 @@ import (
 	"slices"
 )
 
-func validateProfile(profile any, local bool) error {
+func validateProfile(profile any, source object) error {
 	if profile == nil {
 		return nil
 	}
 	access := text(profile, "hostAccess")
 	wait := text(profile, "waitMode")
 	valid := len(obj(profile)) == 2
-	if local {
+	switch {
+	case isBuiltinLocalSource(source):
 		valid = valid && access == "host" && wait == "background-cli"
-	} else {
+	case localAntigravitySource(source):
+		valid = valid && access == "host" && wait == "push"
+	default:
 		valid = valid && (access == "none" || access == "unknown") && (wait == "push" || wait == "poll")
 	}
 	if !valid {
-		return errors.New("INVALID_ARGUMENT: capabilityProfile must be null (derived from the source), {hostAccess:host,waitMode:background-cli} for built-in Local CLI, or {hostAccess:none|unknown,waitMode:push|poll} for MCP sources. Use cli source update <id> --stdin.")
+		return errors.New("INVALID_ARGUMENT: capabilityProfile must be null (derived from the source), {hostAccess:host,waitMode:background-cli} for built-in Local CLI, {hostAccess:host,waitMode:push} for local Antigravity, or {hostAccess:none|unknown,waitMode:push|poll} for MCP sources. Use cli source update <id> --stdin.")
 	}
 	return nil
 }
@@ -37,12 +40,16 @@ func derivedProfile(product string, local bool) object {
 	return object{"hostAccess": hostAccess, "waitMode": waitMode}
 }
 
-func profileOffer(product string, local bool) object {
+func profileOffer(source object) object {
+	if localAntigravitySource(source) {
+		return object{"recommended": object{"hostAccess": "host", "waitMode": "push"}, "choices": []string{"derived", "local-antigravity"}}
+	}
+	local := isBuiltinLocalSource(source)
 	choices := []string{"derived", "remote-push", "remote-polling"}
 	if local {
 		choices = []string{"derived", "local-code"}
 	}
-	return object{"recommended": derivedProfile(product, local), "choices": choices}
+	return object{"recommended": derivedProfile(text(source, "product"), local), "choices": choices}
 }
 
 func effectiveProfile(origin, source object, local bool) object {
@@ -52,6 +59,12 @@ func effectiveProfile(origin, source object, local bool) object {
 	}
 	local = local && transport == "cli"
 	setting := obj(source["capabilityProfile"])
+	if localAntigravitySource(source) {
+		if setting["hostAccess"] == "host" && setting["waitMode"] == "push" {
+			provenance = "source-override"
+		}
+		return object{"name": "local-antigravity", "transport": transport, "hostAccess": "host", "waitMode": "push", "provenance": provenance}
+	}
 	if setting == nil {
 		setting = derivedProfile(text(source, "product"), local)
 	} else {
@@ -90,6 +103,9 @@ func renderGuide(origin, args object, ops []object, profile object, features gui
 	} else if !slices.Contains([]string{"notify", "coordination", "src", "device", "context", "review", "approvals"}, topic) {
 		contentKey = name
 	}
+	if name == "local-antigravity" && topic == "notify" {
+		contentKey = "local-antigravity-notify"
+	}
 	content := "MUST means a requirement. SHOULD means the default unless a concrete task-specific reason justifies an exception. MAY means an option.\n" + text(guides, contentKey)
 	if topic == "loop" {
 		if !full {
@@ -126,7 +142,12 @@ func renderGuide(origin, args object, ops []object, profile object, features gui
 		if scope == "common" && !slices.Contains(common, opName) {
 			continue
 		}
-		if scope == "topic" && !slices.Contains(arr(field(field(exposure, opName), "presets")), any(preset)) {
+		presets := arr(field(field(exposure, opName), "presets"))
+		if scope == "topic" && !slices.Contains(presets, any(preset)) &&
+			!(preset == "local-antigravity" && slices.Contains(presets, any("local-code"))) {
+			continue
+		}
+		if scope == "topic" && topic == "notify" && name == "local-antigravity" && (opName == "notify_control" || opName == "notification_ack") {
 			continue
 		}
 		entry := object{"op": opName, "via": opTools(op)}

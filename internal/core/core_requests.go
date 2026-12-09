@@ -153,6 +153,16 @@ func callToolInner(ctx context.Context, service *service, source requestSource, 
 			args["requestId"] = requestID
 		}
 	}
+	if localSourceCredential(source.profile) && dispatchMetricOp(name) && args["device"] == nil {
+		if notify := obj(args["notify"]); notify != nil && (notify["channel"] == nil || notify["channel"] == antigravityReceiptChannel) {
+			if target := explicitAntigravityNotificationTarget(notify); target != "" {
+				args = maps.Clone(args)
+				notify = maps.Clone(notify)
+				notify["channel"], notify["target"] = antigravityReceiptChannel, target
+				args["notify"] = notify
+			}
+		}
+	}
 	if invalid := checkSchema("op", name, name, op["inputSchema"], args); invalid != nil {
 		return egressFailure(name, invalid)
 	}
@@ -349,10 +359,11 @@ func localControl(ctx context.Context, service *service, source requestSource, b
 	var deviceRequestID any
 	if fields := maps.Clone(obj(args)); fields != nil {
 		if dispatchMetricOp(name) {
-			if _, exists := fields["purpose"]; !exists {
+			localPush := fields["device"] == nil && (localAntigravityCallerTarget(body["caller"]) != "" || explicitAntigravityNotificationTarget(fields["notify"]) != "")
+			if _, exists := fields["purpose"]; !exists && !localPush {
 				fields["purpose"] = "self-test"
 			}
-			if _, exists := fields["notify"]; !exists {
+			if _, exists := fields["notify"]; !exists && fields["device"] != nil {
 				fields["notify"] = nil
 			}
 		}
@@ -422,6 +433,9 @@ func dispatchMCP(ctx context.Context, service *service, source requestSource, re
 		payload, exists := params["arguments"]
 		if !exists {
 			payload = object{}
+		}
+		if caller := antigravityMCPLocalCaller(ctx, service, source, params, payload, id); caller != nil {
+			ctx = context.WithValue(ctx, &localControlCallerKey, caller)
 		}
 		if isMCPWait(request) {
 			started := time.Now()

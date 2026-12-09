@@ -64,10 +64,7 @@ ARC reads quota windows and the reported plan from live Antigravity loopback dae
 
 ## Antigravity control-source notifications
 
-Antigravity quota discovery is independent of local MCP access and notifications.
-An Antigravity control source can bind its native conversation with
-`notify_control` and acknowledge the delivered challenge using `notification_ack`.
-Dispatches use the returned `antigravity-session` notify object; `notify_status`
-reports reachability and delivery. The Desktop `agentapi` transport probes metadata
-before each send and requires a matching recipient in the response. See
-[Antigravity notification targets](tools.md#antigravity-notification-targets).
+Antigravity quota discovery is independent of local task receipts. ARC sends
+receipts directly to the calling conversation through the live local daemon.
+`notify_status` reports push readiness, delivery attempts, and transport errors.
+See [Antigravity notification targets](tools.md#antigravity-notification-targets).
