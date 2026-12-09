@@ -125,12 +125,14 @@ func localHookEnvelope(call object) object {
 	args := obj(call["args"])
 	var raw any = args
 	switch name {
-	case "call_mcp_tool":
-		if text(args, "ServerName") != localServerName || text(args, "ToolName") != "act" {
+	case "call_mcp_tool", "mcp_tool":
+		server := nonemptyTaskText(text(args, "ServerName"), text(args, "serverName"))
+		tool := nonemptyTaskText(text(args, "ToolName"), text(args, "toolName"))
+		if (server != localServerName && server != localServerName+"_"+localServerName) || tool != "act" {
 			return nil
 		}
-		raw = args["Arguments"]
-	case "mcp_agent_remote_control_act":
+		raw = firstTaskValue(args["Arguments"], args["arguments"])
+	case "mcp_agent_remote_control_act", "mcp_agent_remote_control_agent_remote_control_act":
 	default:
 		return nil
 	}
@@ -151,7 +153,7 @@ func runAntigravityLocalHook(ctx context.Context, stdin io.Reader, stdout io.Wri
 		call := obj(input["toolCall"])
 		fingerprint := localHookFingerprint(localHookEnvelope(call), "")
 		if target := antigravityConversationTarget(text(input, "conversationId")); fingerprint != "" && target != "" {
-			wait, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
+			wait, cancel := context.WithTimeout(ctx, 1500*time.Millisecond)
 			defer cancel()
 			if conn, hello, err := attachPrivate(wait, "core"); err == nil {
 				defer conn.Close()

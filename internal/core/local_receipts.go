@@ -107,7 +107,8 @@ func localReceiptProjection(target, reason string, settings object, transportRea
 }
 
 func localAntigravityTransportReady() bool {
-	return antigravityAgentAPIBinary() != "" && (len(antigravityLiveDaemonEnvs()) != 0 || os.Getenv("ARC_ANTIGRAVITY_AGENTAPI") != "")
+	return antigravityAgentAPIBinary() != "" && (len(antigravityLiveDaemonEnvs()) != 0 ||
+		strings.TrimSpace(os.Getenv("ANTIGRAVITY_LS_ADDRESS")) != "" || os.Getenv("ARC_ANTIGRAVITY_AGENTAPI") != "")
 }
 
 func localNotificationTransportFailure(err error) bool {

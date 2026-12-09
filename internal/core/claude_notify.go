@@ -691,7 +691,12 @@ func bindNotification(ctx context.Context, args object, thread, turn, cwd string
 	if created {
 		bind = newNotificationBinding(thread, turn, cwd, source, now)
 	}
-	local, target := localDispatchReceiptRoute(ctx, origin, args, text(cause, "op"))
+	op := text(cause, "op")
+	local, target := localDispatchReceiptRoute(ctx, origin, args, op)
+	inheritLocalTarget := local && target == "" && args["purpose"] != "self-test" && (op == "codex_send" || op == "agent_send")
+	if inheritLocalTarget && !created && bind["scopeEnd"] == nil && bind["continuationBound"] != true && localAutoReceipt(bind) {
+		target = text(bind, "target")
+	}
 	notify, specified := args["notify"]
 	name, channel := field(notify, "target"), field(notify, "channel")
 	if local {
@@ -703,7 +708,7 @@ func bindNotification(ctx context.Context, args object, thread, turn, cwd string
 		if args["purpose"] == "self-test" {
 			bind["localReceiptReason"] = "self-test"
 		}
-	} else if origin["ingressId"] == "local-cli" && args["_device"] == nil && text(cause, "op") != "" && !specified {
+	} else if origin["ingressId"] == "local-cli" && args["_device"] == nil && op != "" && !specified {
 		specified = true
 	}
 	if specified {
@@ -742,16 +747,23 @@ func bindNotification(ctx context.Context, args object, thread, turn, cwd string
 	}
 	var predecessor object
 	if created {
-		op := text(cause, "op")
 		rows, err := notificationBindingsForThread(thread)
 		if err != nil {
 			return err
 		}
 		if op == "codex_send" || op == "agent_send" && (local || args["_device"] != nil) {
 			for _, b := range rows {
-				sameRoute := !specified && !localAutoReceipt(b) || local && target != "" && b["target"] == target && localAutoReceipt(b)
-				if sameRoute && b["threadId"] == thread && b["turnId"] != turn && b["sourceId"] == source && b["scopeEnd"] == nil && b["continuationBound"] != true &&
-					(predecessor == nil || uintOr(b["createdAt"], 0) >= uintOr(predecessor["createdAt"], 0)) {
+				if b["turnId"] == turn || b["sourceId"] != source || b["scopeEnd"] != nil || b["continuationBound"] == true {
+					continue
+				}
+				previousTarget := text(b, "target")
+				sameLocalRoute := local && previousTarget != "" && (inheritLocalTarget || target == previousTarget)
+				if (specified && !sameLocalRoute) || localAutoReceipt(b) != local {
+					continue
+				}
+				at, previousAt := uintOr(b["createdAt"], 0), uintOr(predecessor["createdAt"], 0)
+				if predecessor == nil || at > previousAt || at == previousAt &&
+					(!local || text(b["causedBy"], "at") >= text(predecessor["causedBy"], "at")) {
 					predecessor = b
 				}
 			}
