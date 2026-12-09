@@ -1703,6 +1703,7 @@
             "description": "Optional UUID. Omit it to let ARC generate and return a receipt requestId. Retain that ID for retries with identical arguments. Supply a UUID up front only when retry safety is needed before receiving the response."
           },
           "thread": {
+            "description": "Native ThreadStartParams. Set permission overrides only at the user's explicit request.",
             "type": "object",
             "propertyNames": {
               "type": "string"
@@ -1722,6 +1723,7 @@
             "type": "string"
           },
           "mode": {
+            "description": "Optional sandbox override. Set only at the user's explicit request. With permission overrides omitted, a new Desktop chat inherits Desktop permissions. Approval policy is configured separately.",
             "type": "string",
             "enum": [
               "read-only",
@@ -1733,7 +1735,7 @@
             "type": "boolean"
           },
           "turn": {
-            "description": "Native TurnStartParams, including permissions, approvalPolicy, collaborationMode, outputSchema, and runtimeWorkspaceRoots. Validated upstream.",
+            "description": "Native TurnStartParams, including permissions, approvalPolicy, collaborationMode, outputSchema, and runtimeWorkspaceRoots. Set permission overrides only at the user's explicit request. Validated upstream.",
             "type": "object",
             "propertyNames": {
               "type": "string"
@@ -1874,6 +1876,7 @@
             "description": "Optional UUID. Omit it to let ARC generate and return a receipt requestId. Retain that ID for retries with identical arguments. Supply a UUID up front only when retry safety is needed before receiving the response."
           },
           "resume": {
+            "description": "Native ThreadResumeParams. Set permission overrides only at the user's explicit request.",
             "type": "object",
             "propertyNames": {
               "type": "string"
@@ -1893,6 +1896,7 @@
             "type": "string"
           },
           "mode": {
+            "description": "Optional sandbox override. Set only at the user's explicit request. With permission overrides omitted, a follow-up keeps the chat's permissions. Approval policy is configured separately.",
             "type": "string",
             "enum": [
               "read-only",
@@ -1904,7 +1908,7 @@
             "type": "boolean"
           },
           "turn": {
-            "description": "Native TurnStartParams, including permissions, approvalPolicy, collaborationMode, outputSchema, and runtimeWorkspaceRoots. Validated upstream.",
+            "description": "Native TurnStartParams, including permissions, approvalPolicy, collaborationMode, outputSchema, and runtimeWorkspaceRoots. Set permission overrides only at the user's explicit request. Validated upstream.",
             "type": "object",
             "propertyNames": {
               "type": "string"
