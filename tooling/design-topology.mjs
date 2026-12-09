@@ -55,7 +55,6 @@ export async function generateTopology(inputs) {
         const left = path.closest('.left') || path.classList.contains('left');
         const role = left ? 'var(--role-source)' : 'var(--role-agent)';
         const wire = path.hasAttribute('fill') && path.getAttribute('fill').startsWith('url(');
-        const ear = path.classList.contains('topology-ear');
         return { d: path.getAttribute('d'), fill: wire ? role : 'none', stroke: wire ? 'none' : role,
           strokeWidth: wire ? '1px' : `${path.getAttribute('stroke-width') ?? 3}px`, opacity: Number(path.getAttribute('opacity') ?? 1) };
       });
@@ -85,7 +84,7 @@ async function captureInputs() {
       const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce', timezoneId: spec.timezone });
       await page.addInitScript(clock => {
         const OriginalDate = Date, fixed = OriginalDate.parse(clock);
-        Date = class extends OriginalDate { constructor(...args) { super(...(args.length ? args : [fixed])); } static now() { return fixed; } };
+        globalThis.Date = class extends OriginalDate { constructor(...args) { super(...(args.length ? args : [fixed])); } static now() { return fixed; } };
       }, spec.clock);
       await page.goto(`http://localhost:5293${spec.url}`);
       await config.compare.ready(page, fixture);

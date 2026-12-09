@@ -17,7 +17,7 @@ export function selectScenarios(files, { all = false, filter } = {}) {
     if (!pattern || !matches.length) throw new Error(`No acceptance scenario matches ${JSON.stringify(pattern)}.`);
     for (const file of matches) selected.add(file);
   }
-  return [...selected].sort();
+  return [...selected].sort((a, b) => a.localeCompare(b, 'en'));
 }
 
 export function caseKey({ name, theme, width, height }) {

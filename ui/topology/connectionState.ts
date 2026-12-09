@@ -48,7 +48,7 @@ export function hubEmptySides(
   sourceCount: number,
   agentCount: number,
   devicesEnabled: boolean,
-  snapshot?: { controller?: unknown | null; members?: readonly unknown[] } | null,
+  snapshot?: { controller?: unknown; members?: readonly unknown[] } | null,
 ) {
   return {
     sourceEmpty: sourceCount === 0 && !(devicesEnabled && Boolean(snapshot?.controller)),

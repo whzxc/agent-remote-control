@@ -98,7 +98,7 @@ export default function AgentDispatchDefaults({ agent, onBusy }: { agent: string
   return <SettingsSection title={t("dispatchDefaults.title", { agent: name(orderedAgents().find(row => row.agent === agent) ?? { agent }) })}>
     {error && <Notice>{error}</Notice>}
     <DefaultsFields agent={agent} defaults={defaults} effort={codex} inheritLabel={t("dispatchDefaults.inherit")} rows
-      onSave={next => void save(next, codex)} />
+      onSave={next => save(next, codex)} />
   </SettingsSection>;
 }
 
@@ -121,7 +121,7 @@ function TaskDispatchDialog({ agent, threadId, onClose }: { agent: string; threa
     {error && <Notice>{error}</Notice>}
     {defaults && <div className="form">
       <DefaultsFields agent={agent} defaults={defaults} effort inline inheritLabel={t("taskDispatch.inherit")}
-        onSave={next => void save(next, true)} />
+        onSave={next => save(next, true)} />
     </div>}
   </Dialog>;
 }

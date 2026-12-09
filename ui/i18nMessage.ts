@@ -16,5 +16,10 @@ export function formatMessage(
     ? messages[`${key}.${pluralRules[locale].select(count)}`]
     : undefined;
   const message = variant ?? messages[key];
-  return message?.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? ""));
+  return message?.replace(/\{(\w+)\}/g, (_, name: string) => {
+    const value = params[name];
+    if (typeof value === "string") return value;
+    if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") return String(value);
+    return "";
+  });
 }

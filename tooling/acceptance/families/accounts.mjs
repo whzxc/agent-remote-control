@@ -3,7 +3,7 @@ import path from 'node:path';
 import { escapeRegex } from './shared.mjs';
 export const checks = [
     { stage: "afterCapture", order: 44, visual: false, async run(context) {
-            const { page, fixture, name, width, key, root } = context;
+            const { page, fixture, name, width, root } = context;
             let { model } = context;
             try {
                 if (name.startsWith('agent-platform-') && width === 1280) {
@@ -70,7 +70,7 @@ export const checks = [
             }
         } },
     { stage: "verify", order: 38, visual: false, async run(context) {
-            const { page, fixture, name, root, setup } = context;
+            const { page, fixture, name, root } = context;
             let { model } = context;
             try {
                 if (name === 'accounts') {

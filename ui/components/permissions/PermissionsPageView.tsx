@@ -17,24 +17,9 @@ import { Card } from "../kit/card";
 import { HintTooltip } from "../kit/tooltip";
 import { cn } from "../kit/utils";
 
-export type PermissionId =
-  | "accessibility"
-  | "screen-recording"
-  | "full-disk-access"
-  | "notifications"
-  | "login-start"
-  | "codex"
-  | "claude-code";
-
-export type PermissionRowState =
-  | "granted"
-  | "missing"
-  | "unknown"
-  | "not-applicable";
-
 export interface PermissionRowItem {
-  id: PermissionId | string;
-  state: PermissionRowState | string;
+  id: string;
+  state: string;
   system: boolean;
   diskMismatch?: boolean;
 }

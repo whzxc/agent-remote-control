@@ -43,13 +43,15 @@ try {
   );
   console.log('TypeScript: ui/');
   runNode(['node_modules/typescript/bin/tsc', '--noEmit', '-p', 'ui/tsconfig.json']);
+  console.log('Vite+: formatting, lint, and types');
+  runNode([fileURLToPath(import.meta.resolve('vite-plus/bin')), 'check']);
   vetGo();
   runNode(['tooling/go-format.mjs']);
   console.log('Go formatting passed.');
   runNode(['tooling/check-ui-styles.mjs']);
   checkMcpSurface();
   runNode(['tooling/check-repo-docs.mjs']);
-  const characters = [...read('../AGENTS.md')].length;
+  const characters = Array.from(read('../AGENTS.md')).length;
   assert.ok(characters <= 6000, `AGENTS.md exceeds its 6,000 character budget (${characters}).`);
   console.log(`AGENTS.md: ${characters} of 6,000 characters.`);
 } catch (error) {

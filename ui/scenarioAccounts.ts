@@ -51,7 +51,7 @@ export function accountScenario(status: Status, sources: ControlSource[], scenar
   }
   function list(agent?: string): AccountsResult {
     if (login?.state === 'starting') login = { ...login, state: 'waiting' };
-    return { accounts: accounts.filter(a => !a.removedAt && (!agent || a.agentProfiles.some(p => p.agent === agent))).map(({ email, orgName, ...account }) => account), login };
+    return { accounts: accounts.filter(a => !a.removedAt && (!agent || a.agentProfiles.some(p => p.agent === agent))).map(({ email: _email, orgName: _orgName, ...account }) => account), login };
   }
   return (path: string, method: string, raw?: unknown): unknown => {
     const route = path.split('?')[0], body = (raw ?? {}) as Record<string, string>;

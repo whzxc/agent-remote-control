@@ -13,12 +13,13 @@ locale.set("en");
 document.documentElement.dataset.reducedMotion = String(matchMedia("(prefers-reduced-motion: reduce)").matches);
 let timeline: AgentTimeline;
 window.fetch = async (input, init) => {
-  const path = String(input).replace("/api/", "");
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  const path = url.replace("/api/", "");
   if (path.startsWith("agents/timeline/")) return Response.json(timeline);
   if (path.startsWith("tasks/runtime/")) return Response.json({ title: "Pending question" });
   if (path === "tasks") return Response.json({ records: [] });
   if (path === "tasks/presence") return Response.json({});
-  if (path === "tasks/control" && JSON.parse(String(init?.body)).op === "codex_queue") return Response.json({ items: [] });
+  if (path === "tasks/control" && typeof init?.body === "string" && JSON.parse(init.body).op === "codex_queue") return Response.json({ items: [] });
   if (path === "tasks/request-routing") return Response.json({ routing: { state: "not-routable", deferUntil: null, pausedBy: null, reason: "fixture" } });
   throw new Error(`Unexpected layout fixture request: ${path}`);
 };

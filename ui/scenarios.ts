@@ -596,7 +596,7 @@ export async function installScenario(name: string) {
               } : null;
               if (command === 'download_update' || command === 'close_update' || command === 'install_update') return;
             }
-            throw new Error(`Unexpected update fixture call: ${method} ${command}`);
+            throw new Error(`Unexpected update fixture call: ${method} ${JSON.stringify(command)}`);
           },
           on() { return () => {}; },
         },

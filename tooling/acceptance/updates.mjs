@@ -7,7 +7,7 @@ import {execFile, spawn} from 'node:child_process';
 import {promisify} from 'node:util';
 import {mkdir, mkdtemp, readFile, writeFile, open, realpath} from 'node:fs/promises';
 import path from 'node:path';
-import { build as buildClient } from 'vite';
+import { build as buildClient } from 'vite-plus';
 import { developmentConfig, developmentEnvironment } from '../dev-identity.mjs';
 import { coreRequest, processAlive, readCore, stopCore, stopDevelopmentFrontDoor } from '../dev-core.mjs';
 import { rehearsalSigning, verifier } from '../release-signing.mjs';

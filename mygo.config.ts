@@ -5,7 +5,7 @@ import { resolveMygoUpdatePublicKey } from "./tooling/mygo-update-public-key.mjs
 const development = process.env.ARC_MYGO_DEVELOPMENT === "1";
 const identity = development ? developmentConfig() : { identifier: desktopIdentifier, productName: desktopName, scheme: desktopScheme };
 const fixtureFrontend = development ? process.env.ARC_MYGO_FIXTURE_FRONTEND : undefined;
-const updateKey = resolveMygoUpdatePublicKey(process.env, development, fixtureFrontend);
+const updateKey = resolveMygoUpdatePublicKey(process.env, development, Boolean(fixtureFrontend));
 const updateBase = process.env.ARC_MYGO_UPDATE_BASE || "https://github.com/whzxc/agent-remote-control/releases/latest/download";
 const macos = process.env.ARC_MYGO_MACOS === "1";
 const resources = [

@@ -44,7 +44,7 @@ export const checks = [
             }
         } },
     { stage: "prepare", order: 5, visual: true, async run(context) {
-            const { page, fixture, row, root } = context;
+            const { page, fixture } = context;
             let { model } = context;
             try {
                 if (fixture.agentDisplay || fixture.page === 'settings') {

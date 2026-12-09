@@ -2,7 +2,11 @@ const messageAppSchemes = ["codex", "vscode", "vscode-insiders", "cursor", "zed"
 export type TimelineLink = { kind: "external" | "fragment" | "file" | "image"; target: string };
 export function timelineLink(value: string): TimelineLink | undefined {
   const href = value.trim();
-  if (!href || /[\u0000-\u001f\u007f]/.test(href)) return;
+  if (!href) return;
+  for (let index = 0; index < href.length; index++) {
+    const code = href.charCodeAt(index);
+    if (code < 32 || code === 127) return;
+  }
   if (href.startsWith("#")) return { kind: "fragment", target: href.slice(1) };
   if (/^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/=\s]+$/i.test(href)) return { kind: "image", target: href };
   if (href.startsWith("//")) return { kind: "external", target: `https:${href}` };

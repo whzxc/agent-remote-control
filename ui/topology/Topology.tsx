@@ -343,12 +343,10 @@ export default function Topology({ left: localLeft, right: localRight, tasks = n
           start: { x: v.x - n.side * v.radius, y: v.y - 14 }, end: { x: v.x - n.side * v.radius, y: v.y + 14 }, outward: { x: -n.side, y: 0 } }
           : { kind: 'arc', x: v.x, y: v.y, radius: v.radius, lo: v.alo, hi: v.ahi, side: n.side }, interactive);
         if (interactive) {
-          const branches = [
-            ...latest.current.nodes.filter(child => child.side === n.side && child.parent === n.id && !child.group).flatMap(child => {
-              const c = a.values(nodeKey(child.side, child.id));
-              return c && c.presence > .02 ? [{ x: c.x - (portrait ? -n.side : n.side) * c.size * c.scale / 2, y: c.y, halfHeight: c.size * c.scale / 2 }] : [];
-            }),
-          ];
+          const branches = latest.current.nodes.filter(child => child.side === n.side && child.parent === n.id && !child.group).flatMap(child => {
+            const c = a.values(nodeKey(child.side, child.id));
+            return c && c.presence > .02 ? [{ x: c.x - (portrait ? -n.side : n.side) * c.size * c.scale / 2, y: c.y, halfHeight: c.size * c.scale / 2 }] : [];
+          });
           const outward: Side = portrait ? (n.side === 1 ? -1 : 1) : n.side;
           actionRegions.current.set(key, arcActionRegion({ x: v.x, y: v.y, radius: v.size * v.scale / 2, arcRadius: v.radius }, branches, outward));
         }

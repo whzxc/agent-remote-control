@@ -50,7 +50,7 @@ async function main() {
   await mkdir(directory);
   const samples = [];
   const deadline = performance.now() + duration * 1000;
-  do {
+  for (;;) {
     const {stdout} = await exec(options.arc, ['cli','call','runtime.inspect'], {timeout:15000,maxBuffer:1024*1024});
     const envelope = JSON.parse(stdout);
     if (envelope.ok === false) throw new Error(JSON.stringify(envelope.error));
@@ -60,7 +60,7 @@ async function main() {
     await appendFile(path.join(directory,'samples.jsonl'), JSON.stringify(sample)+'\n');
     if (samples.length > 1 && performance.now() >= deadline) break;
     await new Promise(resolve => setTimeout(resolve, Math.min(interval*1000, Math.max(0,deadline-performance.now()))));
-  } while (true);
+  }
   const summary = summarize(samples);
   await writeFile(path.join(directory,'summary.json'), JSON.stringify(summary,null,2)+'\n');
   console.log(JSON.stringify({directory,...summary},null,2));

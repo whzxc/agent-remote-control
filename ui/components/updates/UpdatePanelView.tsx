@@ -22,7 +22,7 @@ export interface UpdatePanelViewProps {
   showHeader?: boolean;
   targetVersion?: string;
   currentVersion?: string;
-  phase: "idle" | "checking" | "downloading" | "installing" | string;
+  phase: string;
   ready?: boolean;
   available?: boolean;
   downloadedAmount?: string;

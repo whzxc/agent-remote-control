@@ -113,7 +113,7 @@ export function inspectConsumers(base = root) {
   const parts = [];
   for (const [file, module] of modules) if (file.startsWith(shared)) for (const [name, local] of module.exports) {
     if (!module.definitions.has(local)) continue;
-    const owners = [...consumers.get(`${file}#${local}`) ?? []].sort();
+    const owners = [...consumers.get(`${file}#${local}`) ?? []].sort((a, b) => a.localeCompare(b, 'en'));
     parts.push({ file, export: name, local, consumers: owners, count: owners.length });
   }
   return parts;

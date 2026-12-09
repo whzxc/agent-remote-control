@@ -3,23 +3,23 @@ export function lengthDifference(value, nearest) {
   return { difference, ratio: nearest ? difference / Math.abs(nearest) : Infinity, large: difference > 2 && difference > Math.abs(nearest) * .2 };
 }
 export function tokenKind(name) {
-  if (/^--radius-/.test(name)) return 'radius';
-  if (/^--text-/.test(name) && !/(secondary|tertiary)$/.test(name)) return 'font-size';
-  if (/^--line-/.test(name)) return 'line-height';
-  if (/^--stroke-/.test(name)) return 'stroke';
-  if (/^--tracking-/.test(name)) return 'letter-spacing';
-  if (/^--weight-/.test(name)) return 'font-weight';
-  if (/^--font-/.test(name)) return 'font-family';
-  if (/^--shadow-/.test(name)) return 'shadow';
+  if (name.startsWith('--radius-')) return 'radius';
+  if (name.startsWith('--text-') && !/(secondary|tertiary)$/.test(name)) return 'font-size';
+  if (name.startsWith('--line-')) return 'line-height';
+  if (name.startsWith('--stroke-')) return 'stroke';
+  if (name.startsWith('--tracking-')) return 'letter-spacing';
+  if (name.startsWith('--weight-')) return 'font-weight';
+  if (name.startsWith('--font-')) return 'font-family';
+  if (name.startsWith('--shadow-')) return 'shadow';
 }
 function rgb(value) {
   const hex = /^#([\da-f]{3,8})$/i.exec(value.trim());
   if (hex) {
-    let h=hex[1]; if(h.length===3||h.length===4)h=[...h].map(x=>x+x).join('');
+    let h=hex[1]; if(h.length===3||h.length===4)h=h.replace(/./g, '$&$&');
     return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255).concat(h.length===8?parseInt(h.slice(6),16)/255:1);
   }
   const m=/^rgba?\(([^)]+)\)$/.exec(value.trim());
-  if(m){const parts=m[1].split(/[\s,\/]+/);return parts.slice(0,3).map(x=>parseFloat(x)/(x.endsWith('%')?100:255)).concat(parts[3]?parseFloat(parts[3])/(parts[3].endsWith('%')?100:1):1);}
+  if(m){const parts=m[1].split(/[\s,/]+/);return parts.slice(0,3).map(x=>parseFloat(x)/(x.endsWith('%')?100:255)).concat(parts[3]?parseFloat(parts[3])/(parts[3].endsWith('%')?100:1):1);}
   return ({white:[1,1,1,1],black:[0,0,0,1],transparent:[0,0,0,0]})[value.trim()];
 }
 function lab(c) {

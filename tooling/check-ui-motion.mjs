@@ -78,7 +78,7 @@ function checkTokenSource(base, errors) {
 }
 
 export function checkMotion(base) {
-  const files = readdirSync(path.join(base, 'ui'), { recursive: true }).sort()
+  const files = readdirSync(path.join(base, 'ui'), { recursive: true }).sort((a, b) => a.localeCompare(b, 'en'))
     .map(file => 'ui/' + file.split(path.sep).join('/')).filter(file => !file.includes('/node_modules/'));
   const rows = [], errors = [], reset = new Set();
   checkTokenSource(base, errors);

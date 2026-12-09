@@ -1,4 +1,4 @@
-export function tokenPaint(value, property) {
+export function tokenPaint(value) {
   let text = value.replace(/\/\*[\s\S]*?\*\//g, '').trim();
   for (let index = text.indexOf('var('); index >= 0; index = text.indexOf('var(')) {
     let depth = 1, end = index + 4;
@@ -6,7 +6,7 @@ export function tokenPaint(value, property) {
     if (depth) return false;
     const body = text.slice(index + 4, end - 1), comma = body.indexOf(',');
     const name = (comma < 0 ? body : body.slice(0, comma)).trim();
-    if (!/^--[a-zA-Z0-9_-]+$/.test(name) || comma >= 0 && !tokenPaint(body.slice(comma + 1), property)) return false;
+    if (!/^--[a-zA-Z0-9_-]+$/.test(name) || comma >= 0 && !tokenPaint(body.slice(comma + 1))) return false;
     text = text.slice(0, index) + ' TOKEN ' + text.slice(end);
   }
   if (/[#"']/.test(text) || /(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\s*\(/i.test(text)) return false;

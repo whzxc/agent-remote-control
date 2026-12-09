@@ -121,7 +121,7 @@ export function publicationStages(state, release) {
 export function validateResume(state, { version, sourceSha, platforms }) {
   if (state.schema !== 1 || !state.verified || state.version !== version || state.sourceSha !== sourceSha
       || !Array.isArray(state.platforms) || !Array.isArray(state.assets) || !state.assets.length
-      || [...state.platforms].sort().join(',') !== [...platforms].sort().join(',')) {
+      || [...state.platforms].sort((a, b) => a.localeCompare(b, 'en')).join(',') !== [...platforms].sort((a, b) => a.localeCompare(b, 'en')).join(',')) {
     throw new Error('Resume requires verified artifacts for the same version, source commit, and platforms');
   }
 }

@@ -1,4 +1,3 @@
-import path from 'node:path';
 export const checks = [
     { stage: "verify", order: 36, visual: false, async run(context) {
             const { page, width, height, row, setup } = context;

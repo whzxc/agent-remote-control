@@ -3,7 +3,7 @@ import path from 'node:path';
 import { escapeRegex } from './shared.mjs';
 export const checks = [
     { stage: "verify", order: 11, visual: true, async run(context) {
-            const { page, fixture, name, key, root, out, screenshots } = context;
+            const { page, fixture, key, root, out, screenshots } = context;
             let { model } = context;
             try {
                 if (fixture.browser) {

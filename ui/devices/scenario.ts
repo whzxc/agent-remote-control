@@ -58,8 +58,9 @@ export function deviceScenario(fixture?: DeviceFixture) {
     if (action === 'address') {
       const member = snapshot.members.find(member => member.deviceId === args?.device);
       if (!member) throw new Error('DEVICE_UNKNOWN');
-      if (args?.address !== null && !/^[\w.-]+:\d+$/.test(String(args?.address))) throw new Error('INVALID_ARGUMENT: address must be host:port');
-      member.addressOverride = args?.address as string | null; return { deviceId: member.deviceId, address: member.addressOverride };
+      const address = args?.address;
+      if (address !== null && (typeof address !== 'string' || !/^[\w.-]+:\d+$/.test(address))) throw new Error('INVALID_ARGUMENT: address must be host:port');
+      member.addressOverride = address; return { deviceId: member.deviceId, address };
     }
     if (action === 'pair') {
       const input = String(args?.pairingString);

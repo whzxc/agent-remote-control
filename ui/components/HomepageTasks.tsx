@@ -128,7 +128,7 @@ export default function HomepageTasks({ tasks }: { tasks: HomepageTask[] }) {
   }, [focus?.id]);
   const family = dates.flatMap(([, items]) => items).find(item => item.parent.key === familyKey);
   function open(task: HomepageTask, from?: TaskFamily) {
-    void layers.switchPanel(() => {
+    layers.switchPanel(() => {
       const back = from ? () => { setReturnChild(task.key); setFamilyKey(from.parent.key); } : undefined;
       if (from) setFamilyKey(undefined);
       if (back && !task.deviceId) panelBack.set({ label: t('homepage.subagents'), open: back });
@@ -140,7 +140,7 @@ export default function HomepageTasks({ tasks }: { tasks: HomepageTask[] }) {
   function openChildren(key: string, trigger: HTMLButtonElement) {
     trigger.focus({ preventScroll: true });
     setReturnChild(undefined);
-    void layers.switchPanel(() => setFamilyKey(key));
+    layers.switchPanel(() => setFamilyKey(key));
   }
   const yesterday = new Date(today);
   yesterday.setDate(yesterday.getDate() - 1);

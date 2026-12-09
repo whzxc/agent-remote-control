@@ -25,7 +25,7 @@ export const checks = [
             }
         } },
     { stage: "verify", order: 26, visual: true, async run(context) {
-            const { page, fixture, name, width, height, key, root, out, screenshots } = context;
+            const { page, fixture, name, key, root, out, screenshots } = context;
             let { model } = context;
             try {
                 if (['studio-connections', 'studio-stopped', 'studio-unavailable'].includes(name)) {

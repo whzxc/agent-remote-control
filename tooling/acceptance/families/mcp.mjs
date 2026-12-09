@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 export const checks = [
     { stage: "verify", order: 39, visual: false, async run(context) {
-            const { page, fixture, name, width, height, root } = context;
+            const { page, fixture, root } = context;
             let { model } = context;
             try {
                 if (fixture.mcpHub === 'ready') {

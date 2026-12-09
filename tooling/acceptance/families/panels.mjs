@@ -28,7 +28,7 @@ export const checks = [
             }
         } },
     { stage: "verify", order: 21, visual: true, async run(context) {
-            const { page, fixture, name, width, height, key, out, screenshots } = context;
+            const { page, fixture, width, height, key, out, screenshots } = context;
             let { model } = context;
             try {
                 if (fixture.slowDock) {

@@ -110,7 +110,7 @@ for (const file of allFiles.filter(file => /^(?:skills|plugins\/antigravity)\/.*
   for (const [, command, subcommand] of content.matchAll(/\barc cli ([a-z][a-z0-9-]*)(?: ([a-z][a-z0-9-]*))?/g)) {
     const matches = commands.filter(parts => parts[0] === command);
     if (!matches.length || subcommand && !matches.some(([, slot]) =>
-      !slot || /^[<[\-]/.test(slot) || slot === subcommand)) {
+      !slot || /^[<[-]/.test(slot) || slot === subcommand)) {
       failures.push(`${file}: unknown ARC CLI command ${command}${subcommand ? ` ${subcommand}` : ''}.`);
     }
   }

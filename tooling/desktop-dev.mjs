@@ -5,7 +5,7 @@ import { open, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { watch } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createServer } from 'vite';
+import { createServer } from 'vite-plus';
 import { requireMainCheckout } from './coding-lane.mjs';
 import { developmentConfig, developmentEnvironment, developmentPort, desktopExecutable } from './dev-identity.mjs';
 import { coreRequest, processAlive, readCore, stopCore, stopDevelopmentFrontDoor } from './dev-core.mjs';

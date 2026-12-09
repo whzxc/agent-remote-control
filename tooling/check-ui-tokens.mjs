@@ -90,7 +90,7 @@ export function inspectTokens(base = root, parts = inspectConsumers(base)) {
     const classes = selector.split(',').map(branch => /\.([a-zA-Z_][\w-]*)/.exec(branch)?.[1] ?? /\[([\w-]+)/.exec(branch)?.[1]).filter(Boolean);
     for (const part of parts) {
       const body = sharedBodies.get(`${part.file}#${part.local}`) ?? '';
-      if (classes.some(name => new RegExp(`(?<![\w-])${name}(?![\w-])`).test(body))) for (const owner of part.consumers) include(token, owner);
+      if (classes.some(name => new RegExp(String.raw`(?<![\w-])${name}(?![\w-])`).test(body))) for (const owner of part.consumers) include(token, owner);
     }
   }
   const painted = new Set();
@@ -106,7 +106,7 @@ export function inspectTokens(base = root, parts = inspectConsumers(base)) {
     for (const value of definition.values) for (const dependency of references(value)) markPaint(dependency);
   }
   for (const token of paintTokens) markPaint(token);
-  return [...definitions.values()].map(({ consumers, ...row }) => ({ ...row, consumers: [...consumers].sort(), count: consumers.size, uses: (declarationUses.get(row.token) ?? 0) }));
+  return [...definitions.values()].map(({ consumers, ...row }) => ({ ...row, consumers: [...consumers].sort((a, b) => a.localeCompare(b, 'en')), count: consumers.size, uses: (declarationUses.get(row.token) ?? 0) }));
 }
 
 export function checkTokens(base = root, parts) {

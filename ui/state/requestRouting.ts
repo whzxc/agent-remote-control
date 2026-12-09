@@ -35,7 +35,7 @@ export function useTaskPresence(agent: string, taskId: string, enabled: boolean)
 export function useRequestRouting(agent: string, taskId: string, interaction?: AgentInteraction) {
   const args = interaction?.respond.args;
   const nativeId = args?.id ?? args?.interactionId;
-  const id = nativeId === undefined ? undefined : String(nativeId);
+  const id = typeof nativeId === "number" ? String(nativeId) : typeof nativeId === "string" ? nativeId : undefined;
   const [routing, setRouting] = useState<RequestRouting>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

@@ -67,6 +67,6 @@ export async function refreshDeviceTasks(devices: DeviceSnapshot) {
       }).finally(() => { if (pending.get(device.id) === read) pending.delete(device.id); });
       pending.set(device.id, read);
       return read;
-    }));
+    }).filter(read => read !== undefined));
   }
 }

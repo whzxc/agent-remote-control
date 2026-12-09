@@ -43,7 +43,7 @@ export async function checkStyles(base = root) {
   }
   const declarations = await inspectStyles(base), used = new Set(), errors = [];
   for (const row of declarations) {
-    if (tokenPaint(row.value, row.property)) continue;
+    if (tokenPaint(row.value)) continue;
     if (allowed.has(key(row)) && /artwork/i.test(allowed.get(key(row)).reason)) used.add(key(row));
     else errors.push(`${row.file}:${row.line}: ${row.selector}: ${row.property} requires runtime tokens or an exact artwork exception naming the artwork.`);
   }

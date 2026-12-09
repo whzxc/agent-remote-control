@@ -100,7 +100,7 @@ export const checks = [
             }
         } },
     { stage: "verify", order: 29, visual: false, async run(context) {
-            const { page, fixture, name, row } = context;
+            const { page, fixture, row } = context;
             let { model } = context;
             try {
                 if (fixture.metadataOnlyHistory) {
@@ -200,7 +200,7 @@ export const checks = [
             }
         } },
     { stage: "verify", order: 35, visual: false, async run(context) {
-            const { page, fixture, name, root } = context;
+            const { page, fixture, root } = context;
             let { model } = context;
             try {
                 if (fixture.taskModelChoice) {

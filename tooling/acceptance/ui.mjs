@@ -60,7 +60,7 @@ const port = Number(flags.port);
 const setupOnly = flags['setup-only'];
 const engine = flags.webkit ? 'webkit' : 'chromium';
 const [{ runScenarioChecks, requiresBothThemes }, { chromium, webkit }, { createServer }, { PNG }, { default: pixelmatch }] = await Promise.all([
-  import('./families/index.mjs'), import('playwright'), import('vite'), import('pngjs'), import('pixelmatch'),
+  import('./families/index.mjs'), import('playwright'), import('vite-plus'), import('pngjs'), import('pixelmatch'),
 ]);
 await mkdir(base, { recursive: true });
 const previous = await pruneUiRuns(base, engine, screenshots);
@@ -102,7 +102,7 @@ try {
       const errors = [];
       page.on('pageerror', e => errors.push(e.message));
       await page.route('**/api/**', route => { errors.push(`Unexpected live API: ${route.request().url()}`); return route.abort(); });
-      await page.addInitScript(clock => { const original = Date; const fixed = original.parse(clock); Date = class extends original { constructor(...args) { super(...(args.length ? args : [fixed])); } static now() { return fixed; } }; }, fixture.clock ?? '2026-01-01T00:00:00Z');
+      await page.addInitScript(clock => { const original = Date; const fixed = original.parse(clock); globalThis.Date = class extends original { constructor(...args) { super(...(args.length ? args : [fixed])); } static now() { return fixed; } }; }, fixture.clock ?? '2026-01-01T00:00:00Z');
       const row = { name, theme, width, height, key, errors, baseline: screenshots ? 'missing' : 'disabled', changedPixels: null, changedRatio: null };
       const context={page,fixture,name,width,height,key,row,root,out,screenshots,errors,setup,behavior:themeIndex===0};
       try {
