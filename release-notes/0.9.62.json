@@ -1,0 +1,17 @@
+[
+  {
+    "section": "features",
+    "en": "Added automatic local Antigravity task receipt routing so dispatches with `purpose: \"task\"` return receipts to the active Antigravity conversation without configuring `notify` manually.",
+    "zh-CN": "支持本机 Antigravity 自动回执路由：以 `purpose: \"task\"` 派发任务时无需手动配置 `notify`，ARC 会自动将任务回执送回当前 Antigravity 会话。"
+  },
+  {
+    "section": "fixes",
+    "en": "Projected Antigravity CLI `step_update` tool and `subagent_info` events into `task_timeline` and `agent_context` with file paths, commands, durations, exit codes, and `executionEvidence: true`, while reporting `coverage.state: \"partial\"` for unknown step types.",
+    "zh-CN": "补齐 Antigravity CLI `step_update` 工具与 `subagent_info` 步骤投影，在 `task_timeline` 与 `agent_context` 完整呈现文件路径、命令、耗时、退出码与 `executionEvidence: true`，遇到未知步骤类型时准确标记 `coverage.state: \"partial\"`。"
+  },
+  {
+    "section": "fixes",
+    "en": "Classified Antigravity headless `SUCCESS` turns with `denied_actions` and an empty response as `failed` (`ANTIGRAVITY_PERMISSION_DENIED`), kept recovered tool errors `completed`, exposed `deniedActions` and `toolErrors` across `agent_read`, `agent_wait`, and `view: \"summary\"`, and recovered truncated Antigravity and Pi responses over 256 KiB from the event archive.",
+    "zh-CN": "修复 Antigravity headless 权限被拒且无回复时仍判 `completed` 的问题（改为 `failed` 并返回 `ANTIGRAVITY_PERMISSION_DENIED`，恢复型工具报错仍维持 `completed`），在 `agent_read`、`agent_wait` 及 `view: \"summary\"` 全链路透传 `deniedActions` 与 `toolErrors`，并补齐 Antigravity 与 Pi 超过 256 KiB 响应的事件归档恢复。"
+  }
+]
