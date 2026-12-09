@@ -268,7 +268,8 @@ func readAntigravityCLISubscription(ctx context.Context, binary string) (subscri
 	}
 	message := antigravityCLIOutputText(out)
 	switch {
-	case strings.Contains(message, "authentication required"), strings.Contains(message, "not logged in"):
+	case strings.Contains(message, "authentication required"), strings.Contains(message, "not logged in"),
+		strings.Contains(message, "please sign in"), strings.Contains(message, "sign in to view"):
 		return subscriptionReading{}, subscriptionError("credentials-missing")
 	case strings.Contains(message, "api key"), strings.Contains(message, "api_key"),
 		strings.Contains(message, "api-key"), strings.Contains(message, "no limits"), strings.Contains(message, "no quota"):
