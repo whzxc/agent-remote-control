@@ -1,0 +1,32 @@
+[
+  {
+    "section": "features",
+    "en": "Added native Antigravity CLI quota fallback (`agy usage --json`) when Antigravity Desktop is closed, plus no-inference `agy models` catalog support for dispatch policy.",
+    "zh-CN": "支持在 Antigravity Desktop 未运行时通过官方 `agy usage --json` 后台同步额度，并接入 `agy models` 无推理模型目录供派发策略使用。"
+  },
+  {
+    "section": "features",
+    "en": "Bundled a managed Antigravity local control plugin shared by Antigravity Desktop and `agy` CLI, with safe migration from legacy global MCP entries.",
+    "zh-CN": "内置托管式 Antigravity 本地控制源插件（Desktop 与 `agy` CLI 共享），并支持安全迁移旧版全局 MCP 配置。"
+  },
+  {
+    "section": "improvements",
+    "en": "Removed the retired built-in Gemini CLI execution agent in favor of Antigravity (keeping Gemini web as a remote control source) and switched MCP hub profile import to Antigravity (`~/.gemini/config/mcp_config.json`).",
+    "zh-CN": "移除已停止消费级服务的内置 Gemini CLI 执行 Agent，统一由 Antigravity 承接（保留 Gemini 网页端远程控制源），并将 MCP 中枢导入源切换为 Antigravity（`~/.gemini/config/mcp_config.json`）。"
+  },
+  {
+    "section": "improvements",
+    "en": "Added Windows `%LOCALAPPDATA%\\agy\\bin` discovery, CLI vs Desktop backend labels in Agent views, merged native conversation summaries across Desktop and `antigravity-cli`, and Desktop app launch when opening a Desktop-backed Antigravity entry.",
+    "zh-CN": "补齐 Windows `%LOCALAPPDATA%\\agy\\bin` 发现路径、Agent 视图的 CLI/Desktop 后端标识、Desktop 与 `antigravity-cli` 双目录原生会话摘要合并，以及仅命中 Desktop 时的桌面端拉起行为。"
+  },
+  {
+    "section": "improvements",
+    "en": "Reduced idle memory footprint across Core, front-door, and notification tracking, and added a three-way theme selector without startup flash in the browser dashboard.",
+    "zh-CN": "降低 Core、front-door 与通知追踪的空闲内存占用，并为浏览器控制台新增三态主题切换与无闪烁启动。"
+  },
+  {
+    "section": "fixes",
+    "en": "Preserved Codex Desktop default permissions on dispatch, fixed reauthorizing revoked local control sources, and fixed homepage task card preview layout.",
+    "zh-CN": "派发时默认保留 Codex Desktop 权限设置，修复撤销后重新授权本地控制源，并修复首页任务卡片预览填充异常。"
+  }
+]
