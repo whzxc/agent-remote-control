@@ -552,8 +552,15 @@ func nativeAgentPrompt(ctx context.Context, r operationRequest, process *nativeA
 	if err := handleNotificationObservation(ctx, r.service, taskID, turn, observation); err != nil {
 		recordLog("WARN", "Agent notification: "+err.Error(), nil)
 	}
-	return object{"taskId": taskID, "turnId": turn, "sessionId": task["sessionId"], "status": task["status"], "dispatch": dispatch,
-		"promptSubmitted": true, "submitted": true}, nil
+	receipt := object{"taskId": taskID, "turnId": turn, "sessionId": task["sessionId"], "status": task["status"], "dispatch": dispatch,
+		"promptSubmitted": true, "submitted": true}
+	if task["error"] != nil {
+		receipt["error"] = task["error"]
+	}
+	if len(arr(task["deniedActions"])) > 0 {
+		receipt["deniedActions"] = task["deniedActions"]
+	}
+	return receipt, nil
 }
 
 func agentDispatchConfiguration(agent string, args, inherited object) (object, error) {

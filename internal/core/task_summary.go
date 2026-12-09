@@ -21,6 +21,12 @@ func summarizeTaskResult(name string, args, value object) object {
 	summary := selectFields(value, "agent", "taskId", "threadId", "turnId", "state", "stateScope", "recordedStatus", "runtimeStatus",
 		"readObservation", "reason", "conditionMet", "snapshotHash", "changed", "elapsedMs", "observedAt", "waitLimit", "error", "next",
 		"finalResponseUnchanged", "finalResponseNext", "attribution", "changeCorrection")
+	if denied := arr(value["deniedActions"]); len(denied) > 0 {
+		summary["deniedActions"] = denied
+	}
+	if toolErrors := arr(value["toolErrors"]); len(toolErrors) > 0 {
+		summary["toolErrors"] = summarizeTaskToolErrors(toolErrors)
+	}
 	for _, key := range []string{"agent", "taskId", "threadId", "turnId"} {
 		if _, ok := args[key].(string); ok && summary[key] == nil {
 			summary[key] = args[key]
@@ -88,6 +94,26 @@ func summarizeTaskResult(name string, args, value object) object {
 	return summary
 }
 
+func summarizeTaskToolErrors(toolErrors []any) []object {
+	limit := min(5, len(toolErrors))
+	summary := make([]object, 0, limit)
+	for _, step := range toolErrors[:limit] {
+		info := field(step, "tool_info")
+		row := object{
+			"tool_name": boundedTaskText(nonemptyTaskText(text(step, "tool_name"), text(info, "name")), 128),
+			"state":     boundedTaskText(text(step, "state"), 32),
+		}
+		if index, ok := taskInt(field(step, "step_index")); ok {
+			row["step_index"] = index
+		}
+		if issue := firstTaskValue(field(info, "error"), field(step, "error")); issue != nil {
+			row["error"] = boundedTaskText(nonemptyTaskText(text(issue, "message"), contentOfTaskValue(issue), wire(issue)), 512)
+		}
+		summary = append(summary, row)
+	}
+	return summary
+}
+
 func addCodexTaskSummaryEvidence(ctx context.Context, thread string, value object, turn any) error {
 	items := arr(field(turn, "items"))
 	value["files"] = nil
@@ -151,11 +177,30 @@ func recoverAgentTaskResponse(value object) error {
 				selected = field(params, "turnId") == turn
 				found = found || selected
 			}
-			if selected && method == "session/update" {
+			if !selected {
+				return nil
+			}
+			switch method {
+			case "session/update":
 				update := field(field(params, "params"), "update")
 				part := field(update, "content")
 				if field(update, "sessionUpdate") == "agent_message_chunk" && field(part, "type") == "text" {
 					output.WriteString(text(part, "text"))
+				}
+			case "step_update":
+				update := field(params, "step_update")
+				if field(update, "step_type") == "agent_response" {
+					output.WriteString(text(update, "text_delta"))
+				}
+			case "result":
+				if response := text(field(params, "result"), "response"); response != "" {
+					output.Reset()
+					output.WriteString(response)
+				}
+			case "message_update":
+				update := field(params, "assistantMessageEvent")
+				if field(update, "type") == "text_delta" {
+					output.WriteString(text(update, "delta"))
 				}
 			}
 			return nil

@@ -57,6 +57,12 @@ func waitNativeAgentOperation(ctx context.Context, r operationRequest) (any, err
 			if result["reason"] != "turn-not-found" && result["reason"] != "runtime-owner-changed" {
 				result["finalResponse"] = nativeAgentWaitResponse(task, str(result["state"]))
 				projectAgentWaitInteractions(task, result)
+				if len(arr(task["deniedActions"])) > 0 {
+					result["deniedActions"] = task["deniedActions"]
+				}
+				if len(arr(task["toolErrors"])) > 0 {
+					result["toolErrors"] = task["toolErrors"]
+				}
 			}
 			result["runtimeStatus"], result["outputTruncated"], result["observedAt"] = agentTurnRuntime(task), task["outputTruncated"], now()
 			result["runtimeSource"], result["sessionId"], result["processSession"] = task["runtimeSource"], task["sessionId"], task["processSession"]

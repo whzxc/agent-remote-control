@@ -33,9 +33,9 @@ func taskExitCode(raw any, output string) (int64, bool) {
 		}
 	}
 	for _, line := range slices.Backward(strings.Split(output, "\n")) {
-		for _, marker := range []string{"Process exited with code ", "Exit code: ", "exit code: ", "Exit Code: "} {
+		for _, marker := range []string{"Process exited with code ", "Command exited with code ", "Exit code: ", "exit code: ", "Exit Code: "} {
 			if raw, ok := strings.CutPrefix(strings.TrimSpace(line), marker); ok {
-				if code, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64); err == nil {
+				if code, err := strconv.ParseInt(strings.TrimRight(strings.TrimSpace(raw), "."), 10, 64); err == nil {
 					return code, true
 				}
 			}
@@ -79,7 +79,7 @@ func trackedToolKind(kind, name string, input any) (string, string) {
 	case "create", "create_file":
 		return "file", "create"
 	case "edit", "edit_file", "editfile", "apply_patch", "str_replace", "multiedit",
-		"replace_file_content", "multi_replace_file_content":
+		"replace_file_content", "multi_replace_file_content", "sed_file", "notebook_edit":
 		return "file", "edit"
 	}
 	if _, ok := field(input, "file_path").(string); ok {
@@ -200,6 +200,9 @@ func (t *taskTimeline) tool(update any, at string) {
 		status = nonemptyTaskText(text(prior, "status"), "running")
 	}
 	row := t.entry(id, "tool", status)
+	if duration, ok := taskInt(field(update, "durationMs")); ok {
+		row["durationMs"] = duration
+	}
 	raw := field(update, "rawInput")
 	input := parseTrackedInput(raw)
 	if input != nil || field(update, "kind") != nil || field(update, "title") != nil {

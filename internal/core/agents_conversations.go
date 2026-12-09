@@ -64,6 +64,8 @@ func readNativeAgentOperation(ctx context.Context, r operationRequest) (any, err
 		delete(out, key)
 	}
 	if output, settled := agentSettledOutput(task); settled {
+		observation := agentTurnObservation(task)
+		out["state"], out["recordedStatus"] = observation["state"], observation["recordedStatus"]
 		out["finalResponse"] = output
 	}
 	records, err := dispatchRecords(taskID)

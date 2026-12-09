@@ -569,7 +569,7 @@ func publicReceipt(value object) object {
 		}
 		if name == "create" || name == "send" || name == "interrupt" || strings.HasPrefix(name, "agent_") && name != "agent_archive" {
 			fields = selectFields(fields, "threadId", "turnId", "taskId", "sessionId", "desktop", "desktopUrl",
-				"submitted", "accepted", "responseSent", "status", "output", "outputTruncated", "error", "stopReason",
+				"submitted", "accepted", "responseSent", "status", "output", "outputTruncated", "error", "deniedActions", "stopReason",
 				"dispatch", "review", "promptSubmitted", "configurationError", "configurationState", "sessionConfirmation", "turnEvidence")
 		}
 		if len(fields) != 0 {

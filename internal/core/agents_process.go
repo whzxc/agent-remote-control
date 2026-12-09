@@ -170,6 +170,7 @@ func agentContentDelta(agent string, frame object) bool {
 		}
 	case "antigravity":
 		return dispatchFirstString(frame["method"], frame["event"], frame["type"]) == "step_update" &&
+			field(frame["step_update"], "step_type") == "agent_response" &&
 			field(frame["step_update"], "state") == "ACTIVE"
 	default:
 		if frame["method"] == "session/update" {
@@ -347,7 +348,7 @@ func (p *nativeAgentProcess) consumeLocked(frame object) {
 			if step["step_type"] == "agent_response" {
 				p.appendOutput(text(step, "text_delta"), false)
 			}
-			if step["state"] == "ERROR" {
+			if antigravityStepStatus(text(step, "state")) == "failed" {
 				task["toolErrors"] = append(arr(task["toolErrors"]), step)
 			}
 		case "result":
@@ -358,12 +359,21 @@ func (p *nativeAgentProcess) consumeLocked(frame object) {
 			if response := text(result, "response"); response != "" {
 				p.appendOutput(response, true)
 			}
-			if denied := arr(result["denied_actions"]); denied != nil {
+			hasResponse := strings.TrimSpace(text(result, "response")) != "" || strings.TrimSpace(text(task, "output")) != ""
+			denied := arr(result["denied_actions"])
+			if denied != nil {
 				task["deniedActions"] = denied
 			}
-			terminal = antigravityResultTurn(key, result)
+			terminal = antigravityResultTurn(key, result, hasResponse)
 			if terminal.terminal.outcome == turnFailed {
 				failure = result["error"]
+				if failure == nil {
+					if len(denied) > 0 {
+						failure = antigravityDeniedPermissionError(denied)
+					} else {
+						failure = "ANTIGRAVITY_TURN_FAILED: " + nonemptyTaskText(text(result, "finished_reason"), text(result, "status"), "unknown")
+					}
+				}
 			}
 			task["stopReason"] = result["finished_reason"]
 		}
