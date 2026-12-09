@@ -691,10 +691,10 @@ func hubNativeProfile(from string) (object, error) {
 		path = filepath.Join(config, ".claude.json")
 	case "cursor":
 		path = filepath.Join(home, ".cursor/mcp.json")
-	case "gemini":
-		path = filepath.Join(home, ".gemini/settings.json")
+	case "antigravity":
+		path = filepath.Join(home, ".gemini/config/mcp_config.json")
 	default:
-		return nil, errors.New("INVALID_ARGUMENT: from must be codex, claude, cursor or gemini")
+		return nil, errors.New("INVALID_ARGUMENT: from must be codex, claude, cursor or antigravity")
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -744,11 +744,12 @@ func hubImportServer(from, name string, source object) (object, error) {
 			row["toolTimeoutSeconds"] = uint64(min(max(math.Ceil(value), 1), 600))
 		}
 	default:
-		_, legacyURL := source["url"].(string)
-		if source["type"] == "sse" || from == "gemini" && legacyURL {
+		if source["type"] == "sse" {
 			return nil, errors.New("Legacy SSE servers are not supported; add the server's Streamable HTTP endpoint")
 		}
-		if httpURL, ok := source["httpUrl"].(string); ok {
+		if from == "antigravity" {
+			endpoint = nonemptyTaskText(text(source, "serverUrl"), text(source, "httpUrl"), endpoint)
+		} else if httpURL, ok := source["httpUrl"].(string); ok {
 			endpoint = httpURL
 		}
 		row["enabled"] = source["disabled"] != true

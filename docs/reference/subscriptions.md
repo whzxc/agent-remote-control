@@ -12,11 +12,11 @@ ARC reads native provider login and upstream responses. Quota monitoring runs in
 | Claude | Native Claude Code `/usage`, with signed-in profile fallback |
 | OpenCode Go | Existing OpenCode subscription response |
 | Cursor | Native login, included-period quota, X Pass |
-| Antigravity | Local daemon quota windows and plan (no cloud OAuth fallback) |
+| Antigravity | Local daemon quota windows and plan, with native `agy` quota fallback |
 | Grok | Native login, CLI billing quota and reported plan |
 | Kimi | Saved API key and membership/quota response |
 
-Display grouping puts Cursor Agent under Cursor and Grok CLI/Build under Grok. Antigravity readings belong to Antigravity and are not attached to Gemini CLI. A standalone Antigravity installation can contribute readings to the quota overview without an ARC execution adapter. Execution adapters and authentication remain separate. Missing quota is unknown; a provider can return a plan without quota values.
+Display grouping puts Cursor Agent under Cursor and Grok CLI/Build under Grok. A standalone Antigravity installation can contribute readings to the quota overview without an ARC execution adapter. Execution adapters and authentication remain separate. Missing quota is unknown; a provider can return a plan without quota values.
 
 ## Refresh and cached readings
 
@@ -60,7 +60,7 @@ An explicit array replaces that agent's default association; an empty array remo
 
 ## Antigravity local quota
 
-ARC reads live daemon registrations from the Antigravity and Antigravity CLI native daemon directories and queries their loopback quota and status endpoints at a low automatic refresh cadence (at least 10 minutes between background polls; manual refresh runs immediately). ARC never reads Antigravity Keychain OAuth tokens, never sends requests to Google cloud quota endpoints, and never scrapes process arguments. When Antigravity is closed, ARC retains recent cached readings as stale and displays a muted `client-not-running` hint until Antigravity is opened again. Gemini's weekly window drives the primary quota display when present.
+ARC reads quota windows and the reported plan from live Antigravity loopback daemons (`antigravity-daemon`). When no daemon responds, ARC uses the installed `agy usage --json` command (`antigravity-cli`) with the CLI’s native login. Older CLI versions can supply the same data through `agy -p "/usage" --output-format json`. ARC polls at least 10 minutes apart in the background. Manual refresh runs immediately. A missing CLI and daemon yield `client-not-running`. A CLI that requires sign-in yields `credentials-missing`. API-key accounts and empty limit responses yield `no-limits-reported`. Unstarted windows can report remaining quota without a reset time. Gemini’s weekly window drives the primary quota display when present.
 
 ## Antigravity control-source notifications
 

@@ -67,9 +67,7 @@ export const tools = [
     description: "Publish a reviewed draft to the sample documentation site",
   },
 ];
-export const agents = ["Codex", "Claude Code", "Cursor", "Gemini CLI"].map(
-  (label) => ({ value: label, label }),
-);
+export const importProfile = "antigravity";
 
 export const copy = {
   "text1": " · ",
@@ -87,8 +85,5 @@ export const copy = {
   "text13": "Codex",
   "text14": "Import from Agent",
   "text15": "搜索服务和工具",
-  "text16": "复制修复提示词",
-  "text17": "复制提示词",
-  "text18": "把我现有的 Codex MCP 服务导入 ARC 的 MCP 中枢，然后",
-  "text19": "列出它们的工具，并告诉我哪些服务连接失败。"
+  "text16": "复制修复提示词"
 };

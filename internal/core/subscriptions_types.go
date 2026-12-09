@@ -105,6 +105,15 @@ func subscriptionDate(value any) *string {
 	return &s
 }
 
+func quotaResetAfterEpoch(value any) *string {
+	at, err := time.Parse(time.RFC3339Nano, str(value))
+	if err != nil || !at.After(time.Unix(0, 0)) {
+		return nil
+	}
+	s := subscriptionTimestamp(at)
+	return &s
+}
+
 func subscriptionNumber(value any) (float64, bool) {
 	var n float64
 	var err error

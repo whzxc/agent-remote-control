@@ -46,7 +46,7 @@ func localClients() map[string]localClient {
 		antigravity = filepath.Join(antiHome, ".gemini/config/mcp_config.json")
 	}
 	available := antigravityAgentAPIBinary() != ""
-	for _, path := range []string{filepath.Join(antiHome, ".gemini/config"), filepath.Join(antiHome, ".gemini/antigravity"), filepath.Join(antiHome, ".gemini/antigravity/bin/agentapi"), "/Applications/Antigravity.app"} {
+	for _, path := range []string{filepath.Join(antiHome, ".gemini/config"), filepath.Join(antiHome, ".gemini/antigravity"), filepath.Join(antiHome, ".gemini/antigravity-cli"), "/Applications/Antigravity.app"} {
 		if available {
 			break
 		}
@@ -56,7 +56,7 @@ func localClients() map[string]localClient {
 		}
 	}
 	for _, name := range []string{"agy", "antigravity"} {
-		if _, err := exec.LookPath(name); err == nil {
+		if !available && discoverAgentExecutable(name) != "" {
 			available = true
 		}
 	}

@@ -74,11 +74,6 @@
       "sha256": "8ab0a9bafec11f7e69bcb9fc4ffd8f1bc927d1ddcbbb6ff36dee5ae8b5a9d602"
     },
     {
-      "file": "geminicli-color.svg",
-      "source": "https://github.com/yetone/magpie/blob/c9c28aa58670f35b442595e88356a9794e5534e3/internal/gui/assets/icons/geminicli-color.svg",
-      "sha256": "c2f54ebaa4c3b9191c6a07f7b0c66bc78e4abe486003dc564469cf650672663e"
-    },
-    {
       "file": "githubcopilot.svg",
       "source": "https://github.com/yetone/magpie/blob/c9c28aa58670f35b442595e88356a9794e5534e3/internal/gui/assets/icons/githubcopilot.svg",
       "sha256": "bbc7fddc13448236e5edea8c399d2072dc40aa5da5bca07f7a2f412405c500a3"
@@ -167,7 +162,6 @@
   "agents": {
     "codex": "codex-color",
     "claude": "claudecode-color",
-    "gemini": "geminicli-color",
     "copilot": "githubcopilot",
     "opencode": "opencode",
     "pi": "pi",

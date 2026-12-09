@@ -1,6 +1,7 @@
 import { readOnlyBrowser } from "../browserMode";
 import { decorativeSvg } from "../assets/brand-reserve/decorative";
 import { api } from "../api";
+import { t } from "../i18n/core";
 import { createStore, preference } from "./store";
 import builtins from "../../shared/core/builtins.json";
 import { agentIcons } from "../assets/brand-reserve/magpie";
@@ -54,6 +55,15 @@ export function compactAgentVersion(value?: string | null): string {
   if (!value) return "";
   return value.match(/\b[vV]?(\d+(?:\.\d+){1,3}(?:-(?:alpha|beta|rc|dev|preview|canary|nightly)[\w.-]*)?)\b/i)?.[1]
     ?? value.trim().split(/\r?\n/)[0]!;
+}
+export function agentVersionText(agent: Agent): string {
+  const version = compactAgentVersion(agent.version);
+  if (agent.agent !== "antigravity" || !agent.installed) return version;
+  if (agent.protocol === "antigravity-agentapi") return t("agentBackendDesktop");
+  if (agent.protocol === "antigravity-stream-json" && !agent.discoveryError) {
+    return [t("agentBackendCli"), version].filter(Boolean).join(" · ");
+  }
+  return version;
 }
 const order = preference<string[]>("arc.agent-order", []);
 function cachedAgents(): Agent[] {

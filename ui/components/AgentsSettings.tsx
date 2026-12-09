@@ -8,7 +8,7 @@ import { agentActivity } from "../state/activity";
 import {
   agentLinks,
   agents,
-  compactAgentVersion,
+  agentVersionText,
   icons,
   name,
   orderedAgents,
@@ -120,7 +120,7 @@ function toAgentCardItem(
     link: agentLinks[agent.agent],
     iconMarkup: icons[agent.agent],
     version: agent.version || undefined,
-    metaText: [compactAgentVersion(agent.version), readiness(agent)]
+    metaText: [agentVersionText(agent), readiness(agent)]
       .filter(Boolean)
       .join(" · "),
     enabled: agent.enabled === true,
@@ -186,10 +186,10 @@ export function AgentDetails({
         title={name(agent)}
         iconMarkup={icons[agent.agent]}
         version={agent.version || undefined}
-        versionText={
+        metadataText={
           agent.installed !== undefined
             ? agent.installed
-              ? compactAgentVersion(agent.version)
+              ? agentVersionText(agent)
               : t("agentNotInstalled")
             : undefined
         }

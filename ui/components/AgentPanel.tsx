@@ -13,7 +13,7 @@ import { resolveAgentQuota } from "../state/quota";
 import AgentQuota from "./AgentQuota";
 import { agentActivity } from "../state/activity";
 import { refreshSubscription, subscriptions } from "../state/subscriptions";
-import { compactAgentVersion, name, type Agent } from "../state/agents";
+import { agentVersionText, name, type Agent } from "../state/agents";
 import { connector } from "../state/connector";
 import { AgentQuotaIcon } from "../subscriptions/AgentQuotaIcon";
 import { errorLabels, isSoftProviderError } from "../subscriptions/presentation";
@@ -62,7 +62,7 @@ function AgentView({ agent, onSettings, expanded, onToggleWidth, active, platfor
             setError(""); void api("agents/open", "POST", { agent: agent.agent }).catch(error => setError(String(error)));
           }} />}
         </div>
-        <HoverHelp text={agent.version || undefined}><span className="activity-panel-meta">{[compactAgentVersion(agent.version), t("agentPanel.inProgress", { count: sessions.length })].filter(Boolean).join(" · ")}</span></HoverHelp>
+        <HoverHelp text={agent.version || undefined}><span className="activity-panel-meta">{[agentVersionText(agent), t("agentPanel.inProgress", { count: sessions.length })].filter(Boolean).join(" · ")}</span></HoverHelp>
       </ActivityHeading>
       <div className="actions">
         {provider && !readOnlyBrowser && <IconButton icon={RefreshCw} label={t("usageRefresh")} busy={quotaBusy}

@@ -186,7 +186,7 @@ NY.forEach((dy,i)=>{
   nh+=`<div class="node" id="nL${i}" style="left:${NXL-42}px;top:${MC.y+dy-42}px"><div class="c" id="cL${i}" style="border:3px solid #F0C9B9;color:#B4644A"><div class="rip" id="rL${i}" style="border:3px solid #D97757"></div>${L[i][1]}</div><div class="t">${L[i][0]}</div></div>`;
   nh+=`<div class="node" id="nR${i}" style="left:${NXR-42}px;top:${MC.y+dy-42}px"><div class="c" id="cR${i}" style="border:3px solid #C9CCFF;color:#3F55D8;font-size:${R[i][1].length>2?20:28}px"><div class="rip" id="rR${i}" style="border:3px solid #5B5FF5"></div><div class="spin" id="sR${i}"></div>${esc(R[i][1])}</div><div class="t">${R[i][0]}</div></div>`;});
 $('nodes').innerHTML=nh;
-const TAGS=['Grok','Cursor','Notion','Slack','Raycast','GitHub Copilot','Custom MCP','Claude Code','Gemini CLI','OpenCode','Pi','Kimi','Qwen','ACP agents'];
+const TAGS=['Grok','Cursor','Notion','Slack','Raycast','GitHub Copilot','Custom MCP','Claude Code','OpenCode','Pi','Kimi','Qwen','ACP agents'];
 $('tags').innerHTML=TAGS.map((s,i)=>`<span class="tag" id="tg${i}">${s}</span>`).join('');
 const PATHS={};
 function getPath(key,d){if(!PATHS[key]){const el=document.createElementNS('http://www.w3.org/2000/svg','path');el.setAttribute('d',d);$('measure').appendChild(el);PATHS[key]={d,el,len:el.getTotalLength()};}return PATHS[key];}

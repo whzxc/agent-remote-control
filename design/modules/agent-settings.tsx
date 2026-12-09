@@ -74,7 +74,7 @@ export function AgentDetail() {
           <AgentDetailView
             title={copy.text8}
             icon={<BrandMark brand="codex" size={36} />}
-            versionText={copy.text9}
+            metadataText={copy.text9}
             officialLink="https://github.com/openai/codex"
             dispatchDefaultsSlot={<AgentDispatchSettings />}
           />

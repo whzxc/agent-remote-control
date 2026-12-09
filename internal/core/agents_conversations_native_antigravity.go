@@ -478,7 +478,15 @@ func listNativeAntigravity(ctx context.Context) []object {
 	if len(roots) == 0 {
 		return nil
 	}
-	summaries := antigravityConversationSummaries(ctx, filepath.Join(roots[0], "conversation_summaries.db"))
+	summaries := map[string]object{}
+	for _, root := range roots {
+		for session, summary := range antigravityConversationSummaries(ctx, filepath.Join(root, "conversation_summaries.db")) {
+			current := summaries[session]
+			if current == nil || nativeConversationTime(summary, "updatedAt").After(nativeConversationTime(current, "updatedAt")) {
+				summaries[session] = summary
+			}
+		}
+	}
 	result := []object{}
 	seen := map[string]bool{}
 	for _, root := range roots {

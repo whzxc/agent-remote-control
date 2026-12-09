@@ -41,7 +41,7 @@ Grok、Notion、Slack、Cursor、GitHub Copilot、Raycast、Microsoft Copilot �
 | Antigravity | 原生：`agy` CLI 流式返回结果，或通过 Antigravity Desktop 执行并回查原生会话 |
 | DeepSeek Harness | ACP：独立安装的 `dsh` CLI，或随桌面应用附带的 CLI |
 
-Pi 也可一起使用，此外还有 19 个内置 ACP Agent，包括 Claude Code、Gemini CLI、Cursor Agent、OpenCode、Kimi 和 Qwen。ARC 复用各 Agent 的原生安装和登录。[本机 Agents（英文）](docs/reference/agents.md)
+Pi 也可一起使用，此外还有 18 个内置 ACP Agent，包括 Claude Code、Cursor Agent、OpenCode、Kimi 和 Qwen。ARC 复用各 Agent 的原生安装和登录。[本机 Agents（英文）](docs/reference/agents.md)
 
 ## 日常协作
 

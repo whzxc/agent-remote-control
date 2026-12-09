@@ -4,7 +4,7 @@ import { cn } from "../components/kit/utils";
 import { useI18n } from "../i18n/react";
 import { McpPromptView } from "./McpControlsView";
 
-export const mcpProfiles = ["codex", "claude", "cursor", "gemini"] as const;
+export const mcpProfiles = ["codex", "claude", "cursor", "antigravity"] as const;
 export type McpProfile = (typeof mcpProfiles)[number];
 
 export function McpImportPromptView({

@@ -80,27 +80,6 @@
       "sha256": "ac1c6a355c05b1c0308283bc1119e2561390af8595a518ad3100d68b5a55ea6b"
     },
     {
-      "file": "agents/gemini/mono.svg",
-      "source": "https://unpkg.com/@lobehub/icons-static-svg@1.95.1/icons/gemini.svg",
-      "license": "MIT; brand trademarks reserved",
-      "note": "",
-      "sha256": "87d5b3c4be75a66f54c1936482a263df68185545b741129badd1b7c2449c18d3"
-    },
-    {
-      "file": "agents/gemini/color.svg",
-      "source": "https://unpkg.com/@lobehub/icons-static-svg@1.95.1/icons/gemini-color.svg",
-      "license": "MIT; brand trademarks reserved",
-      "note": "",
-      "sha256": "8ab0a9bafec11f7e69bcb9fc4ffd8f1bc927d1ddcbbb6ff36dee5ae8b5a9d602"
-    },
-    {
-      "file": "agents/gemini/wordmark.svg",
-      "source": "https://unpkg.com/@lobehub/icons-static-svg@1.95.1/icons/gemini-text.svg",
-      "license": "MIT; brand trademarks reserved",
-      "note": "",
-      "sha256": "d0d96b1c6def6990cab126243b11429b93598de1bd50576bba1b53f2ff496247"
-    },
-    {
       "file": "agents/claude/mono.svg",
       "source": "https://unpkg.com/@lobehub/icons-static-svg@1.95.1/icons/claude.svg",
       "license": "MIT; brand trademarks reserved",

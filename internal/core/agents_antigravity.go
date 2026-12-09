@@ -305,7 +305,7 @@ func submitAntigravityDesktop(ctx context.Context, r operationRequest, row, task
 	task["coordination"] = coordinationDispatchAdvisory(ctx, currentOrigin(ctx), baseline)
 	task["turnId"], task["runtimeSource"], task["agentapiBinary"] = turn, antigravityDesktopProtocol, binary
 	task["processState"], task["status"] = "running", "idle"
-	task["metadata"] = nativeAntigravityFacts(task, "agentapi")
+	task["metadata"] = nativeAntigravityFacts(ctx, task, "agentapi")
 	dispatch := object{"model": field(task["configured"], "model"), "options": options, "reason": args["reason"], "submittedAt": now()}
 	if r.name == "agent_send" {
 		dispatch["trigger"] = dispatchSendTrigger(args)

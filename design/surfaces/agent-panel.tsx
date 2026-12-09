@@ -10,18 +10,20 @@ import { AgentTaskHistory, AgentSectionHeading } from "../modules/agent-activity
 import { active, agentHistory, agentHistoryLoading, agentTaskMeta, shortAgentHistory } from "../fixtures/agent-activity";
 import { taskDispatch } from "../fixtures/task-presentation";
 import { agentQuotas as quotas } from "../fixtures/quota";
-function AgentPanel({ history = "long", portrait = false }: {
+function AgentPanel({ history = "long", portrait = false, desktop = false }: {
   history?: "long" | "short" | "empty" | "loading";
   portrait?: boolean;
+  desktop?: boolean;
 }) {
   const tasks = history === "long" ? active : [];
+  const actions = desktop ? ["settings", "maximize-2"] : ["refresh-cw", "settings", "maximize-2"];
   return (
     <PanelShell viewportHeight={800} viewportWidth={portrait ? 640 : 1280} className="gap-[25px] overflow-hidden pt-[13px] px-6 pb-6">
       <header className="flex shrink-0 items-center gap-3">
         <AgentIcon
-          brand="codex"
+          brand={desktop ? "antigravity" : "codex"}
           size={44}
-          readings={quotas.map((q, i) => ({
+          readings={(desktop ? [] : quotas).map((q, i) => ({
             id: String(i),
             label: q.label,
             value: q.value,
@@ -31,25 +33,26 @@ function AgentPanel({ history = "long", portrait = false }: {
         />
         <div className="flex flex-1 flex-col gap-1">
           <h2 className="text-title leading-6 font-[650] flex items-center gap-2">
-            Codex
+            {desktop ? "Antigravity" : "Codex"}
             <Icon name="arrow-up-right" size={16} />
           </h2>
           <p className="text-meta leading-4 text-text-secondary">
-            fixture · {tasks.length} 个任务进行中
+            {desktop ? "Desktop · 0 tasks in progress" : `fixture · ${tasks.length} 个任务进行中`}
           </p>
         </div>
         <div className="flex items-center gap-1">
-          {["refresh-cw", "settings", "maximize-2"].map((icon) => (
+          {actions.map((icon) => (
             <IconButton icon={icon} label={icon} />
           ))}
         </div>
       </header>
       <div className="min-h-0 overflow-y-auto">
-        <div><QuotaCards windows={quotas} /></div>
+        {desktop ? <p className="text-meta text-text-tertiary">No quota source is available for this Agent.</p>
+          : <div><QuotaCards windows={quotas} /></div>}
         {history === "empty" ? (
           <div className="mt-12 flex flex-col items-center gap-[10px] text-text-tertiary">
             <Tile icon="messages-square" tone="neutral" />
-            <p className="text-small leading-4">暂无未归档对话。</p>
+            <p className="text-small leading-4">{desktop ? "No unarchived conversations." : "暂无未归档对话。"}</p>
           </div>
         ) : history === "loading" ? (
           <div className="mt-4"><PanelLoading label={agentHistoryLoading} /></div>
@@ -75,6 +78,10 @@ function AgentPanel({ history = "long", portrait = false }: {
   );
 }
 export default () => [
+  <Frame name="antigravity-desktop" fixture="antigravity-platform"
+    capture={{ region: "Antigravity", viewport: "1280x800" }}>
+    <AgentPanel history="empty" desktop />
+  </Frame>,
   <Frame
     name="overview"
     fixture="agent-panel"

@@ -126,8 +126,44 @@ func openNativeAgentInteractive(ctx context.Context, agent string) (any, error) 
 	if binary == "" {
 		return nil, errors.New("AGENT_NOT_INSTALLED")
 	}
+	if agent == "antigravity" && antigravityAgentAPI(binary) {
+		if err := openAntigravityDesktop(ctx, binary); err != nil {
+			return nil, err
+		}
+		return object{"opened": true, "target": "desktop"}, nil
+	}
 	if err := nativeLocalAgentLauncher(ctx, binary, ""); err != nil {
 		return nil, err
 	}
 	return object{"opened": true, "target": "terminal"}, nil
+}
+
+func openAntigravityDesktop(ctx context.Context, agentAPI string) error {
+	if operatingSystem == "darwin" {
+		_, err := commandOutput(ctx, "/usr/bin/open", "-a", "Antigravity")
+		return err
+	}
+	paths := []string{}
+	bin := filepath.Dir(agentAPI)
+	if strings.EqualFold(filepath.Base(bin), "bin") && strings.EqualFold(filepath.Base(filepath.Dir(bin)), "resources") {
+		paths = append(paths, filepath.Join(bin, "..", "..", "Antigravity.exe"))
+	}
+	for _, key := range []string{"LOCALAPPDATA", "ProgramFiles", "ProgramFiles(x86)"} {
+		if dir := os.Getenv(key); dir != "" {
+			if key == "LOCALAPPDATA" {
+				dir = filepath.Join(dir, "Programs")
+			}
+			paths = append(paths, filepath.Join(dir, "Antigravity", "Antigravity.exe"))
+		}
+	}
+	for _, path := range paths {
+		if binary := discoverAgentExecutable(path); binary != "" {
+			cmd := nativeCommand(context.WithoutCancel(ctx), binary)
+			if err := cmd.Start(); err != nil {
+				return err
+			}
+			return cmd.Process.Release()
+		}
+	}
+	return errors.New("ANTIGRAVITY_DESKTOP_NOT_INSTALLED")
 }

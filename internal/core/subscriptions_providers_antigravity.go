@@ -97,14 +97,12 @@ func antigravityQuotaEndpoints(home string) []antigravityQuotaEndpoint {
 }
 
 func antigravityQuotaWindows(raw any) []quotaWindow {
-	groups := arr(field(raw, "groups"))
-	if groups == nil {
-		groups = arr(field(field(raw, "response"), "groups"))
-	}
+	groups := arr(firstTaskValue(field(field(field(raw, "command"), "data"), "groups"),
+		field(raw, "groups"), field(field(raw, "response"), "groups")))
 	windows := []quotaWindow{}
 	for _, group := range groups {
 		for _, bucket := range arr(field(group, "buckets")) {
-			id := text(bucket, "bucketId")
+			id := nonemptyTaskText(text(bucket, "bucketId"), text(bucket, "id"))
 			pool, label, scope := "gemini", "five_hour", "Gemini"
 			switch id {
 			case "gemini-5h":
@@ -120,11 +118,12 @@ func antigravityQuotaWindows(raw any) []quotaWindow {
 			if slices.ContainsFunc(windows, func(w quotaWindow) bool { return w.ID == id }) {
 				continue
 			}
-			fraction, ok := subscriptionNumber(field(bucket, "remainingFraction"))
+			fraction, ok := subscriptionNumber(firstTaskValue(field(bucket, "remainingFraction"), field(bucket, "remaining_fraction")))
 			if !ok || fraction > 1 {
 				continue
 			}
-			w, ok := newQuotaWindow(id, pool, label, (1-fraction)*100, subscriptionDate(field(bucket, "resetTime")))
+			reset := firstTaskValue(field(bucket, "resetTime"), field(bucket, "reset_time"))
+			w, ok := newQuotaWindow(id, pool, label, (1-fraction)*100, quotaResetAfterEpoch(reset))
 			if ok {
 				w.Scope = &scope
 				windows = append(windows, w)
@@ -148,7 +147,7 @@ func legacyAntigravityWindows(value any) []quotaWindow {
 			for _, key := range []string{"label", "displayName", "model"} {
 				if name, ok := field(value, key).(string); ok {
 					if name != "" {
-						models = append(models, model{name, fraction, subscriptionDate(field(quota, "resetTime"))})
+						models = append(models, model{name, fraction, quotaResetAfterEpoch(field(quota, "resetTime"))})
 					}
 					break
 				}
@@ -160,7 +159,7 @@ func legacyAntigravityWindows(value any) []quotaWindow {
 				row := value[key]
 				quota := field(row, "quotaInfo")
 				if fraction, ok := subscriptionNumber(field(quota, "remainingFraction")); ok && fraction <= 1 && field(row, "label") == nil && field(row, "displayName") == nil && field(row, "model") == nil {
-					models = append(models, model{key, fraction, subscriptionDate(field(quota, "resetTime"))})
+					models = append(models, model{key, fraction, quotaResetAfterEpoch(field(quota, "resetTime"))})
 				}
 				walk(row)
 			}
@@ -191,7 +190,20 @@ func legacyAntigravityWindows(value any) []quotaWindow {
 	return windows
 }
 
-func readAntigravitySubscription(ctx context.Context) (subscriptionReading, *subscriptionFailure) {
+func readAntigravitySubscription(ctx context.Context) (subscriptionReading, string, *subscriptionFailure) {
+	reading, failure := readAntigravityDaemonSubscription(ctx)
+	if failure == nil || failure.Code != "client-not-running" {
+		return reading, "antigravity-daemon", failure
+	}
+	cli := discoverAntigravityCLI(ctx)
+	if cli.err != nil {
+		return reading, "", failure
+	}
+	reading, failure = readAntigravityCLISubscription(ctx, cli.binary)
+	return reading, "antigravity-cli", failure
+}
+
+func readAntigravityDaemonSubscription(ctx context.Context) (subscriptionReading, *subscriptionFailure) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return subscriptionReading{}, subscriptionError("client-not-running")
@@ -203,8 +215,76 @@ func readAntigravitySubscription(ctx context.Context) (subscriptionReading, *sub
 	return queryAntigravitySubscription(ctx, client, antigravityQuotaEndpoints(home))
 }
 
+func runAntigravityCLI(ctx context.Context, binary string, args ...string) (subscriptionProcessOutput, *subscriptionFailure) {
+	dir, err := os.MkdirTemp("", "arc-agy-")
+	if err != nil {
+		return subscriptionProcessOutput{}, subscriptionError("request-failed")
+	}
+	defer os.RemoveAll(dir)
+	cmd, err := launchSubscriptionAgent(ctx, binary, args)
+	if err != nil {
+		return subscriptionProcessOutput{}, subscriptionError("request-failed")
+	}
+	cmd.Dir = dir
+	cmd.WaitDelay = time.Second
+	if err := applyNativeAgentProxy(ctx, cmd); err != nil {
+		return subscriptionProcessOutput{}, subscriptionError("network-error")
+	}
+	return executeSubscriptionProcess(ctx, cmd, true)
+}
+
+func antigravityCLIOutputText(out subscriptionProcessOutput) string {
+	return strings.ToLower(decodeCommandOutput(out.stdout) + "\n" + decodeCommandOutput(out.stderr))
+}
+
+func antigravityUsageUnsupported(out subscriptionProcessOutput) bool {
+	if out.success {
+		return false
+	}
+	message := antigravityCLIOutputText(out)
+	return strings.Contains(message, "usage") && (strings.Contains(message, "unknown command") ||
+		strings.Contains(message, "unknown subcommand") || strings.Contains(message, "unrecognized command") ||
+		strings.Contains(message, "unrecognized subcommand") || strings.Contains(message, "unexpected argument") ||
+		strings.Contains(message, "unexpected positional argument")) ||
+		strings.Contains(message, "flag provided but not defined: -json") || strings.Contains(message, "unknown flag: --json")
+}
+
+func readAntigravityCLISubscription(ctx context.Context, binary string) (subscriptionReading, *subscriptionFailure) {
+	wait, cancel := context.WithTimeout(ctx, 40*time.Second)
+	defer cancel()
+	out, failure := runAntigravityCLI(wait, binary, "usage", "--json")
+	if failure == nil && antigravityUsageUnsupported(out) {
+		out, failure = runAntigravityCLI(wait, binary, "-p", "/usage", "--output-format", "json")
+	}
+	if failure != nil {
+		return subscriptionReading{}, failure
+	}
+	var raw object
+	valid := decodeObject(out.stdout, &raw) == nil && raw != nil
+	if valid && out.success {
+		if windows := antigravityQuotaWindows(raw); len(windows) != 0 {
+			return subscriptionReadingFrom(windows, raw)
+		}
+	}
+	message := antigravityCLIOutputText(out)
+	switch {
+	case strings.Contains(message, "authentication required"), strings.Contains(message, "not logged in"):
+		return subscriptionReading{}, subscriptionError("credentials-missing")
+	case strings.Contains(message, "api key"), strings.Contains(message, "api_key"),
+		strings.Contains(message, "api-key"), strings.Contains(message, "no limits"), strings.Contains(message, "no quota"):
+		return subscriptionReading{}, subscriptionError("no-limits-reported")
+	case !out.success:
+		return subscriptionReading{}, subscriptionError("request-failed")
+	case !valid:
+		return subscriptionReading{}, subscriptionError("invalid-response")
+	default:
+		return subscriptionReading{}, subscriptionError("no-limits-reported")
+	}
+}
+
 func queryAntigravitySubscription(ctx context.Context, client *http.Client, endpoints []antigravityQuotaEndpoint) (subscriptionReading, *subscriptionFailure) {
 	responded := false
+	var planOnly object
 	for _, endpoint := range endpoints {
 		call := func(method string) (any, *subscriptionFailure) {
 			url := fmt.Sprintf("%s://127.0.0.1:%d/exa.language_server_pb.LanguageServerService/%s", endpoint.scheme, endpoint.port, method)
@@ -256,6 +336,12 @@ func queryAntigravitySubscription(ctx context.Context, client *http.Client, endp
 		if len(windows) != 0 {
 			return subscriptionReadingFrom(windows, raw)
 		}
+		if planOnly == nil && text(raw, "plan") != "" {
+			planOnly = raw
+		}
+	}
+	if planOnly != nil {
+		return subscriptionReadingFrom(nil, planOnly)
 	}
 	if responded {
 		return subscriptionReading{}, subscriptionError("no-limits-reported")

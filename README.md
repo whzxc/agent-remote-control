@@ -41,7 +41,7 @@ Grok, Notion, Slack, Cursor, GitHub Copilot, Raycast, Microsoft Copilot and cust
 | Antigravity | Native: `agy` CLI with streamed results, or Antigravity Desktop with native conversation readback |
 | DeepSeek Harness | ACP: the `dsh` CLI, standalone or bundled with the desktop app |
 
-Pi also runs alongside them, as do 19 other built-in ACP Agents including Claude Code, Gemini CLI, Cursor Agent, OpenCode, Kimi and Qwen. ARC reuses each Agent's native installation and login. [Local Agents](docs/reference/agents.md)
+Pi also runs alongside them, as do 18 other built-in ACP Agents including Claude Code, Cursor Agent, OpenCode, Kimi and Qwen. ARC reuses each Agent's native installation and login. [Local Agents](docs/reference/agents.md)
 
 ## Built for everyday use
 

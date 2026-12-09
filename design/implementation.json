@@ -414,6 +414,18 @@
     },
     {
       "implementation": {
+        "file": "ui/components/settings/AgentDetailView.tsx",
+        "symbol": "AgentDetailView"
+      },
+      "design": [
+        {
+          "source": "design/modules/agent-settings.tsx",
+          "part": "AgentDetail"
+        }
+      ]
+    },
+    {
+      "implementation": {
         "file": "ui/components/ModelEffortPicker.tsx"
       },
       "design": [
@@ -2748,6 +2760,18 @@
         {
           "source": "design/modules/mcp-service.tsx",
           "part": "ServiceInventory"
+        }
+      ]
+    },
+    {
+      "implementation": {
+        "file": "ui/mcp/McpImportDialogView.tsx",
+        "symbol": "McpImportPromptView"
+      },
+      "design": [
+        {
+          "source": "design/modules/mcp-service.tsx",
+          "part": "McpImportPrompt"
         }
       ]
     },

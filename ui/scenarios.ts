@@ -335,7 +335,10 @@ export async function installScenario(name: string) {
   status.ingressSummary = { total: status.ingresses.length, running: status.ingresses.filter(entry => entry.running).length, ready: status.ingresses.filter(entry => entry.state === 'ready').length };
   const sources = status.ingresses.flatMap(i => i.sources ?? []);
   if (fixture.homepage && fixture.deviceLink?.state === 'member-controlled') sources.push({ id: 'fixture-controller-source', ingressId: `peer:${'b10c'.repeat(16)}`, credential: { type: 'peer', deviceId: 'b10c'.repeat(16) }, product: 'custom', platform: 'custom', label: 'Anchor Mac', createdAt: now, connectedAt: 1, lastSeenAt: 1, state: 'connected' });
-  const inventory: Agent[] = fixture.agentInventory ?? fixture.agents.map(agent => ({ agent, installed: true, available: true, enabled: true, status: 'ready', version: 'fixture' }));
+  const inventory: Agent[] = fixture.agentInventory ?? fixture.agents.map(agent => ({
+    agent, installed: true, available: true, enabled: true, status: 'ready',
+    ...(agent === 'antigravity' ? { protocol: 'antigravity-stream-json', version: '1.5.14' } : { version: 'fixture' }),
+  }));
   const activity: AgentActivitySnapshot = { observedAt: now, activeAgents: fixture.agents, agents: Object.fromEntries(fixture.agents.map(a => [a, { sessions: [] }])) };
   const history = fixture.tasks.map((_, index) => fixture.previousTurnOutcomes
     ?? (fixture.coordination && index === 1 ? ['failed' as const] : fixture.timeline ? [undefined] : []));

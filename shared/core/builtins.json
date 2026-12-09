@@ -30,40 +30,6 @@
     }
   },
   {
-    "id": "gemini",
-    "displayName": "Gemini CLI",
-    "command": "gemini",
-    "args": [
-      "--acp"
-    ],
-    "protocol": "acp-v1",
-    "integration": "native",
-    "aliases": [],
-    "searchDirs": [],
-    "versionArgs": [
-      "--version"
-    ],
-    "compatibility": {
-      "helpArgs": [
-        "--help"
-      ],
-      "helpContains": [
-        "--acp"
-      ],
-      "versionRequirement": "Requires a release exposing the documented ACP entry; upstream does not specify a minimum version.",
-      "runtime": "Node.js (npm installation); use the runtime required by the installed CLI.",
-      "authentication": "Gemini CLI login or configured API/Vertex provider.",
-      "caveats": [
-        "Use --acp; --experimental-acp is deprecated.",
-        "Google AI Pro/Ultra and free Code Assist individuals stopped serving Gemini CLI on 2026-06-18; supported enterprise or paid API providers remain available."
-      ],
-      "sources": [
-        "https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/acp-mode.md",
-        "https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/"
-      ]
-    }
-  },
-  {
     "id": "claude",
     "displayName": "Claude Code",
     "command": "claude",

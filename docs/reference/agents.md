@@ -14,7 +14,6 @@ Call `guide` for the enabled op index and `guide({"op":"agent_create"})` for a c
 | antigravity | `agy --input-format stream-json --output-format stream-json --print=""` or Desktop `agentapi` | Stream JSON or native Desktop submission |
 | pi | `pi --mode rpc` | ARC-owned process, Pi RPC |
 | opencode | `opencode acp` | ACP v1 |
-| gemini | `gemini --acp` | ACP v1 |
 | claude | Installed `claude` + ARC-managed ACP adapter | Managed ACP adapter |
 | cursor | `agent acp` | ACP v1 |
 | grok | `grok agent stdio` | ACP v1 |
@@ -34,7 +33,7 @@ Call `guide` for the enabled op index and `guide({"op":"agent_create"})` for a c
 | kilo | `kilo acp` | ACP v1 |
 | vibe | `vibe-acp` | ACP v1 |
 
-The [built-in descriptors](../../shared/core/builtins.json) contain the exact ACP discovery paths, version/help probes, compatibility notes, and upstream sources. Antigravity is a dedicated native driver, not an ACP descriptor. Standalone CLI discovery requires both `stream-json` and `--conversation` in help so an unrelated `agy` executable cannot launch. The `antigravity` alias is accepted only after the same identity probe. Pi completion requires the agent_settled event. Cursor discovery verifies that an executable named agent belongs to Cursor. Grok uses the official Grok CLI, not similarly named community programs. Goose discovery requires its ACP subcommand to exclude the unrelated migration tool. Oh My Pi uses its own ACP entry, not Pi RPC. Gemini CLI and Antigravity are separate products; each has its own execution entry.
+The [built-in descriptors](../../shared/core/builtins.json) contain the exact ACP discovery paths, version/help probes, compatibility notes, and upstream sources. Antigravity is a dedicated native driver, not an ACP descriptor. Standalone CLI discovery requires both `stream-json` and `--conversation` in help so an unrelated `agy` executable cannot launch. The `antigravity` alias is accepted only after the same identity probe. Pi completion requires the agent_settled event. Cursor discovery verifies that an executable named agent belongs to Cursor. Grok uses the official Grok CLI, not similarly named community programs. Goose discovery requires its ACP subcommand to exclude the unrelated migration tool. Oh My Pi uses its own ACP entry, not Pi RPC.
 
 Kilo Code uses its native `kilo acp` entry. Mistral Vibe uses the separate `vibe-acp` executable from the official installation. Both reuse native provider configuration; neither provisions credentials or adds client filesystem/terminal capabilities. Vibe uses the Mistral brand artwork from the shared asset library.
 
@@ -96,7 +95,7 @@ Catalog model rows keep the opaque `model` ID and existing fields. Optional `dis
 
 agent_create and agent_send accept model, options (native option IDs to string values), reason and purpose (task or self-test). Explicit choices override Agent policy defaults, then native current values. Deny rules win. The model is set first; ARC reads the updated option catalog, sets other choices and confirms the session before sending text. Unsupported or forbidden choices fail before prompt submission. Partial configuration failure returns a failed receipt with promptSubmitted:false and sessionConfirmation; already applied native settings are not rolled back. A timed-out setter closes the process and marks configuration unconfirmed so it cannot race a later prompt. Empty-prompt creation only bootstraps the catalog and ignores selection parameters.
 
-Antigravity is the exception to session setters. `model`, `options.effort`, and `options.mode` become launch flags when the task process starts. Its model remains an opaque validated value because the CLI exposes no no-inference catalog. Effort accepts `low`, `medium`, `high`, `xhigh`, or `max`; mode accepts `accept-edits`, `auto`, or `plan`, with `accept-edits` as the default. These values are reported as requested configuration, not executed-turn evidence, and cannot change on later turns in the same task. Approval is fixed when the task is created and also applies whenever that task resumes. ARC approval `bypass` adds Antigravity's dangerous permission flag. Other approvals never add it. The default headless mode auto-denies command execution, so a default task cannot run commands.
+Antigravity is the exception to session setters. `model`, `options.effort`, and `options.mode` become launch flags when the task process starts. ARC reads model IDs and display names from `agy models` without submitting a prompt. The `agy-models` catalog in `dispatch_policy` is non-authoritative and provides no execution evidence. The launch path still accepts an opaque validated model ID. Effort accepts `low`, `medium`, `high`, `xhigh`, or `max`; mode accepts `accept-edits`, `auto`, or `plan`, with `accept-edits` as the default. These values are reported as requested configuration, not executed-turn evidence, and cannot change on later turns in the same task. Approval is fixed when the task is created and also applies whenever that task resumes. ARC approval `bypass` adds Antigravity's dangerous permission flag. Other approvals never add it. The default headless mode auto-denies command execution, so a default task cannot run commands.
 
 agent_read includes dispatches. Each record separates submittedConfiguration, sessionConfirmation and turnEvidence. Pi assistant model/provider fields supply turn evidence; The managed Claude adapter can supply a per-prompt model set including internal calls; this does not prove a single main model or effort/fast settings. ACP configuration success alone does not prove a turn's actual model. Unknown evidence remains null. submission distinguishes accepted, pending, rejected and unconfirmed requests; only accepted work enters history. Never retry unconfirmed work with a new request ID.
 
@@ -178,7 +177,8 @@ Discovery runs only on demand, off the async runtime, with a 30-second TTL. Per-
 
 ## Antigravity Desktop
 
-When the compatible `agy`/`antigravity` CLI is unavailable, ARC discovers Desktop's
+On Windows, ARC also searches `%LOCALAPPDATA%\agy\bin` for the CLI. When the compatible
+`agy`/`antigravity` CLI is unavailable, ARC discovers Desktop's
 `agentapi`. `ARC_ANTIGRAVITY_BIN` selects an explicit Agent executable.
 `ARC_ANTIGRAVITY_AGENTAPI` overrides the Desktop command; otherwise discovery checks
 `~/.gemini/antigravity/bin/agentapi` (on Windows, preferring a native `.exe` or
@@ -199,11 +199,16 @@ idle after submission. Read the native conversation timeline for replies. Model
 selection is available on create; effort, non-default mode, interruption and
 approval responses require the standalone CLI or Desktop UI.
 
+The Agent panel shows the detected backend. Open launches Antigravity Desktop on
+macOS and Windows when the backend is Desktop, and opens a terminal for the CLI.
+
 `agents.conversations` includes Antigravity native sessions with
 `scope:native-and-arc-tasks`. Omitting `agent` lists all indexed native sessions and
 ARC Agent tasks. Both `~/.gemini/antigravity/brain/<uuid>` and
 `~/.gemini/antigravity-cli/brain/<uuid>` are scanned for
-`.system_generated/logs/transcript.jsonl`. The first `USER_INPUT` supplies title and
-preview after removing outer `USER_REQUEST` tags. `agents.conversations.timeline`
+`.system_generated/logs/transcript.jsonl`. ARC also reads the summary database in
+both roots and uses the newest summary for a session found in both. When there is
+no summary, the first `USER_INPUT` supplies title and preview after ARC removes
+outer `USER_REQUEST` tags. `agents.conversations.timeline`
 reads user inputs, planner replies, thinking and tool calls without resuming the
 conversation. Native files remain owned by Antigravity.

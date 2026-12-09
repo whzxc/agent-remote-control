@@ -16,9 +16,11 @@ Ask any connected control source to configure the hub:
 
 > Add the MCP server at https://example.com/mcp to the ARC MCP hub with my API key in the Authorization header.
 
-The Agent uses `mcp_configure`. Import reads your Codex, Claude, Cursor or Gemini
-profile and keeps servers that already exist in the hub. After adding a server, ARC
-connects it and reports its tools or the reason it failed.
+The Agent uses `mcp_configure`. Import reads your Codex, Claude, Cursor or Antigravity
+profile and keeps servers that already exist in the hub. ARC reads Antigravity servers
+from `~/.gemini/config/mcp_config.json`. Streamable HTTP endpoints can use `serverUrl`,
+`httpUrl` or `url`. Legacy SSE is unsupported. After adding a server, ARC connects it
+and reports its tools or the reason it failed.
 
 ## Use the tools
 

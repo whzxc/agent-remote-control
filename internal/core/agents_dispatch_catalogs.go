@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -11,6 +12,17 @@ import (
 )
 
 var nativeAgentCatalogLock sync.Mutex
+
+var antigravityCatalogCache struct {
+	sync.Mutex
+	binary  string
+	stamp   *fileStamp
+	expires time.Time
+	facts   object
+}
+
+var antigravityModelANSI = regexp.MustCompile(`\x1b\[[0-?]*[ -/]*[@-~]`)
+var antigravityModelRow = regexp.MustCompile(`^([[:alnum:]][[:alnum:]_.:/-]*)(?: *\t[ \t]*| {2,})(\S.*)$`)
 
 func nativeAgentCatalogPath(agent string) string {
 	return filepath.Join(root(), "agents", "catalogs", agent+".json")
@@ -71,12 +83,14 @@ func rememberNativeAgentCatalog(agent string, facts object) error {
 func nativeAgentSessionlessCatalog(ctx context.Context, agent string) (object, error) {
 	var native object
 	switch agent {
+	case "antigravity":
+		native = nativeAntigravityCatalog(ctx)
 	case "grok":
 		native = nativeGrokCatalog()
 	case "pi":
 		native = nativePiCatalog(ctx)
 	}
-	if native != nil {
+	if native != nil && agent != "antigravity" {
 		if err := rememberNativeAgentCatalog(agent, native); err != nil {
 			return nil, err
 		}
@@ -92,6 +106,64 @@ func nativeAgentSessionlessCatalog(ctx context.Context, agent string) (object, e
 	}
 	return object{"authoritative": false, "unavailable": "needs-session",
 		"nextAction": "No native catalog or saved snapshot; agent_create without prompt once, then dispatch_policy with agent and taskId"}, nil
+}
+
+func nativeAntigravityCatalog(ctx context.Context) object {
+	wait, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	cli := discoverAntigravityCLI(wait)
+	if cli.err != nil {
+		return nil
+	}
+	stamp, err := readStamp(cli.binary)
+	if err != nil || stamp == nil {
+		return nil
+	}
+	cache := &antigravityCatalogCache
+	cache.Lock()
+	if cache.binary == cli.binary && stampSame(cache.stamp, stamp) && time.Now().Before(cache.expires) {
+		facts := cache.facts
+		cache.Unlock()
+		if facts == nil {
+			return nil
+		}
+		return clone(facts)
+	}
+	cache.Unlock()
+
+	out, failure := runAntigravityCLI(wait, cli.binary, "models")
+	var facts object
+	if failure == nil && out.success {
+		models, seen := []any{}, map[string]bool{}
+		output := antigravityModelANSI.ReplaceAllString(decodeCommandOutput(out.stdout), "")
+		for line := range strings.SplitSeq(strings.ReplaceAll(output, "\r\n", "\n"), "\n") {
+			if i := strings.LastIndexByte(line, '\r'); i >= 0 {
+				line = line[i+1:]
+			}
+			match := antigravityModelRow.FindStringSubmatch(strings.TrimSpace(line))
+			if match != nil && !seen[match[1]] {
+				models = append(models, object{"model": match[1], "displayName": match[2]})
+				seen[match[1]] = true
+			}
+		}
+		if len(models) > 0 {
+			facts = object{"source": "agy-models", "observedAt": now(), "scope": "catalog", "authoritative": false,
+				"executionEvidence": false, "models": models, "options": nativeAntigravityOptions(nil)}
+			if err := rememberNativeAgentCatalog("antigravity", facts); err != nil {
+				recordLog("WARN", err.Error(), nil)
+			}
+		}
+	}
+	if ctx.Err() == nil {
+		cache.Lock()
+		cache.binary, cache.stamp, cache.expires = cli.binary, stamp, time.Now().Add(time.Minute)
+		cache.facts = nil
+		if facts != nil {
+			cache.facts = clone(facts)
+		}
+		cache.Unlock()
+	}
+	return facts
 }
 
 func nativeCatalogHome(variable, fallback string) string {

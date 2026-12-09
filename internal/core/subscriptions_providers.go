@@ -229,17 +229,19 @@ func providerSubscriptionCredential(ctx context.Context, id string) (subscriptio
 	}
 }
 
-func standaloneSubscriptionAvailable(id string) bool {
+func standaloneSubscriptionAvailable(ctx context.Context, id string) bool {
 	home, err := os.UserHomeDir()
-	if err != nil {
-		return false
-	}
 	switch id {
 	case "antigravity":
-		rows, _ := os.ReadDir(filepath.Join(home, ".gemini"))
-		return slices.ContainsFunc(rows, func(row os.DirEntry) bool { return strings.HasPrefix(row.Name(), "antigravity") })
+		if err == nil {
+			rows, _ := os.ReadDir(filepath.Join(home, ".gemini"))
+			if slices.ContainsFunc(rows, func(row os.DirEntry) bool { return strings.HasPrefix(row.Name(), "antigravity") }) {
+				return true
+			}
+		}
+		return discoverAntigravityCLI(ctx).err == nil
 	case "cursor":
-		return skillFile(cursorSubscriptionDB(home))
+		return err == nil && skillFile(cursorSubscriptionDB(home))
 	}
 	return false
 }
@@ -250,8 +252,7 @@ func readRegisteredSubscription(ctx context.Context, id string) (subscriptionRea
 		reading, failure := readCodexSubscription(ctx)
 		return reading, "codex-account", failure
 	case "antigravity":
-		reading, failure := readAntigravitySubscription(ctx)
-		return reading, "antigravity-daemon", failure
+		return readAntigravitySubscription(ctx)
 	}
 	credential, failure := providerSubscriptionCredential(ctx, id)
 	if failure != nil {

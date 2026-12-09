@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Frame } from "adg";
 import { LocaleProvider } from "@/i18n/react";
 import { McpPromptView as UiPrompt } from "@/mcp/McpControlsView";
+import { McpImportPromptView } from "@/mcp/McpImportDialogView";
 import {
   McpHubActionsView,
   McpHubStatsView,
@@ -14,7 +15,7 @@ import {
 import { IconButton } from "../components/icon-button";
 import { Panel } from "../components/panel";
 import { promptExample } from "../fixtures/feedback";
-import { copy, services, tools } from "../fixtures/mcp-service";
+import { copy, importProfile, services, tools } from "../fixtures/mcp-service";
 
 export function ServiceInventory({
   children,
@@ -163,12 +164,7 @@ export function McpImportPrompt({
 }) {
   return (
     <LocaleProvider locale="zh-CN">
-      <UiPrompt
-        layout="stacked"
-        className={extra}
-        label={copy.text17}
-        text={`${copy.text18}${copy.text19}`}
-      />
+      <McpImportPromptView profile={importProfile} actionBelow className={extra} />
     </LocaleProvider>
   );
 }

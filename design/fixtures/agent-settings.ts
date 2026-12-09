@@ -31,7 +31,7 @@ export const agentCards: AgentCardSample[] = [
   { brand: 'codex', name: 'Codex', meta: '0.171.0 · Ready', enabled: true, quotaLabel: 'Weekly 78%', quotaTone: 'success', spec: 'GPT-6.2-Sol' },
   { brand: 'deepseek', name: 'DeepSeek Harness', meta: '0.2.2 · Ready', enabled: true, quotaLabel: 'Shared plan', quotaTone: 'muted', spec: 'Default' },
   { brand: 'claude-code', name: 'Claude Code', meta: '2.1.327 · Ready', enabled: true, quotaLabel: 'Weekly 88%', quotaTone: 'success', spec: 'Claude 5.5' },
-  { brand: 'antigravity', name: 'Antigravity', meta: '1.5.14 · Ready', enabled: true, quotaLabel: 'Weekly 93%', quotaTone: 'success', spec: 'Gemini 4 Neon' },
+  { brand: 'antigravity', name: 'Antigravity', meta: 'CLI · 1.5.14 · Ready', enabled: true, quotaLabel: 'Weekly 93%', quotaTone: 'success', spec: 'Gemini 4 Neon' },
   { brand: 'cursor', name: 'Cursor Agent', meta: '2026.09 · Disabled', enabled: false, spec: 'Default' },
   { brand: 'opencode', name: 'OpenCode', meta: '2.2.6 · Disabled', enabled: false, spec: 'Default' },
 ];

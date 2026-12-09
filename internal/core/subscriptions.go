@@ -275,7 +275,7 @@ func (manager *subscriptionsManager) inventory(agents []object, installed map[st
 	defer manager.mu.Unlock()
 	for _, slot := range manager.slots {
 		agentFound, eligible := false, false
-		standalone := standaloneSubscriptionAvailable(slot.view.ProviderID)
+		standalone := standaloneSubscriptionAvailable(manager.context, slot.view.ProviderID)
 		for _, agent := range agents {
 			id := text(agent, "agent")
 			if !slices.Contains(slot.view.AgentIDs, id) {
@@ -431,7 +431,11 @@ func (manager *subscriptionsManager) refreshLocked(slot *subscriptionSlot) {
 			if len(slot.view.Windows) > 0 {
 				slot.view.State = "stale"
 			}
-			slot.due = time.Now().Add(min((time.Minute << min(slot.failures, 5)), 30*time.Minute))
+			backoff := min((time.Minute << min(slot.failures, 5)), 30*time.Minute)
+			if id == "antigravity" {
+				backoff = max(backoff, subscriptionProviderInterval(id, 0))
+			}
+			slot.due = time.Now().Add(backoff)
 			slot.view.Error = failure
 		}
 		manager.expireLocked()

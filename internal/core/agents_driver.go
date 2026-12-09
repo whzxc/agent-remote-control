@@ -56,6 +56,9 @@ func nativeAgentSearchPaths() []string {
 		}
 	}
 	if operatingSystem == "windows" {
+		if local := os.Getenv("LOCALAPPDATA"); local != "" {
+			paths = append(paths, filepath.Join(local, "agy", "bin"))
+		}
 		if dir, err := os.UserConfigDir(); err == nil {
 			paths = append(paths, filepath.Join(dir, "npm"))
 		}
@@ -128,8 +131,10 @@ type nativeAgentDriver struct {
 	manifest           *nativeACPManifest
 }
 
+var antigravityDriver = nativeAgentDriver{"antigravity", "Antigravity", "antigravity-stream-json", []string{"agy", "antigravity"}, nil, nil}
+
 var nativeAgentDrivers = []nativeAgentDriver{
-	{"antigravity", "Antigravity", "antigravity-stream-json", []string{"agy", "antigravity"}, nil, nil},
+	antigravityDriver,
 	{"pi", "Pi", "pi-rpc", []string{"pi"}, []string{"--mode", "rpc"}, nil},
 	{"codex", "Codex", "codex-native", []string{"codex"}, nil, nil},
 }
@@ -160,11 +165,22 @@ type nativeAgentProbe struct {
 var nativeAgentProbes sync.Map
 
 func (driver nativeAgentDriver) discover(ctx context.Context) nativeAgentDiscovery {
+	return driver.discoverWithCLIOnly(ctx, false)
+}
+
+func discoverAntigravityCLI(ctx context.Context) nativeAgentDiscovery {
+	return antigravityDriver.discoverWithCLIOnly(ctx, true)
+}
+
+func (driver nativeAgentDriver) discoverWithCLIOnly(ctx context.Context, cliOnly bool) nativeAgentDiscovery {
 	commands := driver.commands
 	forced := false
 	if driver.id == "antigravity" {
 		if path := os.Getenv("ARC_ANTIGRAVITY_BIN"); path != "" {
 			commands, forced = []string{path}, true
+			if cliOnly {
+				commands = append(commands, driver.commands...)
+			}
 		}
 	}
 	var first nativeAgentDiscovery
@@ -194,6 +210,9 @@ func (driver nativeAgentDriver) discover(ctx context.Context) nativeAgentDiscove
 		}
 		checked[binary] = true
 		if driver.id == "antigravity" && antigravityAgentAPI(binary) {
+			if cliOnly {
+				continue
+			}
 			return nativeAgentDiscovery{binary: binary}
 		}
 		stamp, err := readStamp(binary)
@@ -254,10 +273,6 @@ func (driver nativeAgentDriver) discover(ctx context.Context) nativeAgentDiscove
 			switch driver.id {
 			case "antigravity":
 				helpArgs, required = []string{"--help"}, []string{"stream-json", "--conversation"}
-			case "gemini":
-				if driver.manifest == nil {
-					helpArgs, required = []string{"--help"}, []string{"--acp"}
-				}
 			case "cursor":
 				if driver.manifest == nil {
 					helpArgs, required, identity = []string{"acp", "--help"}, []string{"acp"}, []string{"Cursor"}
@@ -295,7 +310,7 @@ func (driver nativeAgentDriver) discover(ctx context.Context) nativeAgentDiscove
 			first = result
 		}
 	}
-	if driver.id == "antigravity" && !forced {
+	if driver.id == "antigravity" && !forced && !cliOnly {
 		if binary := antigravityAgentAPIBinary(); binary != "" {
 			return nativeAgentDiscovery{binary: binary}
 		}
@@ -352,14 +367,23 @@ func nativeAntigravityConfiguration(args, policy, inherited object) (object, err
 	return object{"model": model, "options": options}, nil
 }
 
-func nativeAntigravityFacts(task object, source string) object {
+func nativeAntigravityOptions(configured any) []any {
+	effort := object{"id": "effort", "values": antigravityEfforts}
+	mode := object{"id": "mode", "values": antigravityModes}
+	if configured != nil {
+		effort["currentValue"] = field(configured, "effort")
+		mode["currentValue"] = field(configured, "mode")
+	}
+	return []any{effort, mode}
+}
+
+func nativeAntigravityFacts(ctx context.Context, task object, source string) object {
 	configured := obj(task["configured"])
-	options := configured["options"]
+	catalog := nativeAntigravityCatalog(ctx)
+	models := firstTaskValue(catalog["models"], object{"unavailable": "agy-models-unavailable"})
 	return object{"source": source, "taskId": task["taskId"], "observedAt": task["configurationObservedAt"],
 		"scope": "session", "authoritative": false, "executionEvidence": false, "currentModel": configured["model"],
-		"models": object{"unavailable": "Antigravity exposes no no-inference model catalog"},
-		"options": []any{object{"id": "effort", "currentValue": field(options, "effort"), "values": antigravityEfforts},
-			object{"id": "mode", "currentValue": field(options, "mode"), "values": antigravityModes}},
+		"models": models, "options": nativeAntigravityOptions(configured["options"]),
 		"configurationEvidence": "requested-not-executed"}
 }
 

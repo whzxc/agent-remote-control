@@ -15,8 +15,10 @@
 
 > 把 https://example.com/mcp 这个 MCP 服务添加到 ARC 的 MCP 中枢，Authorization 请求头使用我的 API Key。
 
-Agent 会调用 `mcp_configure`。导入会读取你的 Codex、Claude、Cursor 或 Gemini 配置，
-中枢里已有的同名服务保持不变。添加后 ARC 会立即连接，并返回工具列表或失败原因。
+Agent 会调用 `mcp_configure`。导入会读取你的 Codex、Claude、Cursor 或 Antigravity 配置，
+中枢里已有的同名服务保持不变。ARC 从 `~/.gemini/config/mcp_config.json` 读取 Antigravity 服务。
+Streamable HTTP 地址支持 `serverUrl`、`httpUrl` 或 `url`。旧版 SSE 不受支持。
+添加后 ARC 会立即连接，并返回工具列表或失败原因。
 
 ## 使用工具
 

@@ -9,7 +9,7 @@ export interface AgentDetailViewProps {
   iconMarkup?: string;
   icon?: ReactNode;
   version?: string;
-  versionText?: string;
+  metadataText?: string;
   officialLink?: string;
   discoveryMessage?: string;
   discoveryError?: string;
@@ -23,7 +23,7 @@ export function AgentDetailView({
   iconMarkup,
   icon,
   version,
-  versionText,
+  metadataText,
   officialLink,
   discoveryMessage,
   discoveryError,
@@ -42,9 +42,9 @@ export function AgentDetailView({
             {title}
           </h2>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta leading-4 text-text-secondary">
-            {versionText && (
+            {metadataText && (
               <HintTooltip text={version || undefined}>
-                <p className="m-0">{versionText}</p>
+                <p className="m-0">{metadataText}</p>
               </HintTooltip>
             )}
             {officialLink && (

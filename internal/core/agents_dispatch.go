@@ -115,15 +115,15 @@ func nativeAgentSessionFacts(ctx context.Context, task object, process *nativeAg
 			metadata, observed, source = state["metadata"], state["configurationObservedAt"], "live-session-snapshot"
 		}
 	}
+	if agent == "antigravity" {
+		return nativeAntigravityFacts(ctx, task, source), nil
+	}
 	facts := nativeAgentCatalogFacts(task, metadata, observed, source, levels)
 	return facts, rememberNativeAgentCatalog(agent, facts)
 }
 
 func nativeAgentCatalogFacts(task object, metadata, observed any, source string, levels any) object {
 	agent := text(task, "agent")
-	if agent == "antigravity" {
-		return nativeAntigravityFacts(task, source)
-	}
 	var timeline taskTimeline
 	_ = unmarshalJSON([]byte(wire(task["tracking"])), &timeline)
 	facts := object{"source": source, "taskId": task["taskId"], "observedAt": observed, "scope": "session",

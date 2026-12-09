@@ -291,7 +291,7 @@ func (p *nativeAgentProcess) settle(evidence turnEvidence, detail any) {
 func rememberAgentProcessConfiguration(task object) {
 	task["configurationObservedAt"] = now()
 	agent := text(task, "agent")
-	if agent == "pi" {
+	if agent == "pi" || agent == "antigravity" {
 		return
 	}
 	facts := nativeAgentCatalogFacts(task, task["metadata"], task["configurationObservedAt"], "acp-session", nil)
@@ -727,7 +727,7 @@ func (p *nativeAgentProcess) initialize(ctx context.Context, resume bool) error 
 	var serverNames []any
 	switch p.driver.id {
 	case "antigravity":
-		metadata = nativeAntigravityFacts(base, "launch-flags")
+		metadata = nativeAntigravityFacts(ctx, base, "launch-flags")
 		capabilities = object{"protocol": "antigravity-stream-json", "resume": true, "cancel": true,
 			"streaming": true, "permissions": "headless-auto-deny", "completionEvent": "result"}
 	case "pi":
