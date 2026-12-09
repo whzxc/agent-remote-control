@@ -5,5 +5,5 @@
     "noEmit": true,
     "types": ["node", "vite-plus/client"]
   },
-  "include": ["vite.config.ts", "mygo.config.ts", "tooling/**/*.ts", "tooling/**/*.tsx"]
+  "include": ["vite.config.ts", "mygo.config.ts", "tooling/acceptance/update-client.ts", "tooling/**/*.tsx"]
 }

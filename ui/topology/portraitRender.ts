@@ -1,7 +1,7 @@
-import type { Point, Side } from './solve';
-import { TopologyAnimator, nodeKey } from './animate';
-import type { PaintNode } from './render';
-import type { TopologyGroupPlan } from './compact';
+import type { Point, Side } from './solve.ts';
+import { TopologyAnimator, nodeKey } from './animate.ts';
+import type { PaintNode } from './render.ts';
+import type { TopologyGroupPlan } from './compact.ts';
 
 export function railPath(points: Point[], radius = 10): string {
   const run = points.filter((p, i) => i === 0 || p.x !== points[i - 1].x || p.y !== points[i - 1].y);
@@ -33,12 +33,18 @@ export class PortraitPainter {
     const length = path.getTotalLength();
     return length > 0 ? path.getPointAtLength(length * Math.max(0, Math.min(1, fraction))) : undefined;
   }
+  declare private svg: SVGSVGElement;
+  declare private onHover?: (target: { side: Side; id: string } | null) => void;
+  declare private onPointerDown?: (event: PointerEvent, target: { side: Side; id: string }) => void;
   constructor(
-    private svg: SVGSVGElement,
+    svg: SVGSVGElement,
     prefix: string,
-    private onHover?: (target: { side: Side; id: string } | null) => void,
-    private onPointerDown?: (event: PointerEvent, target: { side: Side; id: string }) => void,
+    onHover?: (target: { side: Side; id: string } | null) => void,
+    onPointerDown?: (event: PointerEvent, target: { side: Side; id: string }) => void,
   ) {
+    this.svg = svg;
+    this.onHover = onHover;
+    this.onPointerDown = onPointerDown;
     const defs = document.createElementNS(ns, 'defs'),
       gradient = document.createElementNS(ns, 'linearGradient');
     gradient.id = `${prefix}-portrait-ear`;

@@ -1,12 +1,12 @@
-import { buildVersion } from './tooling/version.mjs';
+import { buildVersion } from './tooling/version.ts';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import path from 'node:path';
-import { stateDir } from './tooling/dev-state.mjs';
-import { requireMainCheckout } from './tooling/coding-lane.mjs';
-import { developmentConfig, developmentEnvironment, developmentPort } from './tooling/dev-identity.mjs';
+import { stateDir } from './tooling/dev-state.ts';
+import { requireMainCheckout } from './tooling/coding-lane.ts';
+import { developmentConfig, developmentEnvironment, developmentPort } from './tooling/dev-identity.ts';
 
 const stateRoot = stateDir;
 const packageVersion = buildVersion();
@@ -27,7 +27,6 @@ const ignorePatterns = [
   'skills/**',
   'shared/**',
   'ui/mygo.generated.ts',
-  'adg.config.mjs',
   '**/*.{css,html,json,lock,md,svg,go,sh,nsi,plist,ico,png,icns,yml,yaml}',
 ];
 export default defineConfig(({ mode }) => ({

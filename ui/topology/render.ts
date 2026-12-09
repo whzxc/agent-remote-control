@@ -1,6 +1,6 @@
-import { deg, type Side, type Layout, type Point } from './solve';
-import { arcPath, grownWire, tentacle, finitePoints } from './geometry';
-import { TopologyAnimator, nodeKey } from './animate';
+import { deg, type Side, type Layout, type Point } from './solve.ts';
+import { arcPath, grownWire, tentacle, finitePoints } from './geometry.ts';
+import { TopologyAnimator, nodeKey } from './animate.ts';
 
 export type WireState = 'normal' | 'connecting' | 'error' | 'inactive';
 export interface PaintNode {
@@ -45,12 +45,21 @@ export class TopologyPainter {
   private ears = new Map<Side, SVGPathElement>();
   private sequence = 0;
   private guides: SVGGElement | null = null;
+  declare readonly svg: SVGSVGElement;
+  declare readonly prefix: string;
+  declare readonly onHover?: (target: { side: Side; id: string } | null) => void;
+  declare readonly onPointerDown?: (event: PointerEvent, target: { side: Side; id: string }) => void;
   constructor(
-    readonly svg: SVGSVGElement,
-    readonly prefix: string,
-    readonly onHover?: (target: { side: Side; id: string } | null) => void,
-    readonly onPointerDown?: (event: PointerEvent, target: { side: Side; id: string }) => void,
-  ) {}
+    svg: SVGSVGElement,
+    prefix: string,
+    onHover?: (target: { side: Side; id: string } | null) => void,
+    onPointerDown?: (event: PointerEvent, target: { side: Side; id: string }) => void,
+  ) {
+    this.svg = svg;
+    this.prefix = prefix;
+    this.onHover = onHover;
+    this.onPointerDown = onPointerDown;
+  }
   contact(key: string, fraction: number) {
     const path = this.groups.get(key)?.hit;
     if (!path?.getAttribute('d')) return undefined;

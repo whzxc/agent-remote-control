@@ -7,13 +7,13 @@
       "reason": "Previews the standalone promotional video on its authored timeline outside the product UI."
     },
     {
-      "file": "tooling/acceptance/families/timeline.mjs",
+      "file": "tooling/acceptance/families/timeline.ts",
       "match": "web:requestAnimationFrame",
       "within": "sample",
       "reason": "Waits for the visible timeline and reads its initial scroll position for acceptance."
     },
     {
-      "file": "tooling/acceptance/families/timeline.mjs",
+      "file": "tooling/acceptance/families/timeline.ts",
       "match": "web:requestAnimationFrame",
       "within": "run",
       "reason": "Starts the acceptance sampler for the initial timeline scroll position."

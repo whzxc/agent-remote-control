@@ -5,8 +5,8 @@ import {
   desktopName,
   desktopScheme,
   developmentConfig,
-} from './tooling/dev-identity.mjs';
-import { resolveMygoUpdatePublicKey } from './tooling/mygo-update-public-key.mjs';
+} from './tooling/dev-identity.ts';
+import { resolveMygoUpdatePublicKey } from './tooling/mygo-update-public-key.ts';
 
 const development = process.env.ARC_MYGO_DEVELOPMENT === '1';
 const identity = development
@@ -34,7 +34,7 @@ export default defineConfig({
   main: './cmd/arc-desktop',
   icon: development ? 'desktop/icons/dev/icon.png' : 'desktop/icons/icon.png',
   frontendDist: fixtureFrontend || 'dist/ui',
-  buildCommand: 'node tooling/prepare-desktop.mjs',
+  buildCommand: 'node tooling/prepare-desktop.ts',
   resources,
   bindings: 'ui/mygo.generated.ts',
   urlSchemes: [identity.scheme],

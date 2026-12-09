@@ -1,0 +1,91 @@
+import type { ScenarioFixture, Messages } from './ui-types.ts';
+import type { Page } from 'playwright';
+export async function verifyWorkspace(
+  page: Page,
+  fixture: ScenarioFixture,
+  messages: Messages,
+  width: number,
+  height: number,
+) {
+  const panel = page.locator('.layer-panel');
+  if (!(await panel.count())) return;
+  await panel.waitFor();
+  const box = await panel.boundingBox();
+  const top = 76;
+  const size = 960;
+  const expectedWidth = width < 760 || height > width ? width - 32 : Math.min(size, width - 32);
+  const dock = await page.locator('nav[data-workspace-switcher]').boundingBox();
+  const bottom = height - top;
+  if (
+    !box ||
+    Math.abs(box.x - (width - expectedWidth) / 2) > 1 ||
+    Math.abs(box.y + box.height / 2 - (top + bottom) / 2) > 1 ||
+    Math.abs(box.width - expectedWidth) > 1 ||
+    box.y < top - 1 ||
+    box.y + box.height > bottom + 1 ||
+    (dock && box.y + box.height >= dock.y)
+  ) {
+    throw new Error(
+      `Workspace must use its center slot: expected ${expectedWidth}px wide within the vertical margins above y=${top}, got ${JSON.stringify(box)}.`,
+    );
+  }
+  if (fixture.page === 'relay-hosting' && box.y + box.height >= bottom - 1) {
+    throw new Error('Empty Relay hosting must fit its content.');
+  }
+  if (fixture.mcpHub === 'ready') {
+    const search = panel.getByRole('searchbox');
+    await search.fill('fixture-no-matching-server');
+    const empty = panel.getByRole('status').filter({ hasText: messages['mcp.noMatch'] });
+    await empty.waitFor();
+    const filtered = await panel.boundingBox();
+    if (
+      !filtered ||
+      Math.abs(filtered.width - expectedWidth) > 1 ||
+      Math.abs(filtered.y + filtered.height / 2 - (top + bottom) / 2) > 1
+    ) {
+      throw new Error('Filtering must keep the workspace centered within its available area.');
+    }
+    await search.fill('');
+    await empty.waitFor({ state: 'hidden' });
+  }
+  if (fixture.page === 'settings' && !fixture.settingsExperimental) {
+    await page
+      .locator('.navigation-capsule')
+      .getByRole('button', { name: messages.permissionsTitle, exact: true })
+      .click();
+    await page.locator('.permissions-page').waitFor();
+    await page.locator('.navigation-capsule').getByRole('button', { name: messages.settings, exact: true }).click();
+    await page.locator('.settings-page').waitFor();
+  }
+  if ((fixture.page === 'settings' && !fixture.settingsExperimental) || fixture.page === 'relay-hosting') {
+    await page.evaluate(() => {
+      const target = document.createElement('button');
+      target.textContent = 'Outside pointer target';
+      target.style.cssText = 'position:fixed;left:0;top:100px;width:15px;height:40px;z-index:1';
+      target.onclick = () => {
+        target.textContent = 'Activated pointer target';
+      };
+      document.body.append(target);
+    });
+    try {
+      await page.mouse.click(7, 120);
+      await panel.waitFor({ state: 'hidden' });
+      await page.evaluate(async () => {
+        for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+      });
+      if (await page.getByRole('button', { name: 'Activated pointer target', exact: true }).count())
+        throw new Error('Workspace dismissal activated the element under the pointer.');
+      await page
+        .getByRole('button', {
+          name: messages[fixture.page === 'settings' ? 'settings' : 'hosting.feature'],
+          exact: true,
+        })
+        .click();
+      await panel.waitFor();
+    } finally {
+      await page
+        .getByRole('button', { name: /^(Outside|Activated) pointer target$/ })
+        .evaluate((element) => element.remove());
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { toolResult } from '../mcp-result.mjs';
+import { toolResult } from '../mcp-result.ts';
 import { assertNextCalls } from './continuations.ts';
 import { promisify } from 'node:util';
 import { existsSync } from 'node:fs';
@@ -21,7 +21,7 @@ function buildTestBinary(output: string, entry: string, tags: string[] = []) {
     !existsSync(path.join(project, 'internal/core/browser_dist/browser.html')) ||
     !existsSync(path.join(project, 'internal/core/browser_dist/theme-init.js'))
   ) {
-    execFileSync(process.execPath, ['tooling/prepare-desktop.mjs'], { cwd: project, stdio: 'inherit' });
+    execFileSync(process.execPath, ['tooling/prepare-desktop.ts'], { cwd: project, stdio: 'inherit' });
   }
   execFileSync('go', ['build', '-tags', ['arcbrowser', ...tags].join(','), '-o', output, entry], {
     cwd: project,
@@ -118,9 +118,9 @@ export async function nativeControl(script: string, extraEnv: Record<string, str
     });
     return response.json() as Promise<any>;
   };
-  const call = async (op: string, args: Record<string, unknown> = {}) => {
+  const call = async <T = unknown>(op: string, args: Record<string, unknown> = {}) => {
     const value = await api('cli/control', { op, args });
-    const result = toolResult(value);
+    const result = toolResult<T>(value);
     assertNextCalls(result);
     return result;
   };
@@ -144,17 +144,21 @@ export async function nativeControl(script: string, extraEnv: Record<string, str
     assertNextCalls(toolResult(value.result));
     return value;
   };
-  const sourceCall = async (
+  const sourceCall = async <T = unknown>(
     ingressId: string,
     op: string,
     args: Record<string, unknown> = {},
     tool: 'act' | 'query' = 'act',
   ) => {
     const value = await sourceResponse(ingressId, op, args, tool);
-    return toolResult(value.result);
+    return toolResult<T>(value.result);
   };
-  const completed = async (op: string, args: Record<string, unknown> = {}) => {
-    let result = await call(op, {
+  type PendingReceipt = { state: string; requestId: string };
+  const completed = async <T extends PendingReceipt = PendingReceipt>(
+    op: string,
+    args: Record<string, unknown> = {},
+  ) => {
+    let result = await call<T>(op, {
       ...(['codex_create', 'codex_send', 'agent_create', 'agent_send'].includes(op)
         ? { purpose: 'self-test', notify: null }
         : {}),
@@ -164,7 +168,7 @@ export async function nativeControl(script: string, extraEnv: Record<string, str
     while (['reserved', 'executing'].includes(result.state)) {
       if (Date.now() > deadline) throw new Error('Fixture receipt did not finish');
       await new Promise((resolve) => setTimeout(resolve, 20));
-      result = await call('receipt', { requestId: result.requestId });
+      result = await call<T>('receipt', { requestId: result.requestId });
     }
     return result;
   };

@@ -420,7 +420,7 @@ credentials and task content. A rising RSS sample alone does not prove a leak.
 For a time series from a source checkout:
 
 ```sh
-node tooling/diagnostics/runtime.mjs --duration 180 --interval 5 --out /tmp/arc-runtime-sample
+node tooling/diagnostics/runtime.ts --duration 180 --interval 5 --out /tmp/arc-runtime-sample
 ```
 
 Use `--arc /absolute/path/to/arc` when needed. `ARC_STATE_DIR` selects the instance.
