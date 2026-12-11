@@ -26,26 +26,36 @@ type notificationSourceAccess struct {
 	active, local bool
 }
 
-func readNotificationSourceAccess(source string) notificationSourceAccess {
-	if source == "" {
-		return notificationSourceAccess{}
-	}
-	authority, err := readSourceAuthority(source)
+func notificationAccessForAuthority(authority object) notificationSourceAccess {
 	return notificationSourceAccess{
-		active: err == nil && authority != nil && authority["state"] != "revoked" && authority["connectionRemoved"] != true,
+		active: authority != nil && authority["state"] != "revoked" && authority["connectionRemoved"] != true,
 		local:  localSourceCredential(authority),
 	}
 }
 
-func cachedNotificationSourceAccess() func(string) notificationSourceAccess {
-	seen := make(map[string]notificationSourceAccess)
-	return func(source string) notificationSourceAccess {
-		if result, ok := seen[source]; ok {
-			return result
+func readNotificationSourceAccess(source string) notificationSourceAccess {
+	if source == "" {
+		return notificationSourceAccess{}
+	}
+	authority, _ := readSourceAuthority(source)
+	return notificationAccessForAuthority(authority)
+}
+
+func notificationSourceAccessByID(rows []any) map[string]notificationSourceAccess {
+	access := make(map[string]notificationSourceAccess, len(rows))
+	for _, row := range rows {
+		if id := text(row, "id"); id != "" {
+			access[id] = notificationAccessForAuthority(obj(row))
 		}
-		result := readNotificationSourceAccess(source)
-		seen[source] = result
-		return result
+	}
+	return access
+}
+
+func cachedNotificationSourceAccess() func(string) notificationSourceAccess {
+	rows, _ := listSourceAuthority()
+	access := notificationSourceAccessByID(rows)
+	return func(source string) notificationSourceAccess {
+		return access[source]
 	}
 }
 
@@ -103,8 +113,12 @@ func notificationDeliveryBackoff(failures uint64) int64 {
 	return int64(min(10<<min(max(failures, 1)-1, 5), 300))
 }
 
-func notifyQueue(d object, reason string) {
+func notifyQueue(d object, reason string) bool {
+	if field(d["timing"], "queueReason") == reason {
+		return false
+	}
 	dispatchSetSection(d, "timing")["queueReason"] = reason
+	return true
 }
 
 type notificationDeliveryItem struct{ binding, delivery object }
@@ -151,42 +165,56 @@ func prepareNotificationDeliveries(ctx context.Context, settings object, now int
 		}
 		return !notificationSubscriptionActive(sub, now*1000)
 	})
-	current := make(map[notificationDestination][]notificationDeliveryItem)
+	type candidate struct {
+		notificationDeliveryItem
+		row int
+	}
+	current := make(map[notificationDestination][]candidate)
+	dirty := make([]bool, len(rows))
 	var keys []notificationDestination
-	for _, b := range rows {
+	for i, b := range rows {
 		source := text(b, "sourceId")
 		access, local := sourceAccess(source), localAutoReceipt(b)
 		if !access.active || local && !access.local {
 			continue
 		}
 		rule := notificationThread(state, source, text(b, "threadId"), now, false)
-		applyNotificationRebind(b, rule)
-		routeNotificationSubscriptions(state, b, now)
+		dirty[i] = applyNotificationRebind(b, rule)
+		if routeNotificationSubscriptions(state, b, now) {
+			dirty[i] = true
+		}
 		for _, item := range arr(b["deliveries"]) {
 			d := obj(item)
 			if d["status"] == "sending" {
 				d["status"] = "pending"
+				dirty[i] = true
 			}
 			if d["status"] != "pending" {
 				continue
 			}
 			if b["peerController"] != nil || !notificationWakes(d) || local && text(d, "target") == "" {
 				d["status"] = "inbox-only"
+				dirty[i] = true
 				continue
 			}
 			if notificationKind(d) == "interrupted" {
+				before := wire(d["continuation"])
 				superseded, err := resolveInterruptedNotification(b, d)
 				if err != nil {
 					return nil, nil, err
 				}
 				if superseded {
+					dirty[i] = true
 					continue
 				}
+				dirty[i] = dirty[i] || before != wire(d["continuation"])
 			}
 			if interaction := obj(d["interaction"]); interaction != nil {
+				before := wire(interaction["routing"])
 				if err := observeNotificationRouting(notificationAgent(b), text(b, "threadId"), interaction); err != nil {
 					return nil, nil, err
 				}
+				dirty[i] = dirty[i] || before != wire(interaction["routing"])
 				if slices.Contains([]string{"deferred", "paused", "not-routable"}, text(interaction["routing"], "state")) {
 					continue
 				}
@@ -210,6 +238,7 @@ func prepareNotificationDeliveries(ctx context.Context, settings object, now int
 				reason = "subscription-muted"
 			case !local && text(d, "subscription") != "" && sub == nil:
 				d["status"], d["error"], reason = "failed", "subscription-ended", "subscription-ended"
+				dirty[i] = true
 			case !local && t["breaker"] == true:
 				reason = "breaker"
 			case !local && mode == "mute":
@@ -223,17 +252,20 @@ func prepareNotificationDeliveries(ctx context.Context, settings object, now int
 				}
 			}
 			if reason != "" {
-				notifyQueue(d, reason)
+				if notifyQueue(d, reason) {
+					dirty[i] = true
+				}
 				continue
 			}
-			if local {
+			if local && d["subscription"] != "" {
 				d["subscription"] = ""
+				dirty[i] = true
 			}
 			key := notificationDestination{source, channel, target, local}
 			if len(current[key]) == 0 {
 				keys = append(keys, key)
 			}
-			current[key] = append(current[key], notificationDeliveryItem{b, d})
+			current[key] = append(current[key], candidate{notificationDeliveryItem{b, d}, i})
 		}
 	}
 	var batches []notificationDeliveryBatch
@@ -265,14 +297,19 @@ func prepareNotificationDeliveries(ctx context.Context, settings object, now int
 			d := item.delivery
 			switch {
 			case !launch:
+				if notifyQueue(d, "batch-window") || int64(uintOr(d["nextAttemptAt"], 0)) != batchAt {
+					dirty[item.row] = true
+				}
 				d["nextAttemptAt"] = batchAt
-				notifyQueue(d, "batch-window")
 			case !key.local && tokens == 0 && d["tokenCharged"] != true:
 				starved = true
-				notifyQueue(d, "token-wait")
+				if notifyQueue(d, "token-wait") {
+					dirty[item.row] = true
+				}
 			case channel == "mcp-events" && len(batch.items) > 0:
 			default:
-				batch.items = append(batch.items, item)
+				batch.items = append(batch.items, item.notificationDeliveryItem)
+				dirty[item.row] = true
 			}
 		}
 		waiting[[3]string{source, channel, target}] = starved
@@ -357,8 +394,11 @@ func prepareNotificationDeliveries(ctx context.Context, settings object, now int
 	if err := saveNotificationState(state); err != nil {
 		return nil, nil, err
 	}
-	for _, b := range rows {
-		if err := persistNotificationBinding(b); err != nil {
+	for i, b := range rows {
+		if !dirty[i] {
+			continue
+		}
+		if err := persistNotificationBindingInContext(ctx, b); err != nil {
 			return nil, nil, err
 		}
 	}
@@ -489,7 +529,7 @@ func settleNotificationBatch(ctx context.Context, batch notificationDeliveryBatc
 				timing["finishedAt"], timing["sendMs"] = now.UnixMilli(), max(now.Sub(start).Milliseconds(), 0)
 			}
 			applyNotificationRebind(b, rule)
-			if err := persistNotificationBinding(b); err != nil {
+			if err := persistNotificationBindingInContext(ctx, b); err != nil {
 				return err
 			}
 		}
@@ -543,7 +583,7 @@ func sendNotificationBatch(ctx context.Context, s *service, batch notificationDe
 				}
 				if superseded {
 					reason = "superseded"
-					if err := persistNotificationBinding(b); err != nil {
+					if err := persistNotificationBindingInContext(ctx, b); err != nil {
 						return err
 					}
 					return nil
@@ -575,7 +615,7 @@ func sendNotificationBatch(ctx context.Context, s *service, batch notificationDe
 				queued := uintOr(timing["queuedAt"], uintOr(d["createdAt"], 0)*1000)
 				timing["queuedAt"], timing["startedAt"], timing["finishedAt"], timing["sendMs"], timing["queueMs"] = queued, start.UnixMilli(), nil, nil, max(start.UnixMilli()-int64(queued), 0)
 			}
-			if err := persistNotificationBinding(b); err != nil {
+			if err := persistNotificationBindingInContext(ctx, b); err != nil {
 				return err
 			}
 		}
@@ -750,12 +790,11 @@ func nextNotificationSchedulerWake(ctx context.Context) (int64, error) {
 func runNotificationScheduler(ctx context.Context, s *service) {
 	watch := newFileChanges()
 	defer watch.close()
-	for _, relative := range []string{"task-settings.json", "app-env.json", "sources.json", "accounts/index.json", "notifications/subscriptions/state.json", "notifications/tasks/.index-watch", "notifications/request-routing/.index-watch"} {
+	for _, relative := range []string{"task-settings.json", "app-env.json", "accounts/index.json", "notifications/subscriptions/state.json", "notifications/tasks/.index-watch", "notifications/request-routing/.index-watch"} {
 		watch.add(filepath.Join(root(), relative))
 	}
 	reason := "startup"
 	for ctx.Err() == nil {
-		_, _ = watch.drain()
 		work := withRuntimeCost(ctx, "notificationDelivery", reason)
 		var delay time.Duration
 		if err := flushNotifications(work, s); err != nil {

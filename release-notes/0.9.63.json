@@ -1,0 +1,17 @@
+[
+  {
+    "section": "fixes",
+    "en": "Reduced idle CPU and disk use by preventing connection heartbeats from triggering a full rescan of notification bindings. Pending deliveries still resume after a restart.",
+    "zh-CN": "修复连接心跳触发通知绑定全量重扫的问题，降低空闲时的 CPU 占用和磁盘读取。重启后仍会恢复待投递通知。"
+  },
+  {
+    "section": "fixes",
+    "en": "Limited Codex activity monitoring to session data and its index. On Windows, checking which process holds a session file now reuses one worker thread to keep handle usage stable.",
+    "zh-CN": "将 Codex 活动监听范围收窄到会话数据及其索引。在 Windows 上，查询会话文件的占用进程时会复用同一条工作线程，避免句柄持续增长。"
+  },
+  {
+    "section": "improvements",
+    "en": "Activity queries that take at least two seconds now log how much time they spend reading sessions, projects and task records, making slow startup queries easier to diagnose.",
+    "zh-CN": "耗时达到两秒的活动查询现在会记录读取会话、项目和任务记录等阶段的用时，便于定位冷启动延迟。"
+  }
+]

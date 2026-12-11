@@ -328,57 +328,27 @@ func repairPaths(directory string, cursor *repairCursor, limit int) ([]string, e
 	return paths, nil
 }
 
+const discoveryDirectoryLimit = 512
+
 type discoveryChanges struct {
 	watcher  *platform.FileWatcher
 	revision atomic.Uint64
+	refresh  atomic.Bool
 	failed   atomic.Bool
-	wake     chan struct{}
 }
 
-func watchDiscovery(paths []string, relevant func(string) bool) (*discoveryChanges, error) {
+func watchDiscovery(tree, file string) (*discoveryChanges, error) {
 	watcher, err := platform.NewFileWatcher()
 	if err != nil {
 		return nil, err
 	}
-	result := &discoveryChanges{watcher: watcher, wake: make(chan struct{}, 1)}
-	input := make([]string, 0, len(paths))
-	roots := map[string]bool{}
-	watchTree := func(path string) error {
-		if platform.FileWatcherRecursive {
-			return watcher.Add(path)
-		}
-		return filepath.WalkDir(path, func(path string, entry os.DirEntry, err error) error {
-			if err != nil {
-				return err
-			}
-			if entry.IsDir() && !roots[path] {
-				if err := watcher.Add(path); err != nil {
-					return err
-				}
-				roots[path] = true
-			}
-			return nil
-		})
+	tree, file = physicalPath(tree), physicalPath(file)
+	directories, err := registerDiscoveryDirectories(tree, file, watcher.Add)
+	if err != nil {
+		_ = watcher.Close()
+		return nil, err
 	}
-	for _, path := range paths {
-		path = physicalPath(path)
-		input = append(input, path)
-		parent := closestDirectory(filepath.Dir(path))
-		if parent == "" {
-			watcher.Close()
-			return nil, errors.New("No watchable parent directory")
-		}
-		if err := watchTree(parent); err != nil {
-			watcher.Close()
-			return nil, err
-		}
-	}
-	signal := func() {
-		select {
-		case result.wake <- struct{}{}:
-		default:
-		}
-	}
+	result := &discoveryChanges{watcher: watcher}
 	go func() {
 		for {
 			select {
@@ -386,28 +356,86 @@ func watchDiscovery(paths []string, relevant func(string) bool) (*discoveryChang
 				if !ok {
 					return
 				}
-				if !platform.FileWatcherRecursive && event.Has(fsnotify.Create) {
-					if state, err := os.Stat(event.Name); err == nil && state.IsDir() {
-						if watchTree(event.Name) != nil {
-							result.failed.Store(true)
+				name := event.Name
+				if !discoveryIncludes(tree, file, name) {
+					continue
+				}
+				if directories[name] && (event.Has(fsnotify.Remove) || event.Has(fsnotify.Rename)) {
+					result.refresh.Store(true)
+				}
+				if event.Has(fsnotify.Create) || event.Has(fsnotify.Rename) {
+					needsWatch := !platform.FileWatcherRecursive && len(directories) < discoveryDirectoryLimit ||
+						belowPath(filepath.Dir(tree), name) || belowPath(filepath.Dir(file), name)
+					if needsWatch && !directories[name] && name != file {
+						if info, err := os.Lstat(name); err == nil && info.IsDir() {
+							result.refresh.Store(true)
 						}
 					}
 				}
-				for _, path := range input {
-					if (belowPath(path, event.Name) || belowPath(event.Name, path)) && (relevant == nil || relevant(event.Name)) {
-						result.revision.Add(1)
-						signal()
-						break
-					}
-				}
+				result.revision.Add(1)
 			case _, ok := <-watcher.Errors:
 				if !ok {
 					return
 				}
 				result.failed.Store(true)
-				signal()
+				return
 			}
 		}
 	}()
 	return result, nil
+}
+
+func discoveryIncludes(tree, file, path string) bool {
+	relative, err := filepath.Rel(tree, path)
+	if err == nil && filepath.IsLocal(relative) {
+		const separator = string(filepath.Separator)
+		if relative == "." || !strings.Contains(separator+relative, separator+".") {
+			return true
+		}
+	}
+	return belowPath(tree, path) || belowPath(file, path)
+}
+
+func registerDiscoveryDirectories(tree, file string, add func(string) error) (map[string]bool, error) {
+	directories := make(map[string]bool)
+	register := func(path string) error {
+		if directories[path] {
+			return nil
+		}
+		if err := add(path); err != nil {
+			return err
+		}
+		directories[path] = true
+		return nil
+	}
+	for _, path := range []string{tree, file} {
+		parent := filepath.Dir(path)
+		for candidate := closestDirectory(parent); !directories[candidate]; candidate = closestDirectory(parent) {
+			if candidate == "" {
+				return nil, errors.New("No watchable parent directory")
+			}
+			if err := register(candidate); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if platform.FileWatcherRecursive {
+		return directories, nil
+	}
+	err := filepath.WalkDir(tree, func(path string, entry os.DirEntry, err error) error {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		if err != nil || !entry.IsDir() {
+			return err
+		}
+		if path != tree && strings.HasPrefix(entry.Name(), ".") {
+			return filepath.SkipDir
+		}
+		if len(directories) >= discoveryDirectoryLimit {
+			return filepath.SkipAll
+		}
+		return register(path)
+	})
+	return directories, err
 }

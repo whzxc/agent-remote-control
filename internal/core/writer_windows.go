@@ -4,7 +4,9 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"sync"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -33,11 +35,47 @@ type rmProcessInfo struct {
 	Restartable int32
 }
 
-func windowsWriterProcesses(_ context.Context, path string) []object {
-	result := []object{}
-	if path == "" {
-		return result
+type windowsWriterQuery struct {
+	ctx    context.Context
+	path   string
+	result chan []object
+}
+
+var windowsWriterQueries = sync.OnceValue(func() chan<- windowsWriterQuery {
+	queries := make(chan windowsWriterQuery)
+	go func() {
+		// Why: Restart Manager retains completion and event handles on each calling OS thread until that thread exits.
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		for query := range queries {
+			if query.ctx.Err() == nil {
+				query.result <- lookupWindowsWriterProcesses(query.path)
+			}
+		}
+	}()
+	return queries
+})
+
+func windowsWriterProcesses(ctx context.Context, path string) []object {
+	if path == "" || ctx.Err() != nil {
+		return []object{}
 	}
+	query := windowsWriterQuery{ctx: ctx, path: path, result: make(chan []object, 1)}
+	select {
+	case windowsWriterQueries() <- query:
+	case <-ctx.Done():
+		return []object{}
+	}
+	select {
+	case result := <-query.result:
+		return result
+	case <-ctx.Done():
+		return []object{}
+	}
+}
+
+func lookupWindowsWriterProcesses(path string) []object {
+	result := []object{}
 	var session uint32
 	var sessionKey [33]uint16
 	if ret, _, _ := procRmStartSession.Call(uintptr(unsafe.Pointer(&session)), 0, uintptr(unsafe.Pointer(&sessionKey[0]))); ret != 0 {

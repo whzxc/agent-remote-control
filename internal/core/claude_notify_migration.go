@@ -249,7 +249,9 @@ func recoverNotificationDeliveries() error {
 			return err
 		}
 	}
-	notificationSignal()
+	if len(rows) > 0 {
+		notificationSignal()
+	}
 	return nil
 }
 

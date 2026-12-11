@@ -119,6 +119,7 @@ type codexActivityMonitor struct {
 	sync.Mutex
 	root                string
 	sampled, discovered time.Time
+	retryWatch          time.Time
 	watch               *discoveryChanges
 	discoveryRevision   uint64
 	files               map[string]codexActivityFile
@@ -366,21 +367,33 @@ func (m *codexActivityMonitor) sample(ctx context.Context, home string, now time
 		if m.watch != nil {
 			_ = m.watch.watcher.Close()
 		}
-		m.root, m.watch, m.sampled, m.discovered = dir, nil, time.Time{}, time.Time{}
+		m.root, m.watch, m.sampled, m.discovered, m.retryWatch = dir, nil, time.Time{}, time.Time{}, time.Time{}
 		m.files, m.known, m.knownIDs, m.active = map[string]codexActivityFile{}, map[string]string{}, nil, nil
 		m.titleStamp, m.titles = nil, nil
-		m.watch, _ = watchDiscovery([]string{dir, filepath.Join(home, "session_index.jsonl")}, nil)
 	}
 	if now.Sub(m.sampled) < 2*time.Second {
 		return slices.Clone(m.active)
 	}
 	m.sampled = now
+	refresh := m.watch != nil && (m.watch.refresh.Load() || m.watch.failed.Load())
+	if refresh {
+		_ = m.watch.watcher.Close()
+		if !m.watch.failed.Load() {
+			m.retryWatch = time.Time{}
+		}
+		m.watch = nil
+	}
+	install := m.watch == nil && !now.Before(m.retryWatch)
+	if install {
+		m.watch, _ = watchDiscovery(dir, filepath.Join(home, "session_index.jsonl"))
+		m.retryWatch = now.Add(30 * time.Second)
+	}
 	paths := map[string]bool{}
 	revision := uint64(0)
 	if m.watch != nil {
 		revision = m.watch.revision.Load()
 	}
-	if now.Sub(m.discovered) >= 30*time.Second || m.watch == nil || m.watch.failed.Load() || revision != m.discoveryRevision {
+	if now.Sub(m.discovered) >= 30*time.Second || install || refresh || revision != m.discoveryRevision {
 		m.discovered, m.discoveryRevision = now, revision
 		discoverCodexActivityPaths(dir, paths)
 	} else {
@@ -464,8 +477,22 @@ func (m *codexActivityMonitor) loadTitles(ctx context.Context, home string) {
 
 func readNativeAgentActivity(ctx context.Context, s *service) (object, error) {
 	defer beginRuntimeWork("activity")()
+	started := time.Now()
+	phaseStart := started
+	phaseMs := object{}
+	finishPhase := func(name string) {
+		end := time.Now()
+		phaseMs[name] = end.Sub(phaseStart).Milliseconds()
+		phaseStart = end
+	}
+	defer func() {
+		if elapsed := time.Since(started); elapsed >= 2*time.Second {
+			_ = appendLog(object{"time": now(), "level": "INFO", "msg": "Slow activity read", "elapsedMs": elapsed.Milliseconds(), "phaseMs": phaseMs})
+		}
+	}()
 	ctx = withRuntimeCost(ctx, "activity", "poll")
 	disabled, err := disabledNativeAgents()
+	finishPhase("agentSettings")
 	if err != nil {
 		return nil, err
 	}
@@ -476,6 +503,7 @@ func readNativeAgentActivity(ctx context.Context, s *service) (object, error) {
 			rows = s.codex.activity.sample(ctx, home, nowAt)
 		}
 	}
+	finishPhase("codexTranscripts")
 	byID := make(map[string]object, len(rows))
 	for _, row := range rows {
 		byID[text(row, "id")] = clone(row)
@@ -499,13 +527,16 @@ func readNativeAgentActivity(ctx context.Context, s *service) (object, error) {
 			byID[thread] = row
 		}
 	}
+	finishPhase("codexLive")
 	agents := object{}
 	ids := []string{}
 	if len(byID) > 0 {
 		ids = append(ids, "codex")
 		sessions := slices.Collect(maps.Values(byID))
 		projects, _ := cachedNativeProjects(ctx, s)
+		finishPhase("projects")
 		records, _ := s.readCodexTaskRecords(ctx)
+		finishPhase("taskRecords")
 		byTask := make(map[string]object, len(records))
 		for _, record := range records {
 			thread := str(dispatchFirstString(record["threadId"], field(record["task"], "threadId")))
@@ -539,6 +570,7 @@ func readNativeAgentActivity(ctx context.Context, s *service) (object, error) {
 		slices.SortFunc(sessions, func(a, b object) int { return cmp.Compare(text(a, "id"), text(b, "id")) })
 		agents["codex"] = object{"sessions": nativeActivitySessions(sessions)}
 	}
+	finishPhase("codexMetadata")
 	byAgent := map[string][]object{}
 	ownedClaude := map[string]bool{}
 	for _, process := range s.agents.processes() {
@@ -565,6 +597,7 @@ func readNativeAgentActivity(ctx context.Context, s *service) (object, error) {
 		}
 		byAgent[agent] = append(byAgent[agent], row)
 	}
+	finishPhase("agentProcesses")
 	if ctx.Value(&peerControlKey) == nil && !slices.Contains(disabled, any("claude")) {
 		if states, err := listNativeAgentStates("claude", true); err == nil {
 			for _, task := range states {
@@ -579,6 +612,7 @@ func readNativeAgentActivity(ctx context.Context, s *service) (object, error) {
 			}
 		}
 	}
+	finishPhase("claudeSessions")
 	for agent, sessions := range byAgent {
 		ids = append(ids, agent)
 		slices.SortFunc(sessions, func(a, b object) int { return cmp.Compare(text(a, "id"), text(b, "id")) })

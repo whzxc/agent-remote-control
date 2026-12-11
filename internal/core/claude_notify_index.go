@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/whzxc/agent-remote-control/internal/canonjson"
 )
 
 func notificationDirectory() string { return filepath.Join(root(), "notifications") }
@@ -287,8 +289,12 @@ func (i *notificationIndex) latestResumable() map[string]bool {
 }
 
 func persistNotificationBinding(binding object) error {
+	return persistNotificationBindingInContext(nil, binding)
+}
+
+func persistNotificationBindingInContext(ctx context.Context, binding object) error {
 	path := notificationBindingPath(text(binding, "threadId"), text(binding, "turnId"))
-	old, err := readNotificationBinding(text(binding, "threadId"), text(binding, "turnId"))
+	old, err := loadNotificationBindingInContext(ctx, path)
 	if err != nil {
 		return err
 	}
@@ -299,7 +305,11 @@ func persistNotificationBinding(binding object) error {
 			delete(binding, "observation")
 		}
 	}
-	if wire(old) == wire(binding) {
+	encoded, err := canonjson.Marshal(binding)
+	if err != nil {
+		return err
+	}
+	if wire(old) == string(encoded) {
 		return nil
 	}
 	key := physicalPath(filepath.Dir(path))
@@ -307,14 +317,17 @@ func persistNotificationBinding(binding object) error {
 	index := notificationIndexes.owners[key]
 	notificationIndexes.Unlock()
 	if index == nil {
-		return saveNotificationBindingRecord(path, binding)
+		return saveNotificationBindingRecord(path, encoded)
 	}
 	projection, err := notificationIndexProjection(binding)
 	if err != nil {
 		return err
 	}
 	defer index.collection.watch.ownWrite(path)()
-	if err = indexChange(context.Background(), path, func() (any, error) { return projection, saveNotificationBindingRecord(path, binding) }); err != nil {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err = indexChange(ctx, path, func() (any, error) { return projection, saveNotificationBindingRecord(path, encoded) }); err != nil {
 		return err
 	}
 	stamp, err := readStamp(path)
@@ -331,16 +344,15 @@ func persistNotificationBinding(binding object) error {
 	return nil
 }
 
-func saveNotificationBindingRecord(path string, binding object) error {
+func saveNotificationBindingRecord(path string, encoded []byte) error {
 	path = filepath.Join(physicalPath(filepath.Dir(path)), filepath.Base(path))
-	if err := save(path, binding); err != nil {
+	if err := saveBytes(path, encoded); err != nil {
 		return err
 	}
 	stamp, err := readStamp(path)
 	if err != nil {
 		return err
 	}
-	encoded := []byte(wire(binding))
 	notificationBindingCache.Lock()
 	defer notificationBindingCache.Unlock()
 	notificationBindingCache.values.remove(path)

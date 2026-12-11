@@ -639,16 +639,19 @@ func newNotificationBinding(thread, turn, cwd, source string, created time.Time)
 		"continuationUntil": 0, "scopeEnd": nil, "scopeStartedAt": created.UnixMilli(), "successor": nil, "observation": nil, "retry": nil}
 }
 
-func applyNotificationRebind(bind, rule object) {
+func applyNotificationRebind(bind, rule object) bool {
 	if localAutoReceipt(bind) {
-		return
+		return false
 	}
 	rebind := obj(rule["rebind"])
 	if rebind == nil {
-		return
+		return false
 	}
+	previous, hadTarget := bind["target"]
+	changed := !hadTarget || previous != rebind["target"] || bind["channel"] != rebind["channel"]
 	bind["target"], bind["channel"] = rebind["target"], rebind["channel"]
 	if rebind["target"] == nil {
+		changed = changed || bind["scopeEnd"] != "source-unbound"
 		bind["scopeEnd"] = "source-unbound"
 	}
 	for _, item := range arr(bind["deliveries"]) {
@@ -659,10 +662,14 @@ func applyNotificationRebind(bind, rule object) {
 		}
 		destination, channel := text(rebind, "target"), rebind["channel"]
 		if d["target"] != destination || d["channel"] != channel {
+			changed = true
 			d["tokenCharged"], d["failures"], d["nextAttemptAt"] = false, 0, 0
 		}
+		priorError, hadError := d["error"]
+		changed = changed || d["status"] != "pending" || !hadError || priorError != nil
 		d["target"], d["channel"], d["status"], d["error"] = destination, channel, "pending", nil
 	}
+	return changed
 }
 
 func bindNotification(ctx context.Context, args object, thread, turn, cwd string, cause object) error {

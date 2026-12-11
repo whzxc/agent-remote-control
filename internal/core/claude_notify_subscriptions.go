@@ -157,10 +157,11 @@ func notificationWakes(d object) bool {
 		d["state"] == "stalled"
 }
 
-func routeNotificationSubscriptions(state, b object, now int64) {
+func routeNotificationSubscriptions(state, b object, now int64) bool {
 	if localAutoReceipt(b) {
-		return
+		return false
 	}
+	changed := false
 	deliveries := arr(b["deliveries"])
 	maxSource := len(deliveries)
 	active := make(map[string]bool)
@@ -193,6 +194,7 @@ func routeNotificationSubscriptions(state, b object, now int64) {
 				})
 				if index >= 0 {
 					obj(deliveries[index])["subscription"] = sub["id"]
+					changed = true
 					continue
 				}
 			}
@@ -202,15 +204,18 @@ func routeNotificationSubscriptions(state, b object, now int64) {
 			d["attemptedAt"], d["tokenCharged"], d["failures"], d["nextAttemptAt"], d["digest"] = 0, false, 0, 0, false
 			d["timing"] = newNotificationTiming(field(source["timing"], "queuedAt"))
 			deliveries = append(deliveries, d)
+			changed = true
 		}
 	}
 	for _, item := range deliveries {
 		d := obj(item)
 		if d["channel"] == "mcp-events" && d["status"] == "pending" && !active[text(d, "subscription")] {
 			d["status"] = "subscription-ended"
+			changed = true
 		}
 	}
 	b["deliveries"] = deliveries
+	return changed
 }
 
 func newNotificationTiming(queued any) object {

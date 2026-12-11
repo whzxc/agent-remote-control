@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -143,6 +144,9 @@ func changeSources[T any](activity bool, modify func(*[]any) (T, error)) (T, err
 	if !reflect.DeepEqual(disk, sourceStore.persisted) {
 		if err := save(path, disk); err != nil {
 			return empty, err
+		}
+		if !maps.Equal(notificationSourceAccessByID(arr(sourceStore.persisted["sources"])), notificationSourceAccessByID(rows)) {
+			wakeNotificationScheduler()
 		}
 	}
 	for _, id := range seenChanges {
