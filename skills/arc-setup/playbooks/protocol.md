@@ -15,7 +15,7 @@ Reply in the user's language and pass `--locale zh-CN` or `--locale en` to every
    - On already signed-in pages within confirmed scope, complete tunnel/API-key/connector creation, risk acknowledgments, and OAuth consent. Pause on missing login, CAPTCHA/challenges, passwords/2FA, payment, or safety-policy confirmations.
    - Never read or print secrets (click the official **Copy** button and apply `{"source":"clipboard"}`; use manual copy only if no Copy control exists).
 4. **Waiting & findings**:
-   - Run `cli setup wait --timeout 60` after external actions; timeouts return successfully—keep waiting rather than inferring completion from UI state.
+   - Run `cli setup wait --timeout 60` after external actions. Timeouts return successfully. Re-read `cli setup next` and continue waiting while the operation is active. Report missing prerequisites or required user actions. Only the verified setup state establishes completion.
    - Re-read `next` on step changes and run any returned `nextAction.command` (ARC ensures Tunnel Client >= 0.0.16 before OpenAI ingress; version findings take precedence over key replacement).
    - `tunnel-credentials` also accepts non-secret `{"tunnelId":"..."}`; `cloudflare-login` and `claude-code-ready` apply `{}` to start.
 5. **Remote verification & ChatGPT fallback**:

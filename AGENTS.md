@@ -17,7 +17,7 @@ MUST = requirement; SHOULD = default unless justified; MAY = option. Keep this f
 
 - No test suites without explicit user authorization. `npm run check` MUST pass before committing (static checks only). Exercise changed checks/features over governed inputs and every reachable lifecycle/recovery state.
 - UI/UX acceptance MUST use browser fixtures (`npm run accept:ui`); reserve `dev:isolated` for native-only behaviors. Acceptance defaults to background (try `screen` `front=auto` first; report why if `front=always` is needed) and never mutates host settings (use `app_env`).
-- Follow Home code-as-SSOT (no implementation-mirror docs/ADRs; no default comments except 1–2 line `Why:` notes) and single-line English Conventional Commits.
+- Follow Home code-as-SSOT (no implementation-mirror docs/ADRs) and single-line English Conventional Commits.
 - Model-facing and maintainer text MUST be English only; product UI and end-user onboarding remain localized (keep `docs/` and `docs/zh-CN/` synchronized; `docs/reference/` is English-only and `cli guide` embeds `docs/reference/cli.md`). Define `MUST`/`SHOULD`/`MAY` once at top of guide responses, one rule per sentence, and keep Layer-1 default `guide()` within 4,000 serialized bytes.
 
 ## UI design & implementation
