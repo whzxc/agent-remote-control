@@ -4,6 +4,7 @@ import path from 'node:path';
 import {
   fileDigest,
   dependencyEnv,
+  releaseDownloadBase,
   type InstallerReceipt,
   type PlatformBuild,
   type StageTimer,
@@ -118,7 +119,7 @@ export async function buildWindows({ sourceSha, version, output, env, timer }: P
       target,
       version,
       output,
-      base: `https://github.com/whzxc/agent-remote-control/releases/download/v${version}`,
+      base: releaseDownloadBase(version),
       env,
     });
     if (
@@ -147,7 +148,7 @@ export async function buildMac({ sourceSha, output, env, timer }: Omit<PlatformB
       target,
       version,
       output,
-      base: `https://github.com/whzxc/agent-remote-control/releases/download/v${version}`,
+      base: releaseDownloadBase(version),
       env,
     });
     if (

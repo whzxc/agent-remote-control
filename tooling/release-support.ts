@@ -3,6 +3,10 @@ import { promisify } from 'node:util';
 import { appendFileSync, createReadStream } from 'node:fs';
 import { createHash } from 'node:crypto';
 
+export const releaseRepository = 'w2hq/agent-remote-control';
+export const releaseDownloadBase = (version: string) =>
+  `https://github.com/${releaseRepository}/releases/download/v${version}`;
+
 export type ReleaseAsset = { name: string; size: number; digest: string };
 export type RemoteAsset = { id: number; name: string; state: string; size: number; digest?: string };
 export type GitHubRelease = {

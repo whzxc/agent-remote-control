@@ -35,6 +35,8 @@ import { macosSigningIdentity } from './macos-signing.ts';
 import {
   gh,
   ghTransfer,
+  releaseRepository as repo,
+  releaseDownloadBase,
   releaseByTag,
   releaseById,
   requireDraftRelease,
@@ -57,8 +59,7 @@ import {
 } from './release-support.ts';
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 let version = buildVersion();
-const repo = 'whzxc/agent-remote-control';
-let base = `https://github.com/${repo}/releases/download/v${version}`;
+let base = releaseDownloadBase(version);
 const [mode, ...args] = process.argv.slice(2);
 const runCheck = (env?: NodeJS.ProcessEnv) =>
   runCommand('npm', ['run', 'check'], { env: releaseCheckEnvironment(buildOnlyEnv(env)) });
@@ -190,8 +191,6 @@ async function finalize(
   return manifest;
 }
 
-const releaseBase = () => `https://github.com/${repo}/releases/download/v${version}`;
-
 async function localRehearsal(output: string, keyDirectory: string, selected: string[]) {
   if (!path.isAbsolute(output) || !path.isAbsolute(keyDirectory))
     throw new Error('Use absolute output and test-key directories.');
@@ -319,7 +318,7 @@ async function coordinateRelease(
       if (!resume) notes = await readReleaseNotes(version, { dryRun });
       env.ARC_BUILD_VERSION = version;
       process.env.ARC_BUILD_VERSION = version;
-      base = releaseBase();
+      base = releaseDownloadBase(version);
       console.log(`Release v${version} from ${sourceSha}; platforms: ${platforms.join(',')}; no version commit`);
     });
     if (resume) {
@@ -557,7 +556,7 @@ if (mode === 'release') {
       throw new Error('Local rehearsal requires --dry-run --version X.Y.Z --local-output DIR --test-keys DIR.');
     }
     version = stableVersion(options.version);
-    base = releaseBase();
+    base = releaseDownloadBase(version);
     await localRehearsal(options['local-output'], options['test-keys'], releasePlatforms(options.platforms));
   } else {
     await coordinateRelease(options, { resume, dryRun });
