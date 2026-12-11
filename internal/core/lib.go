@@ -191,6 +191,8 @@ func save(path string, value any) error {
 	return saveBytes(path, data)
 }
 
+var fixturePersistenceHook func(path, phase string, offset uint64) error
+
 func saveBytes(path string, data []byte) error {
 	parent := filepath.Dir(path)
 	before, _ := readStamp(parent)
@@ -204,6 +206,9 @@ func saveBytes(path string, data []byte) error {
 	}
 	defer os.Remove(temp)
 	_, writeErr := file.Write(data)
+	if writeErr == nil {
+		writeErr = file.Sync()
+	}
 	if err = errors.Join(writeErr, file.Close()); err != nil {
 		return fmt.Errorf("File operation failed at write-temporary for %s: %w", temp, err)
 	}

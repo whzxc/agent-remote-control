@@ -296,7 +296,6 @@ func coordinationOwnerInputs(owner string, row object, resources []string) ([]co
 			}
 			event.EvidenceRefs = []coordinationEvidenceRef{}
 			event.OccurredAt = axOptional(field(row["terminal"], "endedAt"))
-			endCoordinationBaseline(thread, turn)
 		}
 	case "receipt":
 		state := readReceiptState(text(row, "state"), true)
@@ -324,7 +323,6 @@ func coordinationOwnerInputs(owner string, row object, resources []string) ([]co
 				return nil, err
 			}
 			event.EvidenceRefs = []coordinationEvidenceRef{}
-			endCoordinationBaseline(thread, turn)
 		}
 	}
 	return events, nil
@@ -954,6 +952,17 @@ func saveCoordinationOwner(path string, row object, owner string) error {
 	}
 	if needsProjection || owner == "receipt" {
 		markCoordinationOwner(path)
+	}
+	if owner == "dispatch" || owner == "agent" {
+		for _, item := range pending {
+			if field(item, "kind") == "turn.terminal" {
+				for _, ref := range arr(field(item, "threadRefs")) {
+					if thread, turn := text(ref, "threadId"), text(ref, "turnId"); thread != "" && turn != "" {
+						endCoordinationBaseline(thread, turn)
+					}
+				}
+			}
+		}
 	}
 	return nil
 }

@@ -173,10 +173,17 @@ export async function nativeControl(script: string, extraEnv: Record<string, str
     return result;
   };
   const shell = async (command: string) => {
+    const env = { ...process.env, ARC_STATE_DIR: path.join(directory, 'state') };
+    if (process.platform === 'win32') {
+      const quoted = `"${executable.replaceAll('"', '\\"')}"`;
+      return promisify(execFile)(
+        process.env.ComSpec || 'cmd.exe',
+        ['/d', '/s', '/c', command.replace('arc cli', `${quoted} cli`)],
+        { env },
+      );
+    }
     const quoted = "'" + executable.replaceAll("'", "'\\''") + "'";
-    return promisify(execFile)('/bin/sh', ['-c', command.replace('arc cli', `${quoted} cli`)], {
-      env: { ...process.env, ARC_STATE_DIR: path.join(directory, 'state') },
-    });
+    return promisify(execFile)('/bin/sh', ['-c', command.replace('arc cli', `${quoted} cli`)], { env });
   };
   const desktopGet = async (route: string) => {
     const { stdout } = await promisify(execFile)(executable, ['desktop-get', route], {
@@ -199,7 +206,7 @@ export async function nativeControl(script: string, extraEnv: Record<string, str
     },
     async close() {
       await stop();
-      await rm(directory, { recursive: true, force: true, maxRetries: 3 });
+      await rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     },
   };
 }

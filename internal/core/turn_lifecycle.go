@@ -431,16 +431,27 @@ func acpResponseTurn(key turnKey, response object) turnEvidence {
 }
 
 func antigravityResultTurn(key turnKey, result object, hasResponse bool) turnEvidence {
-	switch {
-	case result["status"] == "SUCCESS":
+	switch text(result, "status") {
+	case "SUCCESS":
+		if result["error"] != nil {
+			return turnEvidence{}
+		}
 		if len(arr(result["denied_actions"])) > 0 && !hasResponse {
 			return recordedTurnEvidence(key, "failed", 0)
 		}
 		return recordedTurnEvidence(key, "completed", 0)
-	case result["finished_reason"] == "interrupted":
+	case "CANCELLED", "CANCELED", "INTERRUPTED":
 		return recordedTurnEvidence(key, "cancelled", 0)
-	default:
+	case "FAILED", "ERROR":
 		return recordedTurnEvidence(key, "failed", 0)
+	default:
+		if result["finished_reason"] == "interrupted" {
+			return recordedTurnEvidence(key, "cancelled", 0)
+		}
+		if text(result, "status") != "" {
+			return recordedTurnEvidence(key, "failed", 0)
+		}
+		return turnEvidence{}
 	}
 }
 

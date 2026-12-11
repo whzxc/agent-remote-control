@@ -3950,6 +3950,131 @@
       }
     },
     {
+      "name": "agent_reconcile_plan",
+      "description": "Read-only dry-run verification and recovery plan for a single ended non-Codex Agent task and its detached task-host journal. Validates full contiguous journal prefix from offset 1, exited host/agent OS identity, exit record without drain errors, write proof, and non-conflicting terminal outcome without writing or sending outbound responses. Optional device selects one directly paired member.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string",
+            "minLength": 1,
+            "not": {
+              "const": "codex"
+            },
+            "description": "Non-Codex Agent ID: antigravity, pi, opencode, or an ACP manifest ID."
+          },
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetRequestId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Optional target dispatch receipt UUID to validate against the task journal."
+          },
+          "device": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Directly paired member ID or unique name from query devices. Omit for local execution."
+          }
+        },
+        "required": [
+          "agent",
+          "taskId"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "example": {
+        "agent": "antigravity",
+        "taskId": "00000000-0000-4000-8000-000000000001"
+      }
+    },
+    {
+      "name": "agent_reconcile",
+      "description": "Explicitly apply a verified single-task passive journal recovery plan for an ended non-Codex Agent task using planHash from agent_reconcile_plan. Revalidates all journal, exit, identity, origin, and hash invariants under consistent task-then-receipt locking and commits durable terminal state idempotently without duplicate notifications or dispatches.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string",
+            "minLength": 1,
+            "not": {
+              "const": "codex"
+            },
+            "description": "Non-Codex Agent ID: antigravity, pi, opencode, or an ACP manifest ID."
+          },
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "planHash": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Deterministic planHash returned by query agent_reconcile_plan."
+          },
+          "targetRequestId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Optional target dispatch receipt UUID to reconcile."
+          },
+          "expectedTaskHash": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional expectedTaskHash from agent_reconcile_plan."
+          },
+          "expectedReceiptHash": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional expectedReceiptHash from agent_reconcile_plan."
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Optional UUID for idempotent reconciliation operation receipt."
+          },
+          "waitMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120000,
+            "description": "Milliseconds to wait synchronously for the operation result. Default 25000."
+          },
+          "device": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Directly paired member ID or unique name from query devices. Omit for local execution."
+          }
+        },
+        "required": [
+          "agent",
+          "taskId",
+          "planHash"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "example": {
+        "agent": "antigravity",
+        "taskId": "00000000-0000-4000-8000-000000000001",
+        "planHash": "<planHash>"
+      }
+    },
+    {
       "name": "agent_interrupt",
       "description": "Request cancellation of a non-Codex task. The request records intent; Pi abort acknowledgement also leaves the turn active until native settlement confirms interruption. Confirm terminal status with agent_wait. Optional device selects one directly paired member; task reads are limited to tasks dispatched by this controller.",
       "inputSchema": {
@@ -10206,6 +10331,30 @@
           "receipt"
         ],
         "tier": "default",
+        "conditional": false
+      },
+      "agent_reconcile_plan": {
+        "group": "agent",
+        "presets": [
+          "common",
+          "readOnly"
+        ],
+        "requires": [
+          "agent_read"
+        ],
+        "tier": "advanced",
+        "conditional": false
+      },
+      "agent_reconcile": {
+        "group": "agent",
+        "presets": [
+          "common"
+        ],
+        "requires": [
+          "agent_reconcile_plan",
+          "receipt"
+        ],
+        "tier": "advanced",
         "conditional": false
       },
       "runtime_metrics": {

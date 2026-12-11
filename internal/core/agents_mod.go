@@ -94,12 +94,30 @@ func (s *service) nativeAgentTask(agent, taskID string) (object, error) {
 	return task, nil
 }
 
+var fixtureReattachTimeout func(taskID string) time.Duration
+
+func processClosed(p *nativeAgentProcess) bool {
+	if p == nil {
+		return true
+	}
+	select {
+	case <-p.done:
+		return true
+	default:
+		return false
+	}
+}
+
 func reloadNativeAgentHosts(ctx context.Context, s *service) error {
 	for _, index := range taskHostIndexes() {
 		client := newTaskHostClient(index)
 		taskID := text(index, "taskId")
-		if !client.alive() && client.exit() == nil || s.agents.process(taskID) != nil {
-			continue
+		if existing := s.agents.process(taskID); existing != nil {
+			if !processClosed(existing) {
+				continue
+			}
+			// Why: Clean up stale same-core dead consumer mappings so startup/passive reattach can recover.
+			s.agents.publish(taskID, nil)
 		}
 		task, err := s.nativeAgentTask(text(index, "agent"), taskID)
 		if err != nil || task["archived"] == true || task["processSession"] != index["processSession"] {
@@ -114,18 +132,37 @@ func reloadNativeAgentHosts(ctx context.Context, s *service) error {
 		if checkpoint != nil && uintOr(checkpoint["hostPid"], 0) == uintOr(index["hostPid"], 0) && checkpoint["hostStart"] == index["hostStart"] {
 			maps.Copy(merged, checkpoint)
 		}
+		if !client.alive() && (merged["promptSequence"] == nil || task["processState"] == "exited") {
+			// Why: Leave pre-fix dead hosts lacking persisted promptSequence or already-exited tasks for explicit passive plan/apply reconciliation.
+			continue
+		}
+		if !client.alive() && client.exit() == nil {
+			if !agentTurnTerminal(task) {
+				recordEndedHostRejection(taskID, text(task, "processSession"), verifyAgentExitRecord(task, nil))
+			}
+			continue
+		}
 		task["taskHost"] = merged
 		p := newNativeAgentProcess(driver, task)
 		p.host = newTaskHostClient(merged)
 		p.attachmentSession = text(s.metadata, "instance")
 		p.activePrompt = text(merged, "promptId")
+		if p.activePrompt == "" {
+			p.activePrompt = deriveHostedPromptID(driver.id, merged)
+		}
 		for _, interaction := range arr(task["pendingInteractions"]) {
 			p.pending[wire(field(interaction, "id"))] = obj(interaction)
 		}
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		replay, stop := context.WithTimeout(ctx, 10*time.Second)
+		timeout := 10 * time.Second
+		if fixtureReattachTimeout != nil {
+			if custom := fixtureReattachTimeout(taskID); custom > 0 {
+				timeout = custom
+			}
+		}
+		replay, stop := context.WithTimeout(ctx, timeout)
 		status, issue := p.host.status(replay)
 		if issue != nil {
 			status = p.host.exit()
@@ -143,9 +180,23 @@ func reloadNativeAgentHosts(ctx context.Context, s *service) error {
 		p.task["taskHost"] = merged
 		p.task["processState"] = "recovering"
 		last := max(1, uintOr(status["nextOffset"], 1)) - 1
+		p.replayTarget = last
 		run, cancel := context.WithCancel(context.Background())
 		p.cancel = cancel
+		admitted := make(chan bool, 1)
+		p.reattachGate = func(live bool) bool {
+			ok := live || admitEndedHost(ctx, p)
+			admitted <- ok
+			return ok
+		}
 		go p.runHosted(run)
+		if !<-admitted {
+			cancel()
+			stop()
+			<-p.done
+			continue
+		}
+		exitedDuringReplay := false
 		for replay.Err() == nil {
 			changed := p.signal()
 			if uintOr(field(p.snapshot()["taskHost"], "ackedOffset"), 0) >= last {
@@ -154,23 +205,229 @@ func reloadNativeAgentHosts(ctx context.Context, s *service) error {
 			select {
 			case <-changed:
 			case <-p.done:
-				p.recoverHostedReceipt(replay)
-				stop()
+				exitedDuringReplay = true
+			case <-replay.Done():
+			}
+			if exitedDuringReplay {
+				break
+			}
+		}
+		if !exitedDuringReplay && replay.Err() == nil && !client.alive() {
+			// Why: Dead replay still writes exitCode and closes p.done; wait so dead consumers are not published active.
+			select {
+			case <-p.done:
+				exitedDuringReplay = true
 			case <-replay.Done():
 			}
 		}
-		if replay.Err() != nil && uintOr(field(p.snapshot()["taskHost"], "ackedOffset"), 0) < last {
+		timedOut := errors.Is(replay.Err(), context.DeadlineExceeded)
+		if timedOut && uintOr(field(p.snapshot()["taskHost"], "ackedOffset"), 0) < last {
 			cancel()
 			stop()
 			<-p.done
+			p.persistMu.Lock()
+			p.mu.Lock()
+			snap := clone(p.task)
+			if p.durableTask != nil && uintOr(field(p.durableTask["taskHost"], "ackedOffset"), 0) >= uintOr(field(snap["taskHost"], "ackedOffset"), 0) {
+				snap = clone(p.durableTask)
+			}
+			snap["reattachError"] = "TASK_HOST_REPLAY_TIMEOUT"
+			snap["reattachTimedOutAt"] = now()
+			snap["processState"] = "reattach-timeout"
+			p.mu.Unlock()
+			if saveErr := saveNativeAgentTask(snap); saveErr != nil {
+				recordLog("WARN", "Task "+taskID+" reattach timeout persistence: "+saveErr.Error(), nil)
+			}
+			p.persistMu.Unlock()
 			recordLog("WARN", "Task "+taskID+" could not reattach: TASK_HOST_REPLAY_TIMEOUT", nil)
 			continue
 		}
+		if replay.Err() != nil && !exitedDuringReplay && uintOr(field(p.snapshot()["taskHost"], "ackedOffset"), 0) < last {
+			cancel()
+			stop()
+			<-p.done
+			continue
+		}
 		stop()
-		p.recoverHostedReceipt(ctx)
-		s.agents.publish(taskID, p)
+		if !processClosed(p) {
+			if text(p.snapshot(), "reattachError") != "" {
+				_ = p.checkpoint(func(state object) {
+					delete(state, "reattachError")
+					delete(state, "reattachTimedOutAt")
+					if state["processState"] == "reattach-timeout" || state["processState"] == "recovering" {
+						state["processState"] = "running"
+					}
+				})
+			}
+			p.recoverHostedReceipt(ctx)
+			s.agents.publish(taskID, p)
+		} else {
+			p.recoverHostedReceipt(ctx)
+		}
 	}
 	return nil
+}
+
+func admitEndedHost(ctx context.Context, p *nativeAgentProcess) bool {
+	p.mu.Lock()
+	task := clone(p.durableTask)
+	p.mu.Unlock()
+	if err := proveEndedHostReplay(ctx, task, p.host.exit(), p.activePrompt); err != nil {
+		taskID := text(task, "taskId")
+		recordLog("WARN", "Task "+taskID+" could not reattach: "+err.Error(), nil)
+		recorded := recordEndedHostRejection(taskID, text(task, "processSession"), err)
+		p.mu.Lock()
+		if recorded == nil {
+			recorded = task
+		}
+		p.task, p.durableTask = recorded, clone(recorded)
+		p.signalChangedLocked()
+		p.mu.Unlock()
+		return false
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, record := range []object{p.task, p.durableTask} {
+		if record["reattachError"] != nil {
+			if record["error"] == record["reattachError"] {
+				delete(record, "error")
+			}
+			delete(record, "reattachError")
+			delete(record, "reattachTimedOutAt")
+		}
+	}
+	return true
+}
+
+// Why: An ended host cannot be asked again, so its tail is persisted only when host, exit, journal and turn evidence agree.
+func proveEndedHostReplay(ctx context.Context, task, exit object, activePrompt string) error {
+	if _, err := readAgentHostRecord(task); err != nil {
+		return err
+	}
+	if err := verifyAgentExitRecord(task, exit); err != nil {
+		return err
+	}
+	taskHost := obj(task["taskHost"])
+	rows, err := readAgentProofJournal(text(taskHost, "journalPath"), false)
+	if err != nil {
+		return err
+	}
+	first, last := uintOr(rows[0]["offset"], 0), uintOr(rows[len(rows)-1]["offset"], 0)
+	acked := uintOr(taskHost["ackedOffset"], 0)
+	if acked > last {
+		return errors.New("JOURNAL_TAMPERED: persisted ackedOffset exceeds journal end")
+	}
+	if first > acked+1 {
+		return errors.New("TASK_HOST_JOURNAL_GAP: journal does not continue from the persisted offset")
+	}
+	if uintOr(exit["nextOffset"], 0) != last+1 {
+		return errors.New("JOURNAL_TAMPERED: exit nextOffset does not match journal end")
+	}
+	var written uint64
+	for _, row := range rows {
+		if row["kind"] == "write" {
+			written = uintOr(field(row["frame"], "sequence"), 0)
+		}
+	}
+	// Why: A compacted journal may retain no write, but a complete one must end at the host's last received write.
+	received, ok := uintValue(exit["receivedSequence"])
+	if !ok || uintOr(taskHost["receivedSequence"], 0) > received || written != received && (written != 0 || first == 1) {
+		return errors.New("JOURNAL_TAMPERED: write sequence mismatch with exit record")
+	}
+	if acked == last {
+		return nil
+	}
+
+	agent := text(task, "agent")
+	projected, pending := clone(task), map[string]object{}
+	for _, row := range rows {
+		if uintOr(row["offset"], 0) <= acked {
+			continue
+		}
+		switch row["kind"] {
+		case "stdout":
+			frame, _ := decodeAgentStdout([]byte(text(row, "frame")))
+			consumeAgentStdoutFrame(agent, projected, nil, &activePrompt, nil, nil, false, frame)
+		case "write":
+			applyAgentWriteRow(projected, pending, &activePrompt, row)
+		}
+	}
+	before, after := readAgentTurn(task), readAgentTurn(projected)
+	if slices.Equal(before.terminals, after.terminals) {
+		_, err := verifyAgentSessionBinding(agent, rows, acked+1, text(task, "sessionId"))
+		return err
+	}
+	if _, ok := after.terminal(); !ok {
+		return errors.New("TERMINAL_CONFLICT: journal terminals disagree")
+	}
+	receipt, err := loadEndedHostReceipt(ctx, task)
+	if err != nil {
+		return err
+	}
+	write, err := proveAgentPromptWrite(task, rows, received, receipt)
+	if err != nil {
+		return err
+	}
+	if write.source == compactedPromptSource && uintOr(exit["firstOffset"], 0) != first {
+		return errors.New("JOURNAL_TAMPERED: exit firstOffset does not match journal start")
+	}
+	if _, err := verifyAgentSessionBinding(agent, rows, write.journalOffset, text(task, "sessionId")); err != nil {
+		return err
+	}
+	settled, err := verifyAgentTurnProvenance(task, rows, write, acked)
+	if err == nil && !settled {
+		err = errors.New("TERMINAL_EVIDENCE_MISSING: terminal does not belong to the current turn write")
+	}
+	return err
+}
+
+func loadEndedHostReceipt(ctx context.Context, task object) (object, error) {
+	request := text(task["taskHost"], "requestId")
+	if request == "" {
+		return nil, nil
+	}
+	path, err := agentReceiptStore().path(request)
+	if err != nil {
+		return nil, err
+	}
+	value, err := cachedLoadInContext(ctx, path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	row := obj(value)
+	if row["requestId"] != request || row["taskId"] != task["taskId"] || row["agent"] != task["agent"] || row["turnId"] != task["turnId"] {
+		return nil, errors.New("RECEIPT_IDENTITY_MISMATCH: receipt does not match task/agent/turn")
+	}
+	return row, nil
+}
+
+// Why: Only diagnostics are added, so offset, status, exit state and ownership stay as last committed.
+func recordEndedHostRejection(taskID, processSession string, issue error) object {
+	unlock := lockReceipt("agent-task:" + taskID)
+	defer unlock()
+	task, err := loadRawAgentTask(taskID)
+	if err != nil {
+		recordLog("WARN", "Task "+taskID+" reattach diagnostic: "+err.Error(), nil)
+		return nil
+	}
+	detail := issue.Error()
+	// Why: A saved terminal stays resumable and keeps its own failure; only an unresolved turn is held.
+	held := !agentTurnTerminal(task)
+	if task["processSession"] != processSession || held && task["reattachError"] == detail || !held && task["error"] != nil {
+		return task
+	}
+	task["error"] = detail
+	if held {
+		task["reattachError"] = detail
+	}
+	if err := saveNativeAgentTask(task); err != nil {
+		recordLog("WARN", "Task "+taskID+" reattach diagnostic: "+err.Error(), nil)
+		return nil
+	}
+	return task
 }
 
 func (s *service) startNativeAgent(ctx context.Context, driver nativeAgentDriver, task object, resume bool) (*nativeAgentProcess, error) {
@@ -434,7 +691,7 @@ func nativeAgentPrompt(ctx context.Context, r operationRequest, process *nativeA
 	if agentTurnActive(task) {
 		return nil, errors.New("AGENT_TURN_ACTIVE")
 	}
-	if task["status"] == "unknown" {
+	if task["status"] == "unknown" || task["consumerFault"] != nil || text(task, "reattachError") != "" {
 		return nil, errors.New("AGENT_TURN_UNCONFIRMED")
 	}
 	args := obj(row["arguments"])
@@ -488,26 +745,33 @@ func nativeAgentPrompt(ctx context.Context, r operationRequest, process *nativeA
 	if err := agentReceiptCheckpoint(ctx, row, "submitting"); err != nil {
 		return nil, err
 	}
-	process.mu.Lock()
-	process.task["turnId"], process.task["output"], process.task["outputTruncated"], process.task["error"] = turn, "", false, nil
-	process.task["deniedActions"], process.task["toolErrors"] = []any{}, []any{}
-	process.task["origin"], process.task["dispatch"], process.task["coordination"] = currentOrigin(ctx), dispatch, admission
-	if process.driver.id != "antigravity" {
-		process.task["configured"] = dispatch["sessionConfirmation"]
-	}
-	delete(process.task, "_turnLifecycle")
-	process.task["status"] = "running"
-	delete(process.task, "lastMessage")
-	observeAgentOwner(process.task, "running")
-	process.activePrompt, process.settled = promptID, observed
-	if process.host != nil {
-		host := dispatchSetSection(process.task, "taskHost")
-		host["requestId"], host["promptId"] = row["requestId"], promptID
-	}
-	process.events.observe(taskID, "arc/user", object{"turnId": turn, "text": prompt})
-	err := process.persistLocked()
-	task = clone(process.task)
-	process.mu.Unlock()
+	err := process.checkpointWithHook(func(candidate object) {
+		candidate["turnId"], candidate["output"], candidate["outputTruncated"], candidate["error"] = turn, "", false, nil
+		candidate["deniedActions"], candidate["toolErrors"] = []any{}, []any{}
+		candidate["origin"], candidate["dispatch"], candidate["coordination"] = currentOrigin(ctx), dispatch, admission
+		if process.driver.id != "antigravity" {
+			candidate["configured"] = dispatch["sessionConfirmation"]
+		}
+		delete(candidate, "_turnLifecycle")
+		candidate["status"] = "running"
+		delete(candidate, "lastMessage")
+		delete(candidate, "stopReason")
+		delete(candidate, "reattachError")
+		delete(candidate, "reattachTimedOutAt")
+		observeAgentOwner(candidate, "running")
+		if process.host != nil {
+			host := dispatchSetSection(candidate, "taskHost")
+			host["requestId"], host["promptId"] = row["requestId"], promptID
+			delete(host, "promptSequence")
+			delete(host, "promptResponded")
+			delete(host, "promptWriteProof")
+			delete(host, "unconfirmedWrite")
+		}
+	}, func() {
+		process.activePrompt, process.settled = promptID, observed
+		process.events.observe(taskID, "arc/user", object{"turnId": turn, "text": prompt})
+		task = clone(process.task)
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -526,7 +790,9 @@ func nativeAgentPrompt(ctx context.Context, r operationRequest, process *nativeA
 		frame = object{"event": "user", "message": object{"content": prompt}}
 	}
 	if err := process.frame(ctx, frame); err != nil {
-		_ = process.checkpoint(observeAgentLoss)
+		if !strings.HasPrefix(err.Error(), "CONSUMER_PERSISTENCE_FAILED") {
+			_ = process.checkpoint(observeAgentLoss)
+		}
 		return nil, fmt.Errorf("SUBMISSION_UNCONFIRMED: %w", err)
 	}
 	if err := recordAgentDispatchSubmission(task); err != nil {
@@ -536,9 +802,15 @@ func nativeAgentPrompt(ctx context.Context, r operationRequest, process *nativeA
 		object{"op": r.name, "at": row["createdAt"], "requestId": row["requestId"]}))
 	select {
 	case <-observed:
+	case <-process.faultSignal():
+		fault := process.faultSnapshot()
+		return nil, fmt.Errorf("SUBMISSION_UNCONFIRMED: consumer persistence failed: %s", text(fault, "message"))
 	case <-process.done:
 	case <-ctx.Done():
 		return nil, fmt.Errorf("SUBMISSION_UNCONFIRMED: %w", ctx.Err())
+	}
+	if fault := process.faultSnapshot(); fault != nil {
+		return nil, fmt.Errorf("SUBMISSION_UNCONFIRMED: consumer persistence failed: %s", text(fault, "message"))
 	}
 	task = process.snapshot()
 	if !agentTurnTerminal(task) {
@@ -654,6 +926,10 @@ func sendNativeAgentTask(ctx context.Context, r operationRequest, row object) (a
 	}
 	p := r.service.agents.process(taskID)
 	if p != nil {
+		if p.faultSnapshot() != nil {
+			guard()
+			return nil, errors.New("CONSUMER_PERSISTENCE_FAILED: reconcile task persistence fault before sending")
+		}
 		select {
 		case <-p.done:
 			p = nil
@@ -661,7 +937,7 @@ func sendNativeAgentTask(ctx context.Context, r operationRequest, row object) (a
 		}
 	}
 	if p == nil {
-		if state["status"] == "unknown" || agentTurnActive(state) {
+		if state["status"] == "unknown" || agentTurnActive(state) || state["consumerFault"] != nil || text(state, "reattachError") != "" {
 			guard()
 			return nil, errors.New("AGENT_TURN_UNCONFIRMED")
 		}
@@ -809,33 +1085,33 @@ func respondNativeAgentInteraction(ctx context.Context, p *nativeAgentProcess, i
 	if err := p.frame(ctx, response); err != nil {
 		return fmt.Errorf("SUBMISSION_UNCONFIRMED: %w", err)
 	}
-	p.mu.Lock()
-	delete(p.pending, key)
-	if len(p.pending) == 0 && p.task["status"] == "waiting-permission" {
-		observeAgentOwner(p.task, "running")
-	}
-	p.events.observe(taskID, "arc/interaction-resolved", object{"id": item["id"], "turnId": item["turnId"]})
-	p.events.Lock()
-	if timeline := p.events.taskTimelines[taskID]; timeline != nil {
-		answered := object{"id": item["id"], "method": item["method"], "backendSession": p.task["processSession"], "params": object{"turnId": item["turnId"]}}
-		result := object{"decision": "accept"}
-		switch {
-		case args["cancelled"] == true:
-			result = object{"answers": object{}}
-		case args["value"] != nil:
-			result = object{"answer": args["value"]}
-		case args["confirmed"] == false || slices.ContainsFunc(arr(field(item["params"], "options")), func(option any) bool {
-			return field(option, "optionId") == args["optionId"] && strings.HasPrefix(text(option, "kind"), "reject")
-		}):
-			result["decision"] = "decline"
+	origin := currentOrigin(ctx)
+	err := p.checkpointInteractionResolution(func(candidate object, pending map[string]object) {
+		delete(pending, key)
+		if len(pending) == 0 && candidate["status"] == "waiting-permission" {
+			observeAgentOwner(candidate, "running")
 		}
-		origin := currentOrigin(ctx)
-		timeline.answered(answered, object{"result": result, "native": args, "origin": origin,
-			"answeredBy": interactionAnsweredBy(origin), "resolvedAt": now()})
-	}
-	p.events.Unlock()
-	err := p.persistLocked()
-	p.mu.Unlock()
+	}, func() {
+		p.events.observe(taskID, "arc/interaction-resolved", object{"id": item["id"], "turnId": item["turnId"]})
+		p.events.Lock()
+		if timeline := p.events.taskTimelines[taskID]; timeline != nil {
+			answered := object{"id": item["id"], "method": item["method"], "backendSession": p.task["processSession"], "params": object{"turnId": item["turnId"]}}
+			result := object{"decision": "accept"}
+			switch {
+			case args["cancelled"] == true:
+				result = object{"answers": object{}}
+			case args["value"] != nil:
+				result = object{"answer": args["value"]}
+			case args["confirmed"] == false || slices.ContainsFunc(arr(field(item["params"], "options")), func(option any) bool {
+				return field(option, "optionId") == args["optionId"] && strings.HasPrefix(text(option, "kind"), "reject")
+			}):
+				result["decision"] = "decline"
+			}
+			timeline.answered(answered, object{"result": result, "native": args, "origin": origin,
+				"answeredBy": interactionAnsweredBy(origin), "resolvedAt": now()})
+		}
+		p.events.Unlock()
+	})
 	if err != nil {
 		return fmt.Errorf("SUBMISSION_UNCONFIRMED: %w", err)
 	}
@@ -845,6 +1121,7 @@ func respondNativeAgentInteraction(ctx context.Context, p *nativeAgentProcess, i
 var nativeAgentMutationHandlers = map[string]func(context.Context, operationRequest, object) (any, error){
 	"agent_create": createNativeAgentTask, "agent_send": sendNativeAgentTask, "agent_interrupt": interruptNativeAgentTask,
 	"agent_respond": respondNativeAgentTask, "agent_archive": archiveNativeAgentTask, "agent_review": reviewNativeAgentTask,
+	"agent_reconcile": applyNativeAgentReconcile,
 }
 
 func dispatchRegisteredAgent(_ *service, agent string) bool {
@@ -881,6 +1158,7 @@ func init() {
 	registerOperation("agent_read", readNativeAgentOperation, nil)
 	registerOperation("agent_wait", waitNativeAgentOperation, nil)
 	registerOperation("agent_tasks", listNativeAgentOperation, nil)
+	registerOperation("agent_reconcile_plan", planNativeAgentReconcile, nil)
 	registerOperation("task_activity", func(ctx context.Context, r operationRequest) (any, error) {
 		return taskActivity(ctx, r.service, "")
 	}, nil)
