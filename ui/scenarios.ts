@@ -171,6 +171,29 @@ function readTimeline(timeline: AgentTimeline, recent: boolean) {
   });
 }
 export function scenarioResponse(path: string, method: string, body?: unknown): unknown {
+  const reads = responses.livePreviewReads as boolean[] | undefined;
+  if (reads) {
+    if (path === 'fixture/live-preview-reads' && method === 'POST') {
+      const result = reads.splice(0);
+      return result;
+    }
+    if (path === 'fixture/live-preview-update' && method === 'POST') {
+      const timeline = responses['agents/timeline/fixture-task-0'] as AgentTimeline;
+      const last = timeline.entries.at(-1)!;
+      timeline.entries.push({
+        ...last,
+        id: 'fixture-live-update',
+        phase: undefined,
+        text: 'Synthetic live update sentinel',
+        cursor: timeline.cursor + 1,
+        position: (last.position ?? 0) + 1,
+      });
+      timeline.cursor++;
+      return {};
+    }
+    if (path === 'agents/conversations/timeline' && method === 'POST')
+      reads.push((body as { recent?: boolean }).recent === true);
+  }
   try {
     const result = respondToScenario(path, method, body);
     const slow = responses.slowDock;
@@ -1161,7 +1184,7 @@ export async function installScenario(name: string) {
       },
     ];
   });
-  if (name === 'source-panel-turn-preview' && records[0]) {
+  if (['source-panel-turn-preview', 'source-panel-live-preview'].includes(name) && records[0]) {
     const original = records[0];
     for (let turn = 1; turn <= 4; turn++) {
       records.push({
@@ -1172,8 +1195,15 @@ export async function installScenario(name: string) {
         task: { ...original.task, kind: 'send', title: `Earlier completed dispatch ${turn}` },
       });
     }
-    for (const entry of timelines['agents/timeline/fixture-task-0'].entries)
-      if (entry.phase === 'final_answer') entry.text = `Synthetic answer for ${entry.turnId}`;
+    for (const entry of timelines['agents/timeline/fixture-task-0'].entries) {
+      if (entry.phase === 'final_answer') {
+        entry.text = `Synthetic answer for ${entry.turnId}`;
+        if (name === 'source-panel-live-preview' && entry.turnId === 'fixture-turn-0-21') {
+          entry.phase = undefined;
+          entry.text = 'Synthetic running answer';
+        }
+      }
+    }
   }
   if (fixture.dispatchHistory && records[0]) {
     records.push({
@@ -1479,7 +1509,8 @@ export async function installScenario(name: string) {
   };
   responses.historyDelayMs = fixture.historyDelayMs;
   responses.slowDock = fixture.slowDock;
-  responses.timelineRecent = name === 'timeline-recent';
+  responses.timelineRecent = name === 'timeline-recent' || name === 'source-panel-live-preview';
+  responses.livePreviewReads = name === 'source-panel-live-preview' ? [] : undefined;
   responses.statusUnavailable = fixture.statusUnavailable;
   responses.hubHealth = hubHealth;
   responses.expectedRemote = expectedRemote;

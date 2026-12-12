@@ -12,7 +12,7 @@ export const checks: ScenarioCheck[] = [
     stage: 'verify',
     order: 19,
     visual: true,
-    async run({ fixture, page, root, width, height }) {
+    async run({ fixture, page, root, width, height, name: scenarioName }) {
       if (fixture.homepage?.check === 'daily-overflow') {
         await verifyDailyOverflow(page, { width, height });
         return;
@@ -26,7 +26,7 @@ export const checks: ScenarioCheck[] = [
         await verifyGroupedTasks(page, fixture);
         return;
       }
-      if (fixture.coldTaskPreviews) {
+      if (fixture.coldTaskPreviews && scenarioName !== 'source-panel-live-preview') {
         const snapshot = page.getByRole('article', { name: 'Load a native task preview', exact: true });
         await snapshot.getByText('Cold preview ready', { exact: true }).waitFor();
         await snapshot.getByRole('button', { name: /Open task detail:/ }).click();

@@ -87,11 +87,13 @@ export function updateTurnPreviews(
     if (rows && rows.length < TURN_ROWS) rows.push(entry);
   }
   const cache = { ...previous };
+  let changed = false;
   let size = Object.values(cache).reduce((sum, item) => sum + item.size, 0);
   const put = (turn: string, required: boolean) => {
     const key = turnPreviewKey(agent, id, turn),
       old = cache[key];
     if (old && (!required || timeline.coverage?.state === 'partial')) return;
+    if (!groups.get(turn)!.length && timeline.coverage?.state === 'partial') return;
     const next = boundedRows(groups.get(turn)!.reverse());
     if (!required && (Object.keys(cache).length >= TURN_PREVIEW_LIMIT || size + next.size > TURN_PREVIEW_BUDGET))
       return;
@@ -107,15 +109,16 @@ export function updateTurnPreviews(
       }
     }
     cache[key] = next;
+    changed = true;
     size += next.size;
   };
   if (requested) put(requested, true);
   for (const turn of selected) if (turn !== requested) put(turn, false);
-  if (requested) {
+  if (requested && cache[turnPreviewKey(agent, id, requested)]) {
     const key = turnPreviewKey(agent, id, requested),
       value = cache[key];
     delete cache[key];
     cache[key] = value;
   }
-  return cache;
+  return changed ? cache : previous;
 }

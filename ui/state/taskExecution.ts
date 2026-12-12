@@ -30,7 +30,7 @@ export function taskExecution(agent: string, id: string) {
   return taskExecutions.get()[key(agent, id)];
 }
 export function acceptTaskExecution(agent: string, id: string, timeline: AgentTimeline, requestedTurn?: string) {
-  if (requestedTurn) turnPreviews.set((old) => updateTurnPreviews(old, agent, id, timeline, requestedTurn));
+  turnPreviews.set((old) => updateTurnPreviews(old, agent, id, timeline, requestedTurn));
   const execution = executionSnapshot(timeline);
   if (JSON.stringify(taskExecution(agent, id)) !== JSON.stringify(execution))
     taskExecutions.set((old) => ({ ...old, [key(agent, id)]: execution }));

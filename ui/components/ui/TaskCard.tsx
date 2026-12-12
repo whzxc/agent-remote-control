@@ -704,7 +704,7 @@ export function TaskCard({
   );
   const selectedTurn = task.session.selectedTurnId;
   const turn = selectedTurn ?? task.session.turnId;
-  const historical = !!selectedTurn && execution?.turnId !== selectedTurn;
+  const historical = !!selectedTurn && !activeHomepageTask(task) && execution?.turnId !== selectedTurn;
   const turnRows = useSyncExternalStore(turnPreviews.subscribe, () =>
     !task.deviceId && historical && selectedTurn
       ? taskTurnPreview(task.agent, task.session.id, selectedTurn)

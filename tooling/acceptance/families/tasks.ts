@@ -5,6 +5,66 @@ import { chooseSpec, escapeRegex } from './shared.ts';
 export const checks: ScenarioCheck[] = [
   {
     stage: 'verify',
+    order: 24,
+    visual: false,
+    async run({ page, name }) {
+      if (name !== 'source-panel-live-preview') return;
+      const source = page.locator('.source-dispatch-list');
+      const active = source.getByRole('article', { name: 'Active synthetic dispatch', exact: true });
+      await active.getByText('Synthetic running answer', { exact: true }).waitFor({ timeout: 10000 });
+      const older = source.getByRole('article', { name: 'Earlier completed dispatch 1', exact: true });
+      await older.scrollIntoViewIfNeeded();
+      await older.getByText('Synthetic answer for fixture-turn-0-1', { exact: true }).waitFor({ timeout: 10000 });
+      const reads = () =>
+        page.evaluate(async () => {
+          const { scenarioResponse } = (await import(
+            String('/scenarios.ts')
+          )) as typeof import('arc-fixture:scenarios.ts');
+          return scenarioResponse('fixture/live-preview-reads', 'POST') as boolean[];
+        });
+      const clickCard = async (card: typeof active) => {
+        await card.scrollIntoViewIfNeeded();
+        await card.click({ position: { x: 24, y: 24 } });
+      };
+      const detail = page.locator('.task-timeline');
+      await reads();
+      await clickCard(active);
+      await detail.getByText('Synthetic running answer', { exact: true }).waitFor({ timeout: 10000 });
+      const initial = await reads();
+      if (!initial.includes(true)) throw new Error('Selected live turn did not request recent preview');
+      if ((await detail.locator('.task-turn').count()) !== 1)
+        throw new Error('Live preview unexpectedly expanded older turns');
+      await page.evaluate(async () => {
+        const { scenarioResponse } = (await import(
+          String('/scenarios.ts')
+        )) as typeof import('arc-fixture:scenarios.ts');
+        scenarioResponse('fixture/live-preview-update', 'POST');
+      });
+      await detail.getByText('Synthetic live update sentinel', { exact: true }).waitFor({ timeout: 12000 });
+      const back = async () => {
+        await page.locator('.task-back-button').click({ timeout: 8000 });
+        if (!(await source.isVisible())) {
+          await page.keyboard.press('Escape');
+          await page.getByRole('dialog').waitFor({ state: 'hidden', timeout: 8000 });
+          await page.locator('[data-source-node="fixture-source"] button').first().click({ timeout: 8000 });
+        }
+        await source.waitFor({ timeout: 8000 });
+      };
+      for (const turn of [1, 2]) {
+        await back();
+        const card = source.getByRole('article', { name: `Earlier completed dispatch ${turn}`, exact: true });
+        await clickCard(card);
+        await detail
+          .getByText(`Synthetic answer for fixture-turn-0-${turn}`, { exact: true })
+          .waitFor({ timeout: 10000 });
+        await back();
+        await clickCard(active);
+        await detail.getByText('Synthetic live update sentinel', { exact: true }).waitFor({ timeout: 10000 });
+      }
+    },
+  },
+  {
+    stage: 'verify',
     order: 25,
     visual: false,
     async run({ page, name }) {

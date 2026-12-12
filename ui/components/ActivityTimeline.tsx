@@ -133,6 +133,11 @@ export default function ActivityTimeline({
   const external = session.source === 'transcript';
   useTaskPresence(agent, session.id, !external && !readOnlyBrowser);
   const running = validId && !!live;
+  const selectedLive =
+    !!session.selectedTurnId &&
+    session.selectedTurnId === session.turnId &&
+    session.observed !== false &&
+    session.phase !== 'idle';
 
   const now = useAppNow(running ? 1000 : null);
   const userScroll = useRef(false);
@@ -176,6 +181,8 @@ export default function ActivityTimeline({
     let first = true,
       reading = false,
       fullRequested = false;
+    setTimeline(undefined);
+    setError('');
     requestEarlier.current = () => {
       if (!current?.preview || fullRequested) return;
       fullRequested = true;
@@ -185,7 +192,8 @@ export default function ActivityTimeline({
     async function read() {
       if (reading || stopped) return;
       reading = true;
-      const preview = !fullRequested && (first || current?.preview) && agent === 'codex' && !session.selectedTurnId;
+      const preview =
+        !fullRequested && (first || current?.preview) && agent === 'codex' && (!session.selectedTurnId || selectedLive);
       first = false;
       try {
         const read = (after?: number, recent = false) =>
@@ -253,7 +261,16 @@ export default function ActivityTimeline({
       requestEarlier.current = undefined;
       retryTimeline.current = undefined;
     };
-  }, [agent, session.id, session.timeline, session.conversation, session.selectedTurnId, external, validId]);
+  }, [
+    agent,
+    session.id,
+    session.timeline,
+    session.conversation,
+    session.selectedTurnId,
+    selectedLive,
+    external,
+    validId,
+  ]);
   useLayoutEffect(() => {
     const node = viewport.current;
     if (!node || !timeline) return;
@@ -263,7 +280,7 @@ export default function ActivityTimeline({
       node.scrollTop = anchor.top + Math.max(0, node.scrollHeight - anchor.height);
       previousTop.current = node.scrollTop;
     }
-    if (timeline.preview && ((!external && running) || node.scrollHeight <= node.clientHeight))
+    if (timeline.preview && !selectedLive && ((!external && running) || node.scrollHeight <= node.clientHeight))
       requestEarlier.current?.();
     if (manualDisclosure.current) return;
     const target = timelineScrollTarget(
