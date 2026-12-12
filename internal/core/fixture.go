@@ -27,10 +27,15 @@ func RunFixture(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	signal.Ignore(syscall.SIGPIPE)
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
+	if code, handled := runAgentJournalFixtureEntry(ctx, args, stdin, stdout, stderr); handled {
+		return code
+	}
 	if len(args) > 0 {
 		switch args[0] {
 		case "cli":
 			return runCLI(ctx, args[1:], stdin, stdout, stderr)
+		case "task-host":
+			return exitResult(stderr, runTaskHost(ctx, stdin, stdout))
 		case "stdio", "front-door":
 			return exitResult(stderr, runCommand(ctx, args, stdin, stdout, stderr))
 		case "runtime":

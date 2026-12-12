@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 
 	"golang.org/x/sys/windows"
 )
@@ -43,6 +44,55 @@ func PrivateDir(path string) error {
 	return nil
 }
 
+var ReplaceFileHook func(from, to string) error
+
+var replaceRetryDelays = []time.Duration{
+	20 * time.Millisecond,
+	40 * time.Millisecond,
+	80 * time.Millisecond,
+	160 * time.Millisecond,
+	320 * time.Millisecond,
+}
+
+func IsTransientReplaceError(err error) bool {
+	if err == nil {
+		return false
+	}
+	var errno syscall.Errno
+	if !errors.As(err, &errno) {
+		return false
+	}
+	switch errno {
+	case windows.ERROR_SHARING_VIOLATION, windows.ERROR_ACCESS_DENIED, windows.ERROR_LOCK_VIOLATION, windows.ERROR_BUSY:
+		return true
+	default:
+		return false
+	}
+}
+
+func ClassifyReplaceError(err error) string {
+	if err == nil {
+		return ""
+	}
+	var errno syscall.Errno
+	if errors.As(err, &errno) {
+		switch errno {
+		case windows.ERROR_SHARING_VIOLATION:
+			return "windows-sharing-violation"
+		case windows.ERROR_LOCK_VIOLATION:
+			return "windows-lock-violation"
+		case windows.ERROR_ACCESS_DENIED:
+			return "windows-access-denied"
+		case windows.ERROR_BUSY:
+			return "windows-busy"
+		}
+	}
+	if errors.Is(err, os.ErrPermission) {
+		return "permission-denied"
+	}
+	return "io-error"
+}
+
 func ReplaceFile(from, to string) error {
 	source, err := windows.UTF16PtrFromString(from)
 	if err != nil {
@@ -52,7 +102,21 @@ func ReplaceFile(from, to string) error {
 	if err != nil {
 		return err
 	}
-	return windows.MoveFileEx(source, target, windows.MOVEFILE_REPLACE_EXISTING)
+	for attempt := 0; ; attempt++ {
+		if ReplaceFileHook != nil {
+			if hookErr := ReplaceFileHook(from, to); hookErr != nil {
+				err = hookErr
+			} else {
+				err = windows.MoveFileEx(source, target, windows.MOVEFILE_REPLACE_EXISTING)
+			}
+		} else {
+			err = windows.MoveFileEx(source, target, windows.MOVEFILE_REPLACE_EXISTING)
+		}
+		if err == nil || !IsTransientReplaceError(err) || attempt >= len(replaceRetryDelays) {
+			return err
+		}
+		time.Sleep(replaceRetryDelays[attempt])
+	}
 }
 
 func TryLock(file *os.File) (bool, error) { return TryFileLock(file, false) }

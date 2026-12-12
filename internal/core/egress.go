@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"maps"
 	"net/url"
+	"os"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -116,7 +118,7 @@ func retryContract(op object) object {
 	case "codex_create", "codex_send", "codex_resume", "codex_archive", "codex_release", "codex_review", "notice_post",
 		"notice_update", "notice_close", "blocker_open", "blocker_clear", "coordination_session", "message_send",
 		"ax_report", "ax_candidate", "ax_triage", "codex_interrupt", "codex_respond", "codex_call", "agent_create", "agent_send",
-		"agent_review", "agent_archive", "agent_interrupt", "agent_respond", "command", "fs", "process", "mcp", "codex_thread", "edit", "write", "git_write":
+		"agent_review", "agent_archive", "agent_interrupt", "agent_respond", "agent_reconcile", "command", "fs", "process", "mcp", "codex_thread", "edit", "write", "git_write":
 		return object{"mode": "receipt", "key": "requestId", "callerGenerated": false, "serverGeneratedWhenOmitted": true,
 			"instruction": "requestId is optional. Retain the returned receipt requestId and reuse it with identical arguments. For retry safety before receiving a response, supply a UUID on the first attempt. After timeout, read the original receipt; if its generated ID was lost, inspect task/resource state instead of blindly replaying. unconfirmed is not permission to submit again."}
 	default:
@@ -497,9 +499,16 @@ func publicReceipt(value object) object {
 	}
 	value = projectReceipt(maps.Clone(value), true, time.Now().UnixMilli())
 	out := selectFields(value, "requestId", "coordination", "replayed", "createdAt", "updatedAt", "dispatchMode",
-		"message", "queueId", "state", "submissionState", "executionState", "phaseAgeMs", "progressStalled",
+		"message", "queueId", "state", "previousState", "recovery", "submissionState", "executionState", "phaseAgeMs", "progressStalled",
 		"progress", "operation", "threadId", "turnId", "taskId", "agent", "error", "notification",
 		"notificationError", "executionOwner", "submissionStage", "failureStage", "cleanup", "next")
+	if recovery := obj(out["recovery"]); recovery != nil {
+		redacted := maps.Clone(recovery)
+		if prevErr, exists := redacted["previousError"]; exists && prevErr != nil {
+			redacted["previousError"] = redactRecoveryErrorValue(prevErr)
+		}
+		out["recovery"] = redacted
+	}
 	for key, data := range out {
 		if data == nil {
 			delete(out, key)
@@ -567,9 +576,9 @@ func publicReceipt(value object) object {
 		for _, key := range []string{"arguments", "params", "prompt", "input", "digest", "origin", "backendSession", "resolved", "task", "thread", "turn", "native"} {
 			delete(fields, key)
 		}
-		if name == "create" || name == "send" || name == "interrupt" || strings.HasPrefix(name, "agent_") && name != "agent_archive" {
+		if name == "create" || name == "send" || name == "interrupt" || strings.HasPrefix(name, "agent_") && name != "agent_archive" && name != "agent_reconcile" {
 			fields = selectFields(fields, "threadId", "turnId", "taskId", "sessionId", "desktop", "desktopUrl",
-				"submitted", "accepted", "responseSent", "status", "output", "outputTruncated", "error", "deniedActions", "stopReason",
+				"submitted", "accepted", "responseSent", "status", "output", "outputTruncated", "error", "exitCode", "deniedActions", "stopReason",
 				"dispatch", "review", "promptSubmitted", "configurationError", "configurationState", "sessionConfirmation", "turnEvidence")
 		}
 		if len(fields) != 0 {
@@ -578,11 +587,66 @@ func publicReceipt(value object) object {
 	} else if hasResult {
 		out["result"] = result
 	}
+	if strings.HasPrefix(name, "agent_") {
+		if out["error"] != nil {
+			out["error"] = redactRecoveryErrorValue(out["error"])
+		}
+		if fields := obj(out["result"]); fields != nil {
+			for _, key := range []string{"error", "configurationError"} {
+				if fields[key] != nil {
+					fields[key] = redactRecoveryErrorValue(fields[key])
+				}
+			}
+		}
+	}
 	if !dispatchReceipt(out) {
 		delete(out, "notification")
 		delete(out, "notificationError")
 	}
 	return out
+}
+
+var (
+	recoveryWindowsPathPattern = regexp.MustCompile(`(?i)\b[a-z]:[\\/][^\s"'<>|:,;]*`)
+	recoveryUNCPathPattern     = regexp.MustCompile(`\\\\[^\s"'<>|:,;]+\\[^\s"'<>|:,;]*`)
+	recoveryUnixPathPattern    = regexp.MustCompile(`/(?:Users|home|var|tmp|private|etc|opt|mnt)/[^\s"'<>|:,;]*`)
+)
+
+func redactRecoveryText(value string) string {
+	value = redactTaskOutput(value)
+	for _, prefix := range []string{root()} {
+		if prefix != "" {
+			value = strings.ReplaceAll(value, prefix, "[REDACTED]")
+		}
+	}
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		value = strings.ReplaceAll(value, home, "[REDACTED]")
+	}
+	value = recoveryUNCPathPattern.ReplaceAllString(value, "[REDACTED]")
+	value = recoveryWindowsPathPattern.ReplaceAllString(value, "[REDACTED]")
+	return recoveryUnixPathPattern.ReplaceAllString(value, "[REDACTED]")
+}
+
+func redactRecoveryErrorValue(value any) any {
+	sanitized := sanitizeTaskValue(value)
+	switch v := sanitized.(type) {
+	case object:
+		out := maps.Clone(v)
+		for key, item := range out {
+			out[key] = redactRecoveryErrorValue(item)
+		}
+		return out
+	case []any:
+		out := make([]any, len(v))
+		for i, item := range v {
+			out[i] = redactRecoveryErrorValue(item)
+		}
+		return out
+	case string:
+		return redactRecoveryText(v)
+	default:
+		return v
+	}
 }
 
 func interruptedTurn(value object) bool {

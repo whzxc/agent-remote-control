@@ -159,7 +159,7 @@ export default function SourceDispatches({ sourceId }: { sourceId: string }) {
                   t('taskRequest');
                 const canOpen = !!id && !!record.turnId;
                 const snapshotError =
-                  record.error?.code?.startsWith('DESKTOP_SNAPSHOT_') ||
+                  (typeof record.error?.code === 'string' && record.error.code.startsWith('DESKTOP_SNAPSHOT_')) ||
                   record.error?.message === 'DESKTOP_SNAPSHOT_TIMEOUT';
                 const submission = [
                   'awaitingApproval',

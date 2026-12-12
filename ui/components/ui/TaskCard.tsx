@@ -20,7 +20,13 @@ import {
   type HomepageTask,
   type TrackedActivity,
 } from '../../state/activityModel';
-import { taskExecution, taskExecutions, useTaskPreview } from '../../state/taskExecution';
+import {
+  taskExecution,
+  taskExecutions,
+  taskTurnPreview,
+  turnPreviews,
+  useTaskPreview,
+} from '../../state/taskExecution';
 import { executionStatus, terminalState } from '../../state/taskExecutionModel';
 import {
   presentTaskState,
@@ -696,7 +702,14 @@ export function TaskCard({
   const execution = useSyncExternalStore(taskExecutions.subscribe, () =>
     task.deviceId ? undefined : taskExecution(task.agent, task.session.id),
   );
-  const turn = task.session.selectedTurnId ?? task.session.turnId;
+  const selectedTurn = task.session.selectedTurnId;
+  const turn = selectedTurn ?? task.session.turnId;
+  const historical = !!selectedTurn && !activeHomepageTask(task) && execution?.turnId !== selectedTurn;
+  const turnRows = useSyncExternalStore(turnPreviews.subscribe, () =>
+    !task.deviceId && historical && selectedTurn
+      ? taskTurnPreview(task.agent, task.session.id, selectedTurn)
+      : undefined,
+  );
   const timing = execution?.turnTimings?.[turn ?? execution.turnId ?? ''];
   const summary = turn
     ? (execution?.turnDispatchSummaries?.[turn] ?? (execution?.turnId === turn ? execution.dispatchSummary : undefined))
@@ -710,7 +723,7 @@ export function TaskCard({
   const state = presentTaskState(status, activeHomepageTask(task), task.group === 'needs-me');
   const settled = !activeHomepageTask(task) && terminalState(taskState(status, false));
   const canRead = readTimeline && detail && !task.deviceId && !!task.session.timeline;
-  const preview = useTaskPreview(task.agent, task.session.id, canRead, card, settled, turn);
+  const preview = useTaskPreview(task.agent, task.session.id, canRead, card, settled, turn, historical);
   const presentation = {
     ...task,
     startedAt: timing?.startedAt ?? task.startedAt,
@@ -728,15 +741,15 @@ export function TaskCard({
     },
   };
   const entries = execution?.entries,
-    snapshot = task.activity?.snapshot,
-    selectedTurn = task.session.selectedTurnId;
+    snapshot = task.activity?.snapshot;
   const rows = useMemo(
     () =>
       (snapshot?.length && !selectedTurn ? snapshot : undefined) ??
+      (detail && selectedTurn && turnRows !== undefined ? turnRows : undefined) ??
       (detail && entries
         ? taskCardActivity(selectedTurn ? entries.filter((entry) => entry.turnId === selectedTurn) : entries).snapshot
         : []),
-    [snapshot, detail, entries, selectedTurn],
+    [snapshot, detail, entries, selectedTurn, turnRows],
   );
   const aurora = detail && state === 'running',
     phase = task.session.phase;
@@ -786,7 +799,7 @@ export function TaskCard({
           fill={fillPreview}
           failed={preview.failed}
           retry={preview.retry}
-          pending={canRead && !execution}
+          pending={canRead && (historical ? turnRows === undefined && !rows.length : !execution)}
           onOpen={onOpen}
         />
       )}

@@ -113,23 +113,35 @@ type taskHostJournalReader struct {
 	position int64
 }
 
-func (r *taskHostJournalReader) read(ctx context.Context, path string, after uint64) ([]object, error) {
+type taskHostJournalEntry struct {
+	row    object
+	endPos int64
+}
+
+func (r *taskHostJournalReader) commit(first uint64, pos int64) {
+	if first > 0 && pos >= 0 {
+		r.first = first
+		r.position = pos
+	}
+}
+
+func (r *taskHostJournalReader) read(ctx context.Context, path string, after uint64) ([]taskHostJournalEntry, uint64, error) {
 	file, err := os.Open(path)
 	if err != nil {
-		return nil, taskHostIO(err)
+		return nil, 0, taskHostIO(err)
 	}
 	defer file.Close()
 	reader := bufio.NewReader(file)
 	line, err := readProtocolLine(reader, taskHostJournalLimit)
 	if errors.Is(err, io.EOF) || err == nil && !bytes.HasSuffix(line, []byte{'\n'}) {
-		return []object{}, nil
+		return []taskHostJournalEntry{}, 0, nil
 	}
 	if err != nil {
-		return nil, taskHostIO(err)
+		return nil, 0, taskHostIO(err)
 	}
 	row, err := parseTaskHostJournalRow(line)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	first := uintOr(row["offset"], 0)
 	position := r.position
@@ -137,10 +149,10 @@ func (r *taskHostJournalReader) read(ctx context.Context, path string, after uin
 		position = 0
 	}
 	if _, err := file.Seek(position, io.SeekStart); err != nil {
-		return nil, taskHostIO(err)
+		return nil, 0, taskHostIO(err)
 	}
 	reader.Reset(file)
-	result := []object{}
+	result := []taskHostJournalEntry{}
 	expected := after + 1
 	cost := currentRuntimeCost(ctx)
 	if cost != nil {
@@ -149,14 +161,14 @@ func (r *taskHostJournalReader) read(ctx context.Context, path string, after uin
 	}
 	for {
 		if err := ctx.Err(); err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		line, err := readProtocolLine(reader, taskHostJournalLimit)
 		if errors.Is(err, io.EOF) || err == nil && !bytes.HasSuffix(line, []byte{'\n'}) {
 			break
 		}
 		if err != nil {
-			return nil, taskHostIO(err)
+			return nil, 0, taskHostIO(err)
 		}
 		position += int64(len(line))
 		if cost != nil {
@@ -166,20 +178,68 @@ func (r *taskHostJournalReader) read(ctx context.Context, path string, after uin
 		}
 		row, err := parseTaskHostJournalRow(line)
 		if err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		offset := uintOr(row["offset"], 0)
 		if offset <= after {
 			continue
 		}
 		if offset != expected {
-			return nil, errors.New("TASK_HOST_JOURNAL_GAP: delivery buffer expired; reconcile native Agent history before resuming")
+			return nil, 0, errors.New("TASK_HOST_JOURNAL_GAP: delivery buffer expired; reconcile native Agent history before resuming")
 		}
 		expected++
-		result = append(result, row)
+		result = append(result, taskHostJournalEntry{row: row, endPos: position})
 	}
-	r.first, r.position = first, position
-	return result, nil
+	return result, first, nil
+}
+
+func validateFullTaskHostJournal(path string) ([]object, string, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, "", taskHostIO(err)
+	}
+	if len(data) == 0 {
+		return nil, "", errors.New("TASK_HOST_JOURNAL_INVALID: empty journal")
+	}
+	if data[len(data)-1] != '\n' {
+		return nil, "", errors.New("TASK_HOST_JOURNAL_INVALID: truncated trailing journal entry")
+	}
+	rows := []object{}
+	var expectedOffset uint64 = 1
+	var expectedWriteSeq uint64 = 1
+	pos := 0
+	for pos < len(data) {
+		end := bytes.IndexByte(data[pos:], '\n')
+		if end < 0 {
+			return nil, "", errors.New("TASK_HOST_JOURNAL_INVALID: unterminated journal line")
+		}
+		line := data[pos : pos+end]
+		pos += end + 1
+		row, err := parseTaskHostJournalRow(line)
+		if err != nil {
+			return nil, "", err
+		}
+		offset, ok := uintValue(row["offset"])
+		if !ok || offset == 0 {
+			return nil, "", errors.New("TASK_HOST_JOURNAL_INVALID")
+		}
+		if len(rows) == 0 && offset != 1 {
+			return nil, "", errors.New("JOURNAL_RETENTION_GAP: journal prefix is missing offset 1")
+		}
+		if offset != expectedOffset {
+			return nil, "", errors.New("TASK_HOST_JOURNAL_GAP: non-contiguous journal offset")
+		}
+		expectedOffset++
+		if row["kind"] == "write" {
+			seq, ok := uintValue(field(row["frame"], "sequence"))
+			if !ok || seq != expectedWriteSeq {
+				return nil, "", errors.New("JOURNAL_TAMPERED: non-monotonic write sequence")
+			}
+			expectedWriteSeq++
+		}
+		rows = append(rows, row)
+	}
+	return rows, hash(data), nil
 }
 
 func parseTaskHostJournalRow(data []byte) (object, error) {
@@ -308,6 +368,10 @@ func (c *taskHostClient) status(ctx context.Context) (object, error) {
 	return taskHostRequest(ctx, c.index, object{"op": "status"})
 }
 
+func isAgentPromptWriteFrame(value any) bool {
+	return field(value, "method") == "session/prompt" || field(value, "type") == "prompt" || field(value, "event") == "user"
+}
+
 func (c *taskHostClient) write(ctx context.Context, value object, checkpoint func(func(object)) error) error {
 	if uintOr(c.index["hostProtocol"], 0) != taskHostProtocol {
 		return errors.New("TASK_HOST_DRAIN_ONLY: wait for this host to exit before starting new turns")
@@ -329,8 +393,11 @@ func (c *taskHostClient) write(ctx context.Context, value object, checkpoint fun
 	err = checkpoint(func(state object) {
 		host := dispatchSetSection(state, "taskHost")
 		host["writeSequence"], host["unconfirmedWrite"] = next, object{"sequence": next, "frame": value}
-		if value["method"] == "session/prompt" || value["type"] == "prompt" {
-			host["promptId"], host["promptSequence"], host["promptResponded"] = value["id"], next, false
+		if isAgentPromptWriteFrame(value) {
+			if value["id"] != nil {
+				host["promptId"] = value["id"]
+			}
+			host["promptSequence"], host["promptResponded"] = next, false
 		}
 	})
 	if err != nil {
@@ -433,7 +500,7 @@ func (p *taskHostProcess) status() object {
 }
 
 func (p *taskHostProcess) observeWrite(frame object) {
-	if frame["method"] == "session/prompt" || frame["type"] == "prompt" || frame["event"] == "user" {
+	if isAgentPromptWriteFrame(frame) {
 		p.busy, p.prompt = true, frame["id"]
 	}
 	if key, exists := frame["id"]; exists {
@@ -722,6 +789,8 @@ func runTaskHost(ctx context.Context, stdin io.Reader, stdout io.Writer) error {
 		process.exitCode = code
 	}
 	exit := process.status()
+	exit["taskId"], exit["processSession"] = identity["taskId"], identity["processSession"]
+	exit["hostPid"], exit["hostStart"], exit["agentStart"] = identity["hostPid"], identity["hostStart"], identity["agentStart"]
 	exit["error"], exit["exitedAt"] = nil, now()
 	if outputErr != nil {
 		exit["error"] = outputErr.Error()

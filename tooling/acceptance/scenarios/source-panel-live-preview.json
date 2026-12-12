@@ -1,0 +1,279 @@
+{
+  "theme": "dark",
+  "language": "en",
+  "agents": [
+    "codex"
+  ],
+  "sourceProducts": [
+    "chatgpt"
+  ],
+  "coldTaskPreviews": true,
+  "previousTurnOutcomes": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "tasks": [
+    {
+      "agent": "codex",
+      "phase": "command",
+      "title": "Active synthetic dispatch",
+      "headline": "Synthetic ongoing result",
+      "originSource": true,
+      "entries": [
+        {
+          "type": "user",
+          "status": "completed",
+          "text": "Synthetic input"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-0"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 1"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-2"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 3"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-4"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 5"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-6"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 7"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-8"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 9"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-10"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 11"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-12"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 13"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-14"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 15"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-16"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 17"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-18"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 19"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-20"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 21"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-22"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 23"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-24"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 25"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-26"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 27"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-28"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 29"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-30"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 31"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-32"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 33"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-34"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 35"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-36"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 37"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-38"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 39"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-40"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 41"
+        },
+        {
+          "type": "command",
+          "status": "completed",
+          "command": "synthetic-command-42"
+        },
+        {
+          "type": "thinking",
+          "status": "completed",
+          "text": "Synthetic step 43"
+        },
+        {
+          "type": "text",
+          "status": "completed",
+          "phase": "final_answer",
+          "text": "Synthetic completed answer."
+        }
+      ]
+    }
+  ],
+  "panel": {
+    "kind": "source",
+    "id": "fixture-source"
+  }
+}

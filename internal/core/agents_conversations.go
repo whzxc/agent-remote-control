@@ -85,6 +85,11 @@ func readNativeAgentOperation(ctx context.Context, r operationRequest) (any, err
 			return nil, err
 		}
 	}
+	for _, key := range []string{"error", "reattachError", "consumerFault"} {
+		if out[key] != nil {
+			out[key] = redactRecoveryErrorValue(out[key])
+		}
+	}
 	return out, nil
 }
 
@@ -100,7 +105,7 @@ func listNativeAgentOperation(ctx context.Context, r operationRequest) (any, err
 			continue
 		}
 		row := selectFields(task, "taskId", "turnId", "agent", "sessionId", "title", "cwd", "status", "processState", "updatedAt", "createdAt", "archived")
-		row["runtimeStatus"] = agentTurnRuntime(task)
+		row["runtimeStatus"] = agentTurnRuntimeWithHost(&r.service.agents, task)
 		rows = append(rows, row)
 	}
 	return object{"tasks": rows[:min(len(rows), int(min(uintOr(r.args["limit"], 100), 200)))], "observedAt": now()}, nil

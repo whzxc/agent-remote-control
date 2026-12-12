@@ -1,0 +1,42 @@
+{
+  "theme": "dark",
+  "language": "en",
+  "agents": [
+    "codex"
+  ],
+  "sourceProducts": [
+    "chatgpt"
+  ],
+  "previousTurnOutcomes": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "tasks": [
+    {
+      "agent": "codex",
+      "phase": "idle",
+      "title": "Latest completed dispatch",
+      "headline": "Synthetic result",
+      "completed": true,
+      "originSource": true
+    }
+  ],
+  "panel": {
+    "kind": "source",
+    "id": "fixture-source"
+  }
+}
