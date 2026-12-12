@@ -1161,6 +1161,20 @@ export async function installScenario(name: string) {
       },
     ];
   });
+  if (name === 'source-panel-turn-preview' && records[0]) {
+    const original = records[0];
+    for (let turn = 1; turn <= 4; turn++) {
+      records.push({
+        ...original,
+        requestId: `fixture-older-dispatch-${turn}`,
+        turnId: `fixture-turn-0-${turn}`,
+        ...(turn === 1 ? { error: { code: -32603, message: 'Synthetic historical error' } } : {}),
+        task: { ...original.task, kind: 'send', title: `Earlier completed dispatch ${turn}` },
+      });
+    }
+    for (const entry of timelines['agents/timeline/fixture-task-0'].entries)
+      if (entry.phase === 'final_answer') entry.text = `Synthetic answer for ${entry.turnId}`;
+  }
   if (fixture.dispatchHistory && records[0]) {
     records.push({
       ...records[0],

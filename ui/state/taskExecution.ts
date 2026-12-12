@@ -7,6 +7,13 @@ import { agentPanel } from './overviewPanels';
 import { taskState } from './taskProjection';
 import { executionSnapshot, executionStatus, terminalState, type TaskExecution } from './taskExecutionModel';
 
+import { turnPreviewKey, updateTurnPreviews, type TurnPreviewCache } from './turnPreview';
+
+export const turnPreviews = createStore<TurnPreviewCache>({});
+export function taskTurnPreview(agent: string, id: string, turn: string) {
+  return turnPreviews.get()[turnPreviewKey(agent, id, turn)]?.rows;
+}
+
 const key = (agent: string, id: string) => JSON.stringify([agent, id]);
 export const taskExecutions = createStore<Record<string, TaskExecution>>({});
 const reads = new Map<string, Promise<void>>();
@@ -15,13 +22,15 @@ let generation = 0;
 export function resetTaskExecutions() {
   generation++;
   taskExecutions.set({});
+  turnPreviews.set({});
   lastRead.clear();
   reads.clear();
 }
 export function taskExecution(agent: string, id: string) {
   return taskExecutions.get()[key(agent, id)];
 }
-export function acceptTaskExecution(agent: string, id: string, timeline: AgentTimeline) {
+export function acceptTaskExecution(agent: string, id: string, timeline: AgentTimeline, requestedTurn?: string) {
+  if (requestedTurn) turnPreviews.set((old) => updateTurnPreviews(old, agent, id, timeline, requestedTurn));
   const execution = executionSnapshot(timeline);
   if (JSON.stringify(taskExecution(agent, id)) !== JSON.stringify(execution))
     taskExecutions.set((old) => ({ ...old, [key(agent, id)]: execution }));
@@ -56,11 +65,33 @@ export function acceptTaskExecution(agent: string, id: string, timeline: AgentTi
       : old;
   });
 }
-export function refreshTaskExecution(agent: string, id: string, recent = false, force = false): Promise<void> {
+export function refreshTaskExecution(
+  agent: string,
+  id: string,
+  recent = false,
+  force = false,
+  requestedTurn?: string,
+): Promise<void> {
   const identity = key(agent, id),
     pending = reads.get(identity);
-  if (pending) return pending;
-  if (!force && taskExecution(agent, id) && performance.now() - (lastRead.get(identity) ?? -Infinity) < 10000)
+  if (pending) {
+    const started = generation;
+    return requestedTurn
+      ? pending.then(() =>
+          started !== generation ||
+          taskExecution(agent, id)?.turnId === requestedTurn ||
+          taskTurnPreview(agent, id, requestedTurn) !== undefined
+            ? undefined
+            : refreshTaskExecution(agent, id, false, true, requestedTurn),
+        )
+      : pending;
+  }
+  if (
+    !force &&
+    !requestedTurn &&
+    taskExecution(agent, id) &&
+    performance.now() - (lastRead.get(identity) ?? -Infinity) < 10000
+  )
     return Promise.resolve();
   lastRead.set(identity, performance.now());
   const started = generation;
@@ -70,7 +101,9 @@ export function refreshTaskExecution(agent: string, id: string, recent = false, 
     ...(recent ? { recent: true } : {}),
   })
     .then((timeline) => {
-      if (started === generation) acceptTaskExecution(agent, id, timeline);
+      if (started !== generation) return;
+      if (requestedTurn && timeline.preview) throw new Error('Incomplete turn preview');
+      acceptTaskExecution(agent, id, timeline, requestedTurn);
     })
     .finally(() => {
       if (reads.get(identity) === read) reads.delete(identity);
@@ -115,6 +148,7 @@ export function useTaskPreview(
   card: RefObject<HTMLElement | null>,
   settled: boolean,
   turn?: string | null,
+  scoped = false,
 ) {
   const [failed, setFailed] = useState(false);
   const retryRead = useRef<() => void>(undefined);
@@ -149,7 +183,12 @@ export function useTaskPreview(
       visible &&
       !document.hidden &&
       !blocked &&
-      !(settled && (loaded || cached?.entries.some((entry) => !turn || entry.turnId === turn)));
+      !(
+        settled &&
+        (scoped && turn
+          ? taskTurnPreview(agent, id, turn) !== undefined
+          : loaded || cached?.entries.some((entry) => !turn || entry.turnId === turn))
+      );
     const schedule = (manual = false) => {
       if (!manual && (pending || backoff !== undefined || !canRead())) return;
       pending = true;
@@ -160,7 +199,13 @@ export function useTaskPreview(
         try {
           if (started !== generation || (!manual && !canRead())) return;
           const olderTurn = !!turn && !!cached?.turnId && turn !== cached.turnId;
-          await refreshTaskExecution(agent, id, manual || !olderTurn, manual || (settled && !!cached));
+          await refreshTaskExecution(
+            agent,
+            id,
+            scoped ? false : manual || !olderTurn,
+            manual || (settled && !!cached),
+            scoped && turn ? turn : undefined,
+          );
           if (current === attempt && !stopped && started === generation) {
             loaded = true;
             retries = 0;
@@ -200,6 +245,14 @@ export function useTaskPreview(
       schedule(true);
     };
     const read = () => schedule();
+    let previousTurnRows = scoped && turn ? taskTurnPreview(agent, id, turn) : undefined;
+    const unsubscribeTurn = turnPreviews.subscribe(() => {
+      if (!scoped || !turn) return;
+      const next = taskTurnPreview(agent, id, turn);
+      const evicted = previousTurnRows !== undefined && next === undefined;
+      previousTurnRows = next;
+      if (evicted) read();
+    });
     const observer =
       typeof IntersectionObserver === 'function'
         ? new IntersectionObserver(([entry]) => {
@@ -214,11 +267,12 @@ export function useTaskPreview(
       stopped = true;
       retryRead.current = undefined;
       unsubscribe();
+      unsubscribeTurn();
       observer?.disconnect();
       clearTimeout(backoff);
       clearInterval(timer);
       document.removeEventListener('visibilitychange', read);
     };
-  }, [agent, id, enabled, card, settled, turn]);
+  }, [agent, id, enabled, card, settled, turn, scoped]);
   return { failed, retry };
 }

@@ -5,6 +5,24 @@ import { chooseSpec, escapeRegex } from './shared.ts';
 export const checks: ScenarioCheck[] = [
   {
     stage: 'verify',
+    order: 25,
+    visual: false,
+    async run({ page, name }) {
+      if (name !== 'source-panel-turn-preview') return;
+      const source = page.locator('.source-dispatch-list');
+      const latest = source.getByRole('article', { name: 'Latest completed dispatch', exact: true });
+      await latest.getByText('Synthetic answer for fixture-turn-0-17', { exact: true }).waitFor({ timeout: 10000 });
+      for (let turn = 1; turn <= 4; turn++) {
+        const card = source.getByRole('article', { name: `Earlier completed dispatch ${turn}`, exact: true });
+        await card.scrollIntoViewIfNeeded({ timeout: 8000 });
+        await card
+          .getByText(`Synthetic answer for fixture-turn-0-${turn}`, { exact: true })
+          .waitFor({ timeout: 10000 });
+      }
+    },
+  },
+  {
+    stage: 'verify',
     order: 26,
     async run({ page, fixture, name, root }) {
       if (!name.startsWith('task-owner-backend-')) return;
