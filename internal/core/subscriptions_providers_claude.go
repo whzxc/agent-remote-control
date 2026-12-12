@@ -76,7 +76,7 @@ func decodeClaudeSubscription(output subscriptionProcessOutput) (subscriptionRea
 }
 
 var claudeANSI = regexp.MustCompile(`\x1b\[[0-?]*[ -/]*[@-~]`)
-var claudeUsageLine = regexp.MustCompile(`^Current (session|week(?: \(([^)]+)\))?):` + setupSpace + `*([0-9.]+)% used(?:` + setupSpace + `*·` + setupSpace + `*resets (.+))?$`)
+var claudeUsageLine = regexp.MustCompile(`^Current (session|week(?: \(([^)]+)\))?):` + setupSpace + `*([0-9.]+)% used(?:` + setupSpace + `*·` + setupSpace + `*day [0-9]+ of [0-9]+)?(?:` + setupSpace + `*·` + setupSpace + `*resets (.+))?$`)
 var claudeHourOnly = regexp.MustCompile(`(^|[ ,])([0-9]{1,2})(am|pm)$`)
 
 func parseClaudeUsage(text string, now time.Time) (subscriptionReading, *subscriptionFailure) {
